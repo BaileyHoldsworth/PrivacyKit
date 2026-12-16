@@ -1,0 +1,354 @@
+---
+// Named colours that have their own /colors/<slug>/ page. Only the hex, slug
+// and name reach the client (as a data attribute), not the long notes.
+import { COLOR_PRESETS } from '../../data/color-presets';
+
+const named = Object.fromEntries(
+  COLOR_PRESETS.map((c) => [c.hex.toUpperCase(), [c.slug, c.name]])
+);
+---
+
+<div class="tool" data-tool="image-color-picker" data-named={JSON.stringify(named)}>
+  <div class="pick-stack">
+    <div
+      id="pick-dropzone"
+      class="dropzone"
+      tabindex="0"
+      role="button"
+      aria-label="Choose an image to pick colours from. Press Enter to browse, drag and drop a file onto this area, or paste an image."
+    >
+      <strong>Drop an image here, click to browse, or paste one</strong><br />
+      <span class="field-hint">JPEG, PNG, WebP, GIF, BMP, AVIF or SVG · read on this device, never uploaded</span>
+    </div>
+
+    <div id="pick-file-bar" class="pane-toolbar pick-bar" hidden>
+      <span id="pick-file-name" class="pane-label"></span>
+      <span class="pane-actions">
+        <button id="pick-replace" class="btn btn-ghost btn-sm" type="button">Open a different image</button>
+      </span>
+    </div>
+
+    <div class="action-row">
+      <button id="pick-paste" class="btn btn-sm" type="button">Paste image from clipboard</button>
+      <button id="pick-screen" class="btn btn-sm" type="button" disabled>Pick from anywhere on screen</button>
+    </div>
+    <p id="pick-screen-note" class="field-hint">
+      Screen picking relies on the browser's EyeDropper API, which Chromium-based desktop browsers such as Chrome and Edge provide. The
+      button switches on when your browser supports it.
+    </p>
+    <p id="pick-load-error" class="field-error" role="alert"></p>
+  </div>
+
+  <div id="pick-stage" class="pick-stage">
+    <p id="pick-empty" class="field-hint pick-empty">
+      Open an image, then move the pointer across it. A magnifier shows the pixels under the cross-hair; click or tap to keep that
+      colour.
+    </p>
+    <canvas
+      id="pick-canvas"
+      class="pick-canvas"
+      tabindex="0"
+      role="application"
+      aria-label="Image colour sampler"
+      aria-describedby="pick-keys"
+      hidden></canvas>
+    <span id="pick-marker" class="pick-marker" aria-hidden="true" hidden></span>
+    <canvas id="pick-loupe" class="pick-loupe" aria-hidden="true" hidden></canvas>
+  </div>
+
+  <div class="pick-stack">
+    <p class="pick-hover">
+      <span id="pick-hover-dot" class="pick-dot" aria-hidden="true"></span>
+      <code id="pick-hover-hex">–</code>
+      <span id="pick-hover-pos" class="field-hint">Colour under the pointer</span>
+    </p>
+    <p id="pick-keys" class="field-hint">
+      Keyboard: focus the image, move the cross-hair with the arrow keys (hold Shift to jump 10 px), then press Enter or Space to pick.
+    </p>
+  </div>
+
+  <section class="pick-stack" aria-labelledby="pick-current-label">
+    <div class="pane-toolbar">
+      <h2 id="pick-current-label" class="pane-label pick-heading">Picked colour</h2>
+    </div>
+    <div class="pick-current">
+      <div id="pick-swatch" class="pick-swatch" role="img" aria-label="No colour picked yet"></div>
+      <ul class="result-list pick-formats" aria-live="polite">
+        <li>
+          <span class="pick-row-main"><span class="pick-key">HEX</span><code id="pick-hex">–</code></span>
+          <button class="btn btn-ghost btn-sm" type="button" data-copy-target="#pick-hex" disabled>Copy</button>
+        </li>
+        <li>
+          <span class="pick-row-main"><span class="pick-key">RGB</span><code id="pick-rgb">–</code></span>
+          <button class="btn btn-ghost btn-sm" type="button" data-copy-target="#pick-rgb" disabled>Copy</button>
+        </li>
+        <li>
+          <span class="pick-row-main"><span class="pick-key">HSL</span><code id="pick-hsl">–</code></span>
+          <button class="btn btn-ghost btn-sm" type="button" data-copy-target="#pick-hsl" disabled>Copy</button>
+        </li>
+        <li>
+          <span class="pick-row-main"><span class="pick-key">OKLCH</span><code id="pick-oklch">–</code></span>
+          <button class="btn btn-ghost btn-sm" type="button" data-copy-target="#pick-oklch" disabled>Copy</button>
+        </li>
+      </ul>
+    </div>
+    <p id="pick-meta" class="field-hint" aria-live="polite">Pick a pixel from an image or the screen to see its values here.</p>
+    <p id="pick-link" class="field-hint">
+      For contrast ratios against white and black, open a value in the <a href="/tools/color-converter/">colour converter</a>.
+    </p>
+  </section>
+
+  <section class="pick-stack" aria-labelledby="pick-history-label">
+    <div class="pane-toolbar pick-bar">
+      <h2 id="pick-history-label" class="pane-label pick-heading">Your picks</h2>
+      <span class="pane-actions">
+        <button id="pick-history-copy" class="btn btn-ghost btn-sm" type="button" disabled>Copy HEX list</button>
+        <button id="pick-history-clear" class="btn btn-ghost btn-sm" type="button" disabled>Clear</button>
+      </span>
+    </div>
+    <ul id="pick-history" class="pick-chips" aria-label="Picked colours, newest first"></ul>
+    <p id="pick-history-empty" class="field-hint">Each colour you pick lands here, up to the last 12. Select one to see its values again.</p>
+  </section>
+
+  <section class="pick-stack" aria-labelledby="pick-palette-label">
+    <div class="pane-toolbar pick-bar">
+      <h2 id="pick-palette-label" class="pane-label pick-heading">Extract palette</h2>
+      <span class="pane-actions">
+        <button id="pick-palette-copy" class="btn btn-ghost btn-sm" type="button" disabled>Copy HEX list</button>
+      </span>
+    </div>
+    <div class="field-row">
+      <div class="field">
+        <label for="pick-count">Colours</label>
+        <select id="pick-count" class="select">
+          <option value="6" selected>6</option>
+          <option value="7">7</option>
+          <option value="8">8</option>
+        </select>
+      </div>
+      <button id="pick-extract" class="btn btn-primary" type="button" disabled>Extract palette</button>
+    </div>
+    <ul id="pick-palette" class="pick-chips" aria-label="Dominant colours, largest share first"></ul>
+    <p id="pick-palette-status" class="field-hint" aria-live="polite">
+      Groups the image's pixels into its most common colours and lists them by how much of the picture each covers.
+    </p>
+  </section>
+</div>
+
+<style>
+  /* Scoped layout for the sampler. Tokens only; the swatches are filled with
+     colours read from the user's image at runtime. */
+  .pick-stack {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s-2);
+  }
+
+  .pick-stack > .field-error:empty {
+    min-height: 0;
+  }
+
+  .pick-bar {
+    flex-wrap: wrap;
+  }
+
+  .pick-bar .btn {
+    white-space: nowrap;
+  }
+
+  .pick-heading {
+    margin: 0;
+    font-family: var(--font-ui);
+    letter-spacing: 0;
+  }
+
+  .pick-stage {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 12rem;
+    padding: var(--s-3);
+    background-color: var(--bg-inset);
+    /* Checkerboard so transparent areas of a PNG are visible. */
+    background-image: repeating-conic-gradient(var(--bg-inset) 0% 25%, var(--border) 0% 50%);
+    background-size: 16px 16px;
+    border: 1px solid var(--border);
+    border-radius: var(--r-m);
+    overflow: hidden;
+  }
+
+  .pick-empty {
+    max-width: 44ch;
+    text-align: center;
+  }
+
+  .pick-canvas {
+    display: block;
+    max-width: 100%;
+    cursor: crosshair;
+    touch-action: none;
+  }
+
+  .pick-canvas:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+  }
+
+  .pick-marker {
+    position: absolute;
+    width: 13px;
+    height: 13px;
+    margin: -6px 0 0 -6px;
+    border: 1px solid #fff;
+    outline: 1px solid oklch(0 0 0 / 0.7);
+    border-radius: 50%;
+    pointer-events: none;
+  }
+
+  .pick-loupe {
+    position: absolute;
+    width: 132px;
+    height: 132px;
+    border: 2px solid var(--bg-raised);
+    border-radius: 50%;
+    background: var(--bg-inset);
+    box-shadow: var(--shadow-pop);
+    pointer-events: none;
+    image-rendering: pixelated;
+  }
+
+  .pick-hover {
+    display: flex;
+    align-items: center;
+    gap: var(--s-2);
+    flex-wrap: wrap;
+    min-height: 1.6rem;
+  }
+
+  .pick-hover code {
+    font-family: var(--font-mono);
+    font-size: 0.9rem;
+  }
+
+  .pick-dot {
+    width: 1.1rem;
+    height: 1.1rem;
+    border-radius: var(--r-s);
+    border: 1px solid var(--border-strong);
+    background: transparent;
+    flex-shrink: 0;
+  }
+
+  .pick-current {
+    display: grid;
+    grid-template-columns: minmax(6rem, 9rem) 1fr;
+    gap: var(--s-3);
+    align-items: stretch;
+  }
+
+  .pick-swatch {
+    min-height: 6rem;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--r-m);
+    background-color: var(--bg-inset);
+  }
+
+  .pick-row-main {
+    display: flex;
+    align-items: center;
+    gap: var(--s-3);
+    min-width: 0;
+  }
+
+  .pick-key {
+    font-family: var(--font-ui);
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--text-faint);
+    width: 3.5rem;
+    flex-shrink: 0;
+  }
+
+  .pick-formats code {
+    overflow-wrap: anywhere;
+  }
+
+  .pick-formats .btn {
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+
+  .pick-chips {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
+    gap: var(--s-2);
+  }
+
+  .pick-chips:empty {
+    display: none;
+  }
+
+  .pick-chips :global(.pick-chip) {
+    display: flex;
+    align-items: center;
+    gap: var(--s-2);
+    width: 100%;
+    padding: 0.35rem 0.5rem;
+    border: 1px solid var(--border);
+    border-radius: var(--r-m);
+    background: var(--bg-raised);
+    color: var(--text);
+    font-family: var(--font-mono);
+    font-size: 0.82rem;
+    text-align: left;
+    cursor: pointer;
+  }
+
+  .pick-chips :global(.pick-chip:hover) {
+    border-color: var(--border-strong);
+  }
+
+  .pick-chips :global(.pick-chip[aria-current='true']) {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 1px var(--accent);
+  }
+
+  .pick-chips :global(.pick-chip-swatch) {
+    width: 1.6rem;
+    height: 1.6rem;
+    border-radius: var(--r-s);
+    border: 1px solid var(--border-strong);
+    flex-shrink: 0;
+  }
+
+  .pick-chips :global(.pick-chip-text) {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.25;
+    min-width: 0;
+  }
+
+  .pick-chips :global(.pick-chip-share) {
+    font-family: var(--font-ui);
+    font-size: 0.72rem;
+    color: var(--text-faint);
+  }
+
+  @media (max-width: 560px) {
+    .pick-current {
+      grid-template-columns: 1fr;
+    }
+
+    .pick-swatch {
+      min-height: 4rem;
+    }
+  }
+</style>
+
+<script src="./client.ts"></script>
