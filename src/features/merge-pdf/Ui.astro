@@ -1,0 +1,235 @@
+<div class="tool" data-tool="merge-pdf">
+  <div
+    id="mp-dropzone"
+    class="dropzone"
+    tabindex="0"
+    role="button"
+    aria-label="Add PDF files to merge. Press Enter to choose files, or drag PDFs onto this area."
+  >
+    <strong id="mp-drop-title">Drop PDFs here or click to choose</strong><br />
+    <span class="field-hint">Add several at once or a few at a time · up to 100 files, 400 MB in total · read and merged on this device</span>
+  </div>
+
+  <div class="pane-group">
+    <div class="pane-toolbar">
+      <span class="pane-label" id="mp-list-label">Merge order</span>
+      <div class="pane-actions">
+        <button id="mp-clear" class="btn btn-ghost btn-sm" type="button" disabled>Clear all</button>
+      </div>
+    </div>
+    <p id="mp-empty" class="field-hint">
+      No PDFs added yet. Each file gets a row here, and the rows run top to bottom in the order their pages
+      will appear in the merged document. Reorder them with each row’s Move up and Move down buttons, or drag a
+      row by its thumbnail.
+    </p>
+    <ol id="mp-list" class="mp-list" aria-labelledby="mp-list-label"></ol>
+    <p class="field-hint">
+      <strong>Pages</strong>: leave a file’s box empty to include all of it, or list pages and ranges such as
+      <code>1-3, 5</code> or <code>8-</code> (page 8 to the end). Pages are taken in the order you type them.
+    </p>
+  </div>
+
+  <div class="pane-group">
+    <div class="field-row">
+      <div class="field mp-name-field">
+        <label for="mp-filename">Output filename</label>
+        <input
+          id="mp-filename"
+          class="pane"
+          type="text"
+          value="merged.pdf"
+          autocomplete="off"
+          spellcheck="false"
+          aria-describedby="mp-filename-hint"
+        />
+      </div>
+      <div class="action-row">
+        <button id="mp-merge" class="btn btn-primary" type="button" disabled>Merge PDFs</button>
+      </div>
+    </div>
+    <span id="mp-filename-hint" class="field-hint">“.pdf” is added if you leave it off. Characters that aren’t allowed in filenames become hyphens.</span>
+    <p id="mp-error" class="field-error" role="alert"></p>
+  </div>
+
+  <div class="stat-row">
+    <div class="stat">
+      <div class="stat-label">Files to merge</div>
+      <div class="stat-value" id="mp-stat-files">–</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Pages in output</div>
+      <div class="stat-value" id="mp-stat-pages">–</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Merged size</div>
+      <div class="stat-value" id="mp-stat-size">–</div>
+    </div>
+  </div>
+
+  <p id="mp-status" class="field-hint" aria-live="polite">Add two or more PDFs, set the order, then press Merge PDFs.</p>
+  <p id="mp-announce" class="visually-hidden" aria-live="polite"></p>
+</div>
+
+<style is:global>
+  /* Rows are built in client.ts, so these rules are global but scoped by the
+     tool root. Tokens only. */
+  .tool[data-tool='merge-pdf'] .dropzone.mp-compact {
+    padding: var(--s-4) var(--s-5);
+  }
+
+  .tool[data-tool='merge-pdf'] .mp-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    border: 1px solid var(--border);
+    border-radius: var(--r-m);
+    container-type: inline-size;
+  }
+
+  .tool[data-tool='merge-pdf'] .mp-list:empty {
+    display: none;
+  }
+
+  /* Wide: number, thumbnail, file details with its buttons beneath, then the
+     page selection on the right. */
+  .tool[data-tool='merge-pdf'] .mp-row {
+    display: grid;
+    grid-template-columns: 1.5rem 2.75rem minmax(0, 1fr) 10rem;
+    grid-template-areas:
+      'pos thumb info pages'
+      'pos thumb actions pages';
+    align-items: start;
+    gap: var(--s-2) var(--s-3);
+    padding: var(--s-3);
+    animation: row-in 420ms var(--ease-out) both;
+  }
+
+  .tool[data-tool='merge-pdf'] .mp-row + .mp-row {
+    border-top: 1px solid var(--border);
+  }
+
+  .tool[data-tool='merge-pdf'] .mp-row.mp-drop-before {
+    box-shadow: inset 0 2px 0 var(--accent);
+  }
+
+  .tool[data-tool='merge-pdf'] .mp-row.mp-drop-after {
+    box-shadow: inset 0 -2px 0 var(--accent);
+  }
+
+  .tool[data-tool='merge-pdf'] .mp-row.mp-dragging {
+    opacity: 0.5;
+  }
+
+  .tool[data-tool='merge-pdf'] .mp-pos {
+    grid-area: pos;
+    padding-top: 0.1rem;
+    font-family: var(--font-mono);
+    font-size: 0.82rem;
+    color: var(--text-faint);
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .tool[data-tool='merge-pdf'] .mp-thumb {
+    grid-area: thumb;
+    width: 2.75rem;
+    height: 3.5rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--bg-inset);
+    border: 1px solid var(--border);
+    border-radius: var(--r-s);
+    overflow: hidden;
+    cursor: grab;
+    color: var(--text-faint);
+    font-size: 0.7rem;
+  }
+
+  .tool[data-tool='merge-pdf'] .mp-thumb canvas {
+    display: block;
+    max-width: 100%;
+    max-height: 100%;
+  }
+
+  .tool[data-tool='merge-pdf'] .mp-row.is-excluded .mp-thumb {
+    opacity: 0.45;
+  }
+
+  .tool[data-tool='merge-pdf'] .mp-info {
+    grid-area: info;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+  }
+
+  .tool[data-tool='merge-pdf'] .mp-name {
+    font-weight: 600;
+    font-size: 0.92rem;
+    overflow-wrap: anywhere;
+    line-height: 1.35;
+  }
+
+  .tool[data-tool='merge-pdf'] .mp-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--s-1) var(--s-2);
+  }
+
+  .tool[data-tool='merge-pdf'] .mp-msg {
+    min-height: 0;
+    line-height: 1.45;
+  }
+
+  .tool[data-tool='merge-pdf'] .mp-pages {
+    grid-area: pages;
+    min-width: 0;
+  }
+
+  .tool[data-tool='merge-pdf'] .mp-pages > label {
+    font-size: 0.78rem;
+  }
+
+  .tool[data-tool='merge-pdf'] .mp-pages .pane {
+    padding: 0.35rem 0.55rem;
+    font-size: 0.88rem;
+  }
+
+  .tool[data-tool='merge-pdf'] .mp-pages .pane[aria-invalid='true'] {
+    border-color: var(--danger);
+  }
+
+  .tool[data-tool='merge-pdf'] .mp-pages .field-error,
+  .tool[data-tool='merge-pdf'] .mp-pages .field-hint {
+    min-height: 0;
+    font-size: 0.78rem;
+    line-height: 1.4;
+  }
+
+  .tool[data-tool='merge-pdf'] .mp-actions {
+    grid-area: actions;
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-1);
+  }
+
+  .tool[data-tool='merge-pdf'] .mp-name-field {
+    flex: 1 1 16rem;
+    max-width: 24rem;
+  }
+
+  /* Narrow: the page box and the buttons each get a full-width line. */
+  @container (max-width: 34rem) {
+    .tool[data-tool='merge-pdf'] .mp-row {
+      grid-template-columns: 1.25rem 2.75rem minmax(0, 1fr);
+      grid-template-areas:
+        'pos thumb info'
+        'pages pages pages'
+        'actions actions actions';
+    }
+  }
+</style>
+
+<script src="./client.ts"></script>
