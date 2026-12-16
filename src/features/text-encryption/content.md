@@ -20,6 +20,7 @@ related:
   - hash-generator
   - hmac-generator
   - base64-encoder-decoder
+  - text-redactor
 privacy: local
 affiliateGroup: passwords
 popular: false

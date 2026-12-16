@@ -40,16 +40,17 @@ const crumbs = [{ name: 'Home', path: '/' }, { name: 'About PrivacyKit', path }]
     a tool, and check that none of the requests carries what you entered.
   </p>
   <p>
-    Four tools are the honest exception, because their job is impossible without
+    Five tools are the honest exception, because their job is impossible without
     a network request, and each says so on its own page.
     <a href="/tools/what-is-my-ip/">What Is My IP</a> asks Cloudflare which
     address your connection presents; <a href="/tools/dns-lookup/">DNS Lookup</a>
     sends the domain you type to Cloudflare's DNS-over-HTTPS resolver; and the
     <a href="/tools/password-leak-checker/">Password Leak Checker</a> sends only
     the first five characters of your password's SHA-1 hash to Have I Been Pwned,
-    never the password itself; and the <a href="/tools/webrtc-leak-test/">WebRTC
+    never the password itself; the <a href="/tools/webrtc-leak-test/">WebRTC
     Leak Test</a> contacts Google's public STUN server to see which addresses your
-    browser reveals. The <a href="/privacy-policy/">privacy policy</a>
+    browser reveals; and <a href="/tools/whois-lookup/">WHOIS Lookup</a> asks the
+    registry that holds a domain or IP address for its public record. The <a href="/privacy-policy/">privacy policy</a>
     spells out exactly what each one sends.
   </p>
 

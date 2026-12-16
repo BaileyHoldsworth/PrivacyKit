@@ -7,7 +7,7 @@ const crumbs = [{ name: 'Home', path: '/' }, { name: 'Privacy policy', path }];
 ---
 <ArticleLayout
   title="Privacy Policy | PrivacyKit"
-  description="How PrivacyKit handles your data: tools run in your browser, the four tools that make a network request, Google AdSense, cookieless analytics and hosting logs."
+  description="How PrivacyKit handles your data: tools run in your browser, the five tools that make a network request, Google AdSense, cookieless analytics and hosting logs."
   path={path}
   h1="Privacy policy"
   crumbs={crumbs}
@@ -44,7 +44,7 @@ const crumbs = [{ name: 'Home', path: '/' }, { name: 'Privacy policy', path }];
 
   <h2>The tools that do make a network request</h2>
   <p>
-    Four tools cannot do their job without contacting an outside service. Each
+    Five tools cannot do their job without contacting an outside service. Each
     states this at the top of its own page, and here is exactly what each one
     sends:
   </p>
@@ -73,10 +73,22 @@ const crumbs = [{ name: 'Home', path: '/' }, { name: 'Privacy policy', path }];
       reveal. The STUN server sees your IP address, as any server you connect
       to does; nothing else is sent and nothing is stored.
     </li>
+    <li>
+      <strong>WHOIS Lookup</strong> first downloads one of IANA's public RDAP
+      bootstrap files from data.iana.org to find out which registry holds the
+      record. That file is the same for every visitor and carries nothing you
+      typed. The tool then sends the domain, IP address or AS number you
+      entered to that registry's RDAP server (for example Verisign for .com,
+      auDA for .au or APNIC for 1.1.1.1), and to a second registry only if the
+      first one redirects the request there. The registry sees the query and
+      your IP address, as any server would. Requests carry no cookies and no
+      referrer, and nothing passes through PrivacyKit.
+    </li>
   </ul>
   <p>
     These services have their own privacy practices; see Cloudflare's, ipify's,
-    Have I Been Pwned's and Google's respective policies for detail.
+    Have I Been Pwned's, IANA's, the relevant domain or IP registry's, and
+    Google's respective policies for detail.
   </p>
 
   <h2>Advertising</h2>
@@ -152,6 +164,12 @@ const crumbs = [{ name: 'Home', path: '/' }, { name: 'Privacy policy', path }];
     favourites, the tools you used recently, and the time zones you add to the
     timezone converter. PrivacyKit never receives them. Clearing this site's
     data in your browser removes them.
+  </p>
+  <p>
+    The Image to Text tool also keeps a copy of its English recognition model
+    (a public file of about 3 MB, the same for everyone) in your browser's
+    IndexedDB storage, so it doesn't download again on your next visit. It
+    holds no information about you or the images you read.
   </p>
 
   <h2>Hosting and server logs</h2>

@@ -82,6 +82,8 @@ Take 6:00 pm on 21 November 2026, entered as `Australia/Adelaide`. Adelaide obse
 
 The everyday reach for this is scheduling: fixing a call time that lands sanely for a team split across three continents, or working out what "end of business Friday" in one office means for another. It is equally handy when a log line or ticket quotes a time in an unfamiliar zone and you want it in yours. Pair it with the [Unix timestamp converter](/tools/unix-timestamp-converter/) when the source is an epoch number rather than a written date, or with the [cron parser](/tools/cron-parser/) when you are reasoning about when a scheduled job actually fires.
 
+For the pairs people ask about most, there are ready-made pages with a full hour-by-hour table and this year's clock-change dates: [EST to PST](/time/est-to-pst/), [AEST to PST](/time/aest-to-pst/), [EST to IST](/time/est-to-ist/) and [UTC to EST](/time/utc-to-est/).
+
 The honest limit is that accuracy is only as fresh as your browser. DST rules are politics, not physics. Governments change them, sometimes at short notice, and the offsets here come from whatever IANA data your browser was last updated with. A years-out-of-date browser can be wrong about a newly legislated transition. Two edge cases are resolved automatically: a time that never happens on a spring-forward night lands on the instant the clock actually reaches, and a time that happens twice on a fall-back night uses the first occurrence.
 
 ## Privacy note

@@ -15,7 +15,7 @@ related:
   - password-strength-checker
   - password-leak-checker
   - pin-generator
-  - encryption-key-generator
+  - key-generator
 privacy: local
 affiliateGroup: passwords
 ads: true

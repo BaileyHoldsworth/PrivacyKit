@@ -89,7 +89,7 @@ faqs:
 
 ## How to use
 
-1. Drop a picture onto the box, click it to browse, or paste one with <kbd>Ctrl</kbd>+<kbd>V</kbd> (<kbd>⌘</kbd>+<kbd>V</kbd> on a Mac). JPEG, PNG, WebP, GIF, BMP and AVIF all open.
+1. Open a picture by dragging it in, choosing it from your files, or pasting one with <kbd>Ctrl</kbd>+<kbd>V</kbd> (<kbd>⌘</kbd>+<kbd>V</kbd> on a Mac). JPEG, PNG, WebP, GIF, BMP and AVIF all open.
 2. Choose a shape under **Aspect ratio**: **Free** for any size, one of the six presets, or **Custom** with your own two numbers.
 3. Frame the crop. Drag inside the box to move it, pull a corner or edge handle to resize, or drag across the image to start a fresh box. With the keyboard, the arrow keys move the focused box by 1 pixel (Shift moves 10), and on a focused handle they move that edge.
 4. Tune it to the pixel in the **X**, **Y**, **Width** and **Height** fields, and turn or mirror the picture with the rotate and flip buttons if it needs it.

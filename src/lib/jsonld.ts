@@ -35,7 +35,9 @@ export function softwareApplicationLd(tool: {
     '@context': 'https://schema.org',
     '@type': 'SoftwareApplication',
     name: tool.name,
-    url: `${SITE.url}/tools/${tool.slug}/`,
+    // A plain slug is a tool (/tools/<slug>/); a slug with a slash is a
+    // programmatic page path such as "cron/every-minute".
+    url: tool.slug.includes('/') ? `${SITE.url}/${tool.slug}/` : `${SITE.url}/tools/${tool.slug}/`,
     description: tool.description,
     applicationCategory: tool.jsonLdCategory,
     operatingSystem: 'Any',
