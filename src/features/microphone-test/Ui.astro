@@ -1,0 +1,234 @@
+<div class="tool" data-tool="microphone-test">
+  <div class="field mic-grow">
+    <label for="mic-device">Microphone</label>
+    <select id="mic-device" class="select" aria-describedby="mic-device-hint">
+      <option value="" selected>Default microphone</option>
+    </select>
+    <span id="mic-device-hint" class="field-hint">Names appear after you allow access. Picking another input while the test runs switches to it straight away.</span>
+  </div>
+
+  <fieldset class="mic-fieldset">
+    <legend class="pane-label">Voice processing</legend>
+    <div class="field-row mic-checks">
+      <label class="checkbox-row"><input type="checkbox" id="mic-ec" checked /> Echo cancellation</label>
+      <label class="checkbox-row"><input type="checkbox" id="mic-ns" checked /> Noise suppression</label>
+      <label class="checkbox-row"><input type="checkbox" id="mic-agc" /> Automatic gain</label>
+    </div>
+    <p id="mic-proc-hint" class="field-hint">
+      Call apps usually switch these on. Untick them to measure and hear the raw microphone. Changing one
+      while the test runs restarts the input with the new setting.
+    </p>
+  </fieldset>
+
+  <div class="action-row">
+    <button id="mic-start" class="btn btn-primary" type="button">Start microphone</button>
+    <button id="mic-stop" class="btn" type="button" disabled>Stop microphone</button>
+  </div>
+
+  <p id="mic-error" class="field-error" role="alert"></p>
+
+  <div class="pane-group">
+    <div class="pane-toolbar">
+      <span class="pane-label">Input level (dBFS)</span>
+      <span id="mic-clip" class="badge" aria-hidden="true">No clipping</span>
+    </div>
+    <div class="mic-scope">
+      <canvas id="mic-wave" class="mic-wave" aria-hidden="true"></canvas>
+      <p id="mic-idle" class="mic-idle">The microphone is off. Press <strong>Start microphone</strong> and speak; the last four seconds of sound scroll past here.</p>
+    </div>
+    <div class="mic-bar" aria-hidden="true">
+      <div id="mic-bar-peak" class="mic-bar-fill mic-bar-peak"></div>
+      <div id="mic-bar-rms" class="mic-bar-fill mic-bar-rms"></div>
+      <div id="mic-bar-hold" class="mic-bar-hold"></div>
+    </div>
+    <div class="mic-scale" aria-hidden="true">
+      <span style="left:0%">-60</span>
+      <span style="left:33.333%">-40</span>
+      <span style="left:66.667%">-20</span>
+      <span style="left:83.333%">-10</span>
+      <span style="left:90%">-6</span>
+      <span style="left:100%">0</span>
+    </div>
+  </div>
+
+  <p id="mic-status" class="field-hint" aria-live="polite">
+    Press Start microphone to see live peak and RMS levels, the sample rate and the channel count.
+  </p>
+
+  <div class="stat-row">
+    <div class="stat">
+      <div class="stat-label">Peak</div>
+      <div class="stat-value" id="mic-stat-peak">–</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">RMS</div>
+      <div class="stat-value" id="mic-stat-rms">–</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Loudest peak</div>
+      <div class="stat-value" id="mic-stat-max">–</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Clipping</div>
+      <div class="stat-value" id="mic-stat-clips">–</div>
+    </div>
+  </div>
+
+  <div class="stat-row">
+    <div class="stat">
+      <div class="stat-label">Sample rate</div>
+      <div class="stat-value" id="mic-stat-rate">–</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Bit depth</div>
+      <div class="stat-value" id="mic-stat-bits">–</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Channels</div>
+      <div class="stat-value" id="mic-stat-ch">–</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Processing in effect</div>
+      <div class="stat-value" id="mic-stat-proc">–</div>
+    </div>
+  </div>
+
+  <div class="pane-group">
+    <div class="pane-toolbar">
+      <span class="pane-label">Test recording</span>
+      <div class="pane-actions">
+        <button id="mic-copy" class="btn btn-ghost btn-sm" type="button" disabled>Copy results</button>
+      </div>
+    </div>
+    <div class="action-row">
+      <button id="mic-rec" class="btn" type="button" disabled>Record 5 seconds</button>
+      <button id="mic-dl" class="btn btn-ghost" type="button" disabled>Download recording</button>
+    </div>
+    <audio id="mic-audio" controls preload="metadata" hidden></audio>
+    <p id="mic-rec-status" class="field-hint" aria-live="polite">
+      Start the microphone, then record a short clip to hear yourself the way a call would. The clip stays in
+      this tab until you download it or leave the page.
+    </p>
+  </div>
+</div>
+
+<style>
+  /* Meter and scope have no shared classes; tokens only. */
+  .mic-grow {
+    max-width: 26rem;
+  }
+
+  .mic-fieldset {
+    border: none;
+    padding: 0;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--s-2);
+  }
+
+  .mic-fieldset legend {
+    padding: 0;
+  }
+
+  .mic-checks {
+    gap: var(--s-2) var(--s-5);
+  }
+
+  .mic-scope {
+    position: relative;
+    height: 7.5rem;
+    background: var(--bg-inset);
+    border: 1px solid var(--border);
+    border-radius: var(--r-m);
+    overflow: hidden;
+  }
+
+  .mic-wave {
+    width: 100%;
+    height: 100%;
+  }
+
+  .mic-idle {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: var(--s-4);
+    text-align: center;
+    color: var(--text-muted);
+    font-size: 0.92rem;
+    line-height: 1.5;
+  }
+
+  .mic-bar {
+    position: relative;
+    height: 0.9rem;
+    background: var(--bg-inset);
+    border: 1px solid var(--border);
+    border-radius: var(--r-s);
+    overflow: hidden;
+  }
+
+  .mic-bar-fill {
+    position: absolute;
+    inset: 0;
+    transform: scaleX(0);
+    transform-origin: left center;
+  }
+
+  .mic-bar-peak {
+    background: var(--border-strong);
+  }
+
+  .mic-bar-rms {
+    background: var(--text);
+  }
+
+  .mic-bar-hold {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: 2px;
+    background: var(--accent);
+    opacity: 0;
+  }
+
+  .mic-bar.is-clipping .mic-bar-rms,
+  .mic-bar.is-clipping .mic-bar-hold {
+    background: var(--danger);
+  }
+
+  .mic-scale {
+    position: relative;
+    height: 1.1rem;
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    color: var(--text-faint);
+  }
+
+  .mic-scale span {
+    position: absolute;
+    top: 0;
+    transform: translateX(-50%);
+    white-space: nowrap;
+  }
+
+  .mic-scale span:first-child {
+    transform: none;
+  }
+
+  .mic-scale span:last-child {
+    transform: translateX(-100%);
+  }
+
+  @media (max-width: 560px) {
+    .mic-scale span:nth-child(4) {
+      display: none;
+    }
+  }
+</style>
+
+<script src="./client.ts"></script>
