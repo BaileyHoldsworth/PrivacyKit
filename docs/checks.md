@@ -38,7 +38,9 @@ generated `dist/sitemap.xml`. Violations are grouped by check letter.
   page, and every indexable built page (404 and `noindex` pages excluded) must
   be in the sitemap.
 - **(i) sitemap lastmod sane** — every `<lastmod>` is `YYYY-MM-DD` and not in
-  the future. (`updated` frontmatter must be truthful; a future date is a lie
+  the future. "Today" is taken at UTC+14, the earliest time zone, so a change
+  dated to the owner's local Australian day passes while UTC is still on the
+  day before. (`updated` frontmatter must be truthful; a future date is a lie
   the check can catch, a falsely-bumped past date is not.)
 
 **Known mid-rebuild state:** the sitemap deliberately lists all planned routes

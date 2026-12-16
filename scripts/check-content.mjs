@@ -221,7 +221,10 @@ if (!existsSync(sitemapPath)) {
 }
 
 // ------------------------------------------------- (i) lastmod not in future
-const today = new Date().toISOString().slice(0, 10);
+// "Today" is judged at the far edge of the world's time zones (UTC+14), not
+// UTC: an owner in Australia (UTC+10/11) legitimately dates a change to their
+// local day while UTC is still on the previous one. Anything later is a lie.
+const today = new Date(Date.now() + 14 * 3600 * 1000).toISOString().slice(0, 10);
 for (const { loc, lastmod } of sitemapEntries) {
   if (!lastmod) continue;
   if (!/^\d{4}-\d{2}-\d{2}$/.test(lastmod))

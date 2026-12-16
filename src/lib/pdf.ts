@@ -65,7 +65,8 @@ export class PdfPasswordError extends Error {
 /**
  * Open a PDF with pdf.js for reading/rendering. Throws PdfPasswordError for
  * encrypted files and a plain Error with a readable message for damaged ones.
- * The caller should call `doc.destroy()` when finished with it.
+ * When finished, release it with `doc.loadingTask.destroy()` (pdf.js 6 has
+ * no `doc.destroy()`).
  */
 export async function openPdf(bytes: Uint8Array): Promise<PDFDocumentProxy> {
   const pdfjs = await loadPdfjs();
@@ -91,8 +92,8 @@ export async function openPdf(bytes: Uint8Array): Promise<PDFDocumentProxy> {
 /**
  * Render one page to a new canvas at `scale` (1 = 72 dpi; 2 ≈ 144 dpi).
  * `maxPixels` caps width × height so a huge page can't exhaust memory; the
- * scale is reduced to fit when needed. Optionally paints a white background
- * first (PDF pages are transparent by default; JPEG has no alpha).
+ * scale is reduced to fit when needed. `background` defaults to white (JPEG
+ * has no alpha); pass `null` for a transparent canvas (PNG).
  */
 export async function renderPage(
   page: PDFPageProxy,
@@ -110,7 +111,9 @@ export async function renderPage(
     ctx.fillStyle = background;
     ctx.fillRect(0, 0, canvas.width, canvas.height);
   }
-  await page.render({ canvas, viewport, background: background ?? undefined }).promise;
+  // pdf.js paints white when no background is given, so transparency has to
+  // be requested explicitly.
+  await page.render({ canvas, viewport, background: background ?? 'rgba(0, 0, 0, 0)' }).promise;
   return canvas;
 }
 
