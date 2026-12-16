@@ -1,0 +1,247 @@
+---
+import { MAX_RESULTS, methodNote } from './client';
+
+const modes = [
+  { id: 'numbers', label: 'Numbers' },
+  { id: 'dice', label: 'Dice' },
+  { id: 'coin', label: 'Coin flip' },
+  { id: 'list', label: 'Pick or shuffle a list' },
+  { id: 'lottery', label: 'Lottery picks' },
+];
+const max = MAX_RESULTS.toLocaleString('en-AU');
+---
+
+<div class="tool" data-tool="random-number-generator">
+  <div class="action-row" role="group" aria-label="What to generate">
+    {
+      modes.map((m, i) => (
+        <button
+          class={`btn btn-sm${i === 0 ? ' btn-primary' : ''}`}
+          type="button"
+          data-rng-mode={m.id}
+          aria-pressed={i === 0 ? 'true' : 'false'}
+        >
+          {m.label}
+        </button>
+      ))
+    }
+  </div>
+
+  <form id="rng-form" class="rng-form" novalidate>
+    <!-- Numbers in a range -->
+    <div data-rng-panel="numbers" class="rng-panel">
+      <div class="field-row">
+        <div class="field rng-num">
+          <label for="rng-min">Minimum</label>
+          <input id="rng-min" class="pane pane-mono" type="number" step="any" value="1" />
+        </div>
+        <div class="field rng-num">
+          <label for="rng-max">Maximum</label>
+          <input id="rng-max" class="pane pane-mono" type="number" step="any" value="100" />
+        </div>
+        <div class="field rng-num">
+          <label for="rng-count">How many</label>
+          <input id="rng-count" class="pane pane-mono" type="number" min="1" max={MAX_RESULTS} step="1" value="1" />
+        </div>
+        <div class="field rng-num">
+          <label for="rng-decimals">Decimal places</label>
+          <select id="rng-decimals" class="select">
+            <option value="0" selected>0 (integers)</option>
+            <option value="1">1</option>
+            <option value="2">2</option>
+            <option value="3">3</option>
+            <option value="4">4</option>
+            <option value="5">5</option>
+            <option value="6">6</option>
+          </select>
+        </div>
+      </div>
+      <div class="field-row">
+        <label class="checkbox-row"><input type="checkbox" id="rng-unique" /> No repeats (each value at most once)</label>
+        <div class="field">
+          <label for="rng-sort">Order</label>
+          <select id="rng-sort" class="select">
+            <option value="none" selected>As drawn</option>
+            <option value="asc">Smallest first</option>
+            <option value="desc">Largest first</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <!-- Dice -->
+    <div data-rng-panel="dice" class="rng-panel" hidden>
+      <div class="field-row">
+        <div class="field rng-num">
+          <label for="rng-dice-count">Number of dice</label>
+          <input id="rng-dice-count" class="pane pane-mono" type="number" min="1" max={MAX_RESULTS} step="1" value="2" />
+        </div>
+        <div class="field rng-num">
+          <label for="rng-dice-sides">Die</label>
+          <select id="rng-dice-sides" class="select">
+            <option value="4">d4 (4 sides)</option>
+            <option value="6" selected>d6 (6 sides)</option>
+            <option value="8">d8 (8 sides)</option>
+            <option value="10">d10 (10 sides)</option>
+            <option value="12">d12 (12 sides)</option>
+            <option value="20">d20 (20 sides)</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <!-- Coin -->
+    <div data-rng-panel="coin" class="rng-panel" hidden>
+      <div class="field-row">
+        <div class="field rng-num">
+          <label for="rng-coin-count">Number of flips</label>
+          <input id="rng-coin-count" class="pane pane-mono" type="number" min="1" max={MAX_RESULTS} step="1" value="1" />
+        </div>
+      </div>
+    </div>
+
+    <!-- List -->
+    <div data-rng-panel="list" class="rng-panel" hidden>
+      <div class="field">
+        <label for="rng-list">Items, one per line</label>
+        <textarea
+          id="rng-list"
+          class="pane"
+          rows="6"
+          placeholder={'Ana\nBen\nChloe\nDev'}
+          spellcheck="false"></textarea>
+      </div>
+      <div class="field-row">
+        <div class="field rng-num">
+          <label for="rng-list-action">Action</label>
+          <select id="rng-list-action" class="select">
+            <option value="pick" selected>Pick items</option>
+            <option value="shuffle">Shuffle the whole list</option>
+          </select>
+        </div>
+        <div class="field rng-num">
+          <label for="rng-list-count">How many to pick</label>
+          <input id="rng-list-count" class="pane pane-mono" type="number" min="1" max={MAX_RESULTS} step="1" value="1" />
+        </div>
+        <label class="checkbox-row rng-check"><input type="checkbox" id="rng-list-repeat" /> Allow the same item twice</label>
+      </div>
+    </div>
+
+    <!-- Lottery -->
+    <div data-rng-panel="lottery" class="rng-panel" hidden>
+      <div class="field-row">
+        <div class="field rng-num">
+          <label for="rng-lot-pick">Numbers per line</label>
+          <input id="rng-lot-pick" class="pane pane-mono" type="number" min="1" max="100" step="1" value="6" />
+        </div>
+        <div class="field rng-num">
+          <label for="rng-lot-max">From 1 to</label>
+          <input id="rng-lot-max" class="pane pane-mono" type="number" min="1" max="10000" step="1" value="45" />
+        </div>
+        <div class="field rng-num">
+          <label for="rng-lot-bonus">Bonus numbers</label>
+          <input id="rng-lot-bonus" class="pane pane-mono" type="number" min="0" max="10" step="1" value="0" />
+        </div>
+        <div class="field rng-num">
+          <label for="rng-lot-bonus-max">Bonus from 1 to</label>
+          <input id="rng-lot-bonus-max" class="pane pane-mono" type="number" min="1" max="10000" step="1" value="20" />
+        </div>
+        <div class="field rng-num">
+          <label for="rng-lot-lines">Lines</label>
+          <input id="rng-lot-lines" class="pane pane-mono" type="number" min="1" max="100" step="1" value="1" />
+        </div>
+      </div>
+      <p class="field-hint">Bonus numbers come from their own separate pool, as in draws with a supplementary or Powerball-style ball.</p>
+    </div>
+
+    <p id="rng-error" class="field-error" role="alert"></p>
+    <div class="action-row">
+      <button id="rng-generate" class="btn btn-primary" type="submit" disabled>Generate numbers</button>
+    </div>
+  </form>
+
+  <p id="rng-big" class="rng-big" aria-hidden="true" hidden></p>
+
+  <div class="stat-row" aria-live="polite">
+    <div class="stat"><div class="stat-label" id="rng-s1-label">Results</div><div class="stat-value" id="rng-s1">–</div></div>
+    <div class="stat"><div class="stat-label" id="rng-s2-label">Lowest</div><div class="stat-value" id="rng-s2">–</div></div>
+    <div class="stat"><div class="stat-label" id="rng-s3-label">Highest</div><div class="stat-value" id="rng-s3">–</div></div>
+    <div class="stat"><div class="stat-label" id="rng-s4-label">Average</div><div class="stat-value" id="rng-s4">–</div></div>
+  </div>
+
+  <div class="pane-group">
+    <div class="pane-toolbar rng-toolbar">
+      <label class="pane-label" for="rng-output">Results</label>
+      <div class="pane-actions">
+        <select id="rng-sep" class="select rng-sep" aria-label="Separator between results">
+          <option value="line" selected>One per line</option>
+          <option value="comma">Commas</option>
+          <option value="space">Spaces</option>
+        </select>
+        <button id="rng-copy" class="btn btn-ghost btn-sm" type="button" data-copy-target="#rng-output" disabled>Copy</button>
+        <button id="rng-download" class="btn btn-ghost btn-sm" type="button" disabled>Download</button>
+      </div>
+    </div>
+    <textarea
+      id="rng-output"
+      class="pane pane-mono"
+      rows="6"
+      readonly
+      placeholder={`Results appear here. Up to ${max} per draw.`}></textarea>
+    <p id="rng-status" class="field-hint" aria-live="polite"></p>
+  </div>
+
+  <div class="pane-group">
+    <span class="pane-label">How this draw was made</span>
+    <p id="rng-method" class="field-hint" aria-live="polite">{methodNote(100)}</p>
+  </div>
+
+  <style>
+    [data-tool='random-number-generator'] .rng-form {
+      display: flex;
+      flex-direction: column;
+      gap: var(--s-2);
+    }
+    [data-tool='random-number-generator'] .rng-panel {
+      display: flex;
+      flex-direction: column;
+      gap: var(--s-4);
+    }
+    [data-tool='random-number-generator'] .rng-panel[hidden] {
+      display: none;
+    }
+    [data-tool='random-number-generator'] .rng-num {
+      flex: 1 1 8.5rem;
+      min-width: 0;
+    }
+    [data-tool='random-number-generator'] .rng-check {
+      padding-bottom: 0.7rem;
+    }
+    [data-tool='random-number-generator'] .rng-toolbar {
+      flex-wrap: wrap;
+    }
+    [data-tool='random-number-generator'] .rng-sep {
+      padding-top: 0.28rem;
+      padding-bottom: 0.28rem;
+      font-size: 0.82rem;
+    }
+    [data-tool='random-number-generator'] .rng-big {
+      font-family: var(--font-display);
+      font-size: clamp(2.5rem, 9vw, 4rem);
+      line-height: 1.05;
+      letter-spacing: -0.02em;
+      color: var(--text);
+      text-align: center;
+      overflow-wrap: anywhere;
+      margin: 0;
+    }
+    [data-tool='random-number-generator'] .rng-big.rng-big-long {
+      font-size: clamp(1.4rem, 5vw, 2rem);
+    }
+    [data-tool='random-number-generator'] .rng-big[hidden] {
+      display: none;
+    }
+  </style>
+</div>
+
+<script src="./client.ts"></script>
