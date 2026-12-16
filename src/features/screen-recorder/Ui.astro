@@ -1,0 +1,124 @@
+<div class="tool" data-tool="screen-recorder">
+  <p id="rec-support" class="field-hint">
+    Needs a desktop browser: Chrome, Edge, Firefox or Safari on a computer. Phone and tablet browsers mostly
+    cannot capture the screen from a web page. The recording builds up in this tab's memory, so keep the tab
+    open until you have downloaded it.
+  </p>
+
+  <div class="field-row">
+    <div class="field">
+      <label for="rec-format">Format</label>
+      <select id="rec-format" class="select">
+        <option value="webm-vp9" selected>WebM, VP9</option>
+        <option value="webm-vp8">WebM, VP8</option>
+        <option value="mp4-h264">MP4, H.264</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="rec-quality">Quality</label>
+      <select id="rec-quality" class="select" aria-describedby="rec-quality-hint">
+        <option value="1000000">Compact, 1 Mbit/s</option>
+        <option value="2500000" selected>Standard, 2.5 Mbit/s</option>
+        <option value="6000000">Sharp text, 6 Mbit/s</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="rec-fps">Frame rate</label>
+      <select id="rec-fps" class="select">
+        <option value="15">15 fps</option>
+        <option value="30" selected>30 fps</option>
+        <option value="60">60 fps</option>
+      </select>
+    </div>
+  </div>
+  <span id="rec-quality-hint" class="field-hint">
+    Standard is a target of about 18 MB per minute of video. A mostly still screen comes out much smaller.
+  </span>
+
+  <fieldset class="rec-fieldset">
+    <legend class="pane-label">Sound</legend>
+    <label class="checkbox-row">
+      <input type="checkbox" id="rec-sys-audio" checked />
+      Tab or system audio, when the share dialog offers it
+    </label>
+    <label class="checkbox-row">
+      <input type="checkbox" id="rec-mic" />
+      Microphone narration
+    </label>
+  </fieldset>
+
+  <div class="action-row">
+    <button id="rec-start" class="btn btn-primary" type="button">Start recording</button>
+    <button id="rec-pause" class="btn" type="button" disabled>Pause</button>
+    <button id="rec-stop" class="btn" type="button" disabled>Stop</button>
+  </div>
+
+  <p id="rec-error" class="field-error" role="alert"></p>
+
+  <div class="stat-row">
+    <div class="stat">
+      <div class="stat-label">Elapsed <span id="rec-badge" class="badge" hidden>REC</span></div>
+      <div class="stat-value" id="rec-stat-time">00:00</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Size so far</div>
+      <div class="stat-value" id="rec-stat-size">–</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label" id="rec-stat-source-label">Capturing</div>
+      <div class="stat-value" id="rec-stat-source">–</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Recording as</div>
+      <div class="stat-value" id="rec-stat-format">–</div>
+    </div>
+  </div>
+
+  <p id="rec-status" class="field-hint" aria-live="polite">
+    Nothing is being captured. Press Start recording and your browser will ask which screen, window or tab to
+    share.
+  </p>
+
+  <div id="rec-result" class="pane-group" hidden>
+    <div class="pane-toolbar">
+      <span class="pane-label">Your recording</span>
+      <div class="pane-actions">
+        <button id="rec-download" class="btn btn-primary btn-sm" type="button">Download</button>
+        <button id="rec-discard" class="btn btn-ghost btn-sm" type="button">Discard</button>
+      </div>
+    </div>
+    <video id="rec-video" class="rec-video" controls playsinline preload="metadata" aria-label="Playback of your screen recording"></video>
+    <p id="rec-result-meta" class="field-hint" aria-live="polite"></p>
+  </div>
+</div>
+
+<style>
+  /* Playback surface and the Sound group have no shared class; tokens only. */
+  .rec-fieldset {
+    border: none;
+    padding: 0;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--s-2);
+  }
+
+  .rec-fieldset legend {
+    padding: 0;
+  }
+
+  .rec-video {
+    width: 100%;
+    max-height: 70vh;
+    background: var(--bg-inset);
+    border: 1px solid var(--border);
+    border-radius: var(--r-m);
+  }
+
+  #rec-badge {
+    margin-left: var(--s-1);
+    vertical-align: 1px;
+  }
+</style>
+
+<script src="./client.ts"></script>
