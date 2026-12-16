@@ -1,0 +1,261 @@
+<div class="tool" data-tool="image-to-text">
+  <div
+    id="ocr-dropzone"
+    class="dropzone"
+    tabindex="0"
+    role="button"
+    aria-label="Choose images or a PDF to read text from. Press Enter to browse, or drag and drop files onto this area."
+  >
+    <strong>Drop a photo, screenshot or scanned PDF here, or click to browse</strong><br />
+    <span class="field-hint">PNG, JPG, WebP, GIF, BMP, AVIF or PDF · up to 20 images or one PDF · English text · read on this device, never uploaded</span>
+  </div>
+
+  <p id="ocr-file" class="field-hint" aria-live="polite">No file open yet. You can also paste a screenshot here with Ctrl+V (Cmd+V on a Mac).</p>
+
+  <div class="field-row">
+    <div class="field">
+      <label for="ocr-layout">Line breaks</label>
+      <select id="ocr-layout" class="select" aria-describedby="ocr-layout-hint">
+        <option value="keep" selected>Keep line breaks</option>
+        <option value="join">Join lines into paragraphs</option>
+      </select>
+    </div>
+    <label class="checkbox-row ocr-labels-row">
+      <input type="checkbox" id="ocr-labels" checked />
+      Label each page or image in the text
+    </label>
+  </div>
+  <span id="ocr-layout-hint" class="field-hint">
+    Keep line breaks mirrors the lines as they sit on the page, which suits receipts, forms and lists. Joining rebuilds
+    flowing paragraphs and mends words hyphenated across a line end. Switching applies instantly, without reading again.
+  </span>
+
+  <fieldset class="field ocr-pages">
+    <legend>PDF pages</legend>
+    <div class="ocr-pages-row">
+      <label class="checkbox-row"><input type="radio" name="ocr-pages" id="ocr-pages-all" value="all" checked /> All pages</label>
+      <label class="checkbox-row"><input type="radio" name="ocr-pages" id="ocr-pages-some" value="some" /> Only these</label>
+      <input
+        id="ocr-range"
+        class="pane"
+        type="text"
+        placeholder="e.g. 1-3, 6, 9-"
+        aria-label="PDF pages to read"
+        aria-describedby="ocr-range-hint ocr-range-error"
+        autocomplete="off"
+        spellcheck="false"
+      />
+    </div>
+    <span id="ocr-range-hint" class="field-hint">Each PDF page is drawn at 300 dpi and then read. Commas separate pages, a dash makes a range, and “9-” runs to the last page.</span>
+    <p id="ocr-range-error" class="field-error"></p>
+  </fieldset>
+
+  <div class="ocr-actions">
+    <p id="ocr-error" class="field-error" role="alert"></p>
+    <div class="action-row">
+      <button id="ocr-run" class="btn btn-primary" type="button" disabled>Read text</button>
+      <button id="ocr-cancel" class="btn" type="button" hidden>Cancel</button>
+      <button id="ocr-clear" class="btn btn-ghost" type="button" disabled>Clear</button>
+    </div>
+  </div>
+
+  <div class="ocr-progress-wrap">
+    <p id="ocr-status" class="field-hint" aria-live="polite">
+      Reading starts as soon as you add a file. The first run downloads the Tesseract engine and its English model from
+      this site, about 4.5 MB in all; every file after that reuses them.
+    </p>
+    <progress id="ocr-progress" max="1" value="0" aria-label="OCR progress" hidden></progress>
+  </div>
+
+  <div class="stat-row ocr-stats" aria-live="polite">
+    <div class="stat">
+      <div class="stat-label">Confidence</div>
+      <div class="stat-value" id="ocr-stat-conf">–</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Words</div>
+      <div class="stat-value" id="ocr-stat-words">–</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label" id="ocr-stat-pages-label">Pages read</div>
+      <div class="stat-value" id="ocr-stat-pages">–</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Time</div>
+      <div class="stat-value" id="ocr-stat-time">–</div>
+    </div>
+  </div>
+
+  <div class="pane-group">
+    <div class="pane-toolbar ocr-out-bar">
+      <label class="pane-label" for="ocr-output">Recognised text</label>
+      <div class="pane-actions">
+        <span id="ocr-conf-badge" class="badge" hidden></span>
+        <button id="ocr-copy" class="btn btn-ghost btn-sm" type="button" data-copy-target="#ocr-output" disabled>Copy</button>
+        <button id="ocr-download" class="btn btn-ghost btn-sm" type="button" disabled>Download .txt</button>
+      </div>
+    </div>
+    <!-- Not a live region: announcing a whole page of text would drown the
+         screen reader. #ocr-status announces the result and the word count. -->
+    <textarea
+      id="ocr-output"
+      class="pane pane-mono"
+      rows="12"
+      readonly
+      placeholder="The text Tesseract reads from your image appears here, ready to copy or save as a .txt file."
+      spellcheck="false"></textarea>
+  </div>
+
+  <figure id="ocr-figure" class="pane-group ocr-figure" hidden>
+    <div class="pane-toolbar ocr-figure-bar">
+      <span class="pane-label">What was read</span>
+      <div class="pane-actions ocr-figure-actions">
+        <label for="ocr-page-select" class="visually-hidden">Page to preview</label>
+        <select id="ocr-page-select" class="select ocr-select-sm"></select>
+        <label for="ocr-outline" class="visually-hidden">Outline</label>
+        <select id="ocr-outline" class="select ocr-select-sm">
+          <option value="lines" selected>Outline lines</option>
+          <option value="words">Outline words</option>
+          <option value="none">No outlines</option>
+        </select>
+      </div>
+    </div>
+    <div class="ocr-stage-scroll">
+      <div class="ocr-stage" id="ocr-stage">
+        <svg id="ocr-svg" aria-hidden="true" focusable="false" preserveAspectRatio="none"></svg>
+      </div>
+    </div>
+    <figcaption id="ocr-caption" class="field-hint">
+      Each box marks a line Tesseract found. Dashed boxes are words it was less than 60% sure of, so compare those with
+      the image before you rely on them.
+    </figcaption>
+  </figure>
+</div>
+
+<style>
+  /* No shared class covers a radio row with an inline text field, a progress
+     bar or an image with an outline overlay; tokens only. Overlay shapes are
+     created by client.ts, so their selectors are :global() under the scoped
+     stage. */
+  .ocr-pages {
+    border: none;
+    padding: 0;
+    margin: 0;
+    min-width: 0;
+  }
+  .ocr-pages legend {
+    font-size: 0.84rem;
+    font-weight: 600;
+    color: var(--text);
+    padding: 0 0 0.35rem;
+  }
+  .ocr-pages-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--s-2) var(--s-4);
+  }
+  #ocr-range {
+    flex: 1 1 12rem;
+    max-width: 20rem;
+    min-width: 0;
+  }
+  #ocr-range-error:empty {
+    display: none;
+  }
+  /* The error line stays in the page (it is a live region) but costs only a
+     small gap while empty. */
+  .ocr-actions {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s-2);
+  }
+  #ocr-error:empty {
+    min-height: 0;
+  }
+  /* Label, confidence badge and two buttons: let them wrap on phones rather
+     than squeezing each label onto two lines. */
+  .ocr-out-bar {
+    flex-wrap: wrap;
+  }
+  .ocr-out-bar .pane-label,
+  .ocr-out-bar .btn {
+    white-space: nowrap;
+  }
+  .ocr-out-bar .pane-actions {
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  .ocr-labels-row {
+    padding-bottom: 0.45rem;
+  }
+  .ocr-progress-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s-2);
+  }
+  #ocr-progress {
+    width: 100%;
+    height: 0.5rem;
+    accent-color: var(--text);
+  }
+  .ocr-stats {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr));
+  }
+  .ocr-figure {
+    margin: 0;
+  }
+  .ocr-figure-bar {
+    flex-wrap: wrap;
+  }
+  .ocr-figure-actions {
+    flex-wrap: wrap;
+  }
+  .ocr-select-sm {
+    padding-top: 0.28rem;
+    padding-bottom: 0.28rem;
+    font-size: 0.82rem;
+    max-width: 100%;
+  }
+  .ocr-stage-scroll {
+    max-height: 40rem;
+    overflow: auto;
+    border: 1px solid var(--border);
+    border-radius: var(--r-m);
+    background: var(--bg-inset);
+    padding: var(--s-2);
+  }
+  .ocr-stage {
+    position: relative;
+    margin-inline: auto;
+    width: fit-content;
+    max-width: 100%;
+  }
+  /* The <img> is created by client.ts once there is something to show. */
+  .ocr-stage :global(img) {
+    display: block;
+    max-width: 100%;
+    height: auto;
+    border: 1px solid var(--border);
+  }
+  #ocr-svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+  .ocr-stage :global(.ocr-box) {
+    fill: var(--accent-subtle);
+    stroke: var(--accent);
+    stroke-width: 1.5px;
+    vector-effect: non-scaling-stroke;
+  }
+  .ocr-stage :global(.ocr-box-low) {
+    fill: var(--warn-subtle);
+    stroke: var(--warn);
+    stroke-dasharray: 4 3;
+  }
+</style>
+
+<script src="./client.ts"></script>
