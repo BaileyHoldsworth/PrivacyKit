@@ -27,6 +27,18 @@ whenever anything under `public/` gains third-party content.
 - **Licence:** SIL Open Font License 1.1 — same obligations as Inter above;
   credited on /licenses/.
 
+## pdf.js runtime assets — `public/vendor/pdfjs/` (generated, git-ignored)
+
+- **Source:** copied from `node_modules/pdfjs-dist` by
+  `scripts/copy-pdfjs-assets.mjs` at the start of every `npm run build` / `dev`.
+- **Contents and licences:** `cmaps/` Adobe CMaps (BSD-3-Clause);
+  `standard_fonts/` Foxit metric fonts (PDFium BSD-style; `LICENSE_FOXIT`
+  copied alongside); `wasm/` OpenJPEG (BSD-2), JBIG2 (PDFium BSD-style) and
+  qcms (MIT) decoders with their licence files; `iccs/` CMYK profile (CC0).
+- **Deliberately excluded:** the Liberation fonts (GPLv2 with font exception —
+  project rule is no GPL-family assets) and QuickJS (PDF scripting, never run).
+- Credited on /licenses/.
+
 ## EFF large wordlist — `public/data/eff-wordlist.json`
 
 - **Source:** `https://www.eff.org/files/2016/07/18/eff_large_wordlist.txt`,

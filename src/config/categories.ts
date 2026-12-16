@@ -1,4 +1,4 @@
-/** The 9 tool categories. Order controls sidebar + homepage section order. */
+/** The 10 tool categories. Order controls sidebar + homepage section order. */
 export const CATEGORIES = [
   {
     slug: 'passwords',
@@ -57,6 +57,14 @@ export const CATEGORIES = [
     icon: 'photo',
   },
   {
+    slug: 'pdf',
+    name: 'PDF & Documents',
+    shortName: 'PDF',
+    description:
+      'Merge, split, sign and convert PDF files in your browser. Documents are read and rebuilt on your device and never upload to a server.',
+    icon: 'file-type-pdf',
+  },
+  {
     slug: 'network',
     name: 'Network & Web',
     shortName: 'Network',
@@ -82,6 +90,7 @@ export const CATEGORY_SLUGS = [
   'text',
   'datetime',
   'images',
+  'pdf',
   'network',
   'math',
 ] as const;
