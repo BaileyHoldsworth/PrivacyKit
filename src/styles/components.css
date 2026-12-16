@@ -1166,6 +1166,81 @@ kbd {
   color: var(--text-faint);
 }
 
+/* "privacy" in the headline: an ink redaction bar wipes over the word,
+   holds, then lifts off. The text stays in the DOM, so screen readers and
+   copy-paste are not affected. Starts after the headline has risen in. */
+.redact {
+  position: relative;
+  display: inline-block;
+  animation: redact-ink 8s step-end 1.3s infinite;
+}
+
+.redact::after {
+  content: '';
+  position: absolute;
+  inset: -0.01em -0.06em 0.02em;
+  background: var(--text);
+  border-radius: 1px;
+  transform: scaleX(0);
+  transform-origin: left center;
+  pointer-events: none;
+  animation: redact 8s cubic-bezier(0.65, 0, 0.35, 1) 1.3s infinite;
+}
+
+@keyframes redact {
+  0% {
+    transform: scaleX(0);
+    transform-origin: left center;
+  }
+  8% {
+    transform: scaleX(1);
+    transform-origin: left center;
+  }
+  24% {
+    transform: scaleX(1);
+    transform-origin: left center;
+  }
+  24.01% {
+    transform: scaleX(1);
+    transform-origin: right center;
+  }
+  32%,
+  100% {
+    transform: scaleX(0);
+    transform-origin: right center;
+  }
+}
+
+/* While the bar fully covers the word, hide the glyphs so the dot of the
+   "i" and the descenders cannot peek past its edges. */
+@keyframes redact-ink {
+  0% {
+    color: var(--text);
+  }
+  9% {
+    color: transparent;
+  }
+  24% {
+    color: var(--text);
+  }
+}
+
+/* The global reduced-motion rule shortens durations, which would make an
+   infinite animation flicker. Turn this one off instead. */
+@media (prefers-reduced-motion: reduce) {
+  .redact,
+  .redact::after {
+    animation: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .redact,
+  .redact::after {
+    animation: none;
+  }
+}
+
 .hero-sub {
   color: var(--text-muted);
   font-size: clamp(1.02rem, 1.4vw, 1.15rem);
