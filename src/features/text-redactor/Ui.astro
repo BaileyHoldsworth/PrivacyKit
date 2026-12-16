@@ -1,0 +1,232 @@
+<div class="tool" data-tool="text-redactor">
+  <div class="pane-group">
+    <div class="pane-toolbar">
+      <label class="pane-label" for="red-input">Text to check</label>
+      <div class="pane-actions">
+        <button id="red-sample" class="btn btn-ghost btn-sm" type="button">Load example</button>
+        <button id="red-clear" class="btn btn-ghost btn-sm" type="button">Clear</button>
+      </div>
+    </div>
+    <textarea
+      id="red-input"
+      class="pane pane-mono"
+      rows="8"
+      placeholder="Paste a support ticket, log excerpt or email before sharing it, e.g. Call me on 0491 570 156 or write to sam.kerr@example.com"
+      spellcheck="false"
+      autocomplete="off"
+      autocapitalize="off"
+    ></textarea>
+  </div>
+
+  <fieldset class="field red-fieldset">
+    <legend class="pane-label">Find and mask</legend>
+    <div class="field-row red-types">
+      <label class="checkbox-row"><input type="checkbox" data-red-type="email" checked /> Email addresses</label>
+      <label class="checkbox-row"><input type="checkbox" data-red-type="phone" checked /> Phone numbers</label>
+      <label class="checkbox-row"><input type="checkbox" data-red-type="ip" checked /> IP addresses</label>
+      <label class="checkbox-row"><input type="checkbox" data-red-type="card" checked /> Card numbers</label>
+      <label class="checkbox-row"><input type="checkbox" data-red-type="iban" checked /> IBANs</label>
+      <label class="checkbox-row"><input type="checkbox" data-red-type="tfn" checked /> Tax file numbers</label>
+      <label class="checkbox-row"><input type="checkbox" data-red-type="medicare" checked /> Medicare numbers</label>
+      <label class="checkbox-row"><input type="checkbox" data-red-type="url" checked /> URL query strings</label>
+      <label class="checkbox-row"><input type="checkbox" data-red-type="key" checked /> API keys &amp; secrets</label>
+      <label class="checkbox-row"><input type="checkbox" data-red-type="jwt" checked /> JWTs</label>
+      <label class="checkbox-row"><input type="checkbox" data-red-type="dob" checked /> Labelled dates of birth</label>
+    </div>
+  </fieldset>
+
+  <div class="red-options">
+    <div class="field">
+      <label for="red-style">Replace with</label>
+      <select id="red-style" class="select">
+        <option value="label" selected>Type labels, e.g. [EMAIL]</option>
+        <option value="numbered">Numbered placeholders, e.g. [EMAIL_1]</option>
+        <option value="blocks">Blocks, e.g. ████████</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="red-custom">Custom words to redact</label>
+      <textarea
+        id="red-custom"
+        class="pane"
+        rows="2"
+        placeholder="One per line or comma-separated, e.g. Sam Kerr, Project Bluegum"
+        spellcheck="false"
+        autocomplete="off"
+        aria-describedby="red-custom-hint"
+      ></textarea>
+      <p id="red-custom-hint" class="field-hint">Whole words or phrases, matched regardless of case. Names belong here: patterns cannot spot them.</p>
+    </div>
+  </div>
+
+  <div class="action-row">
+    <button id="red-run" class="btn btn-primary" type="button">Redact</button>
+    <span id="red-status" class="field-hint red-status" role="status" aria-live="polite">Updates as you type.</span>
+  </div>
+  <p id="red-error" class="field-error" role="alert"></p>
+
+  <div class="red-summary" aria-live="polite">
+    <div class="stat">
+      <div class="stat-label">Items found</div>
+      <div class="stat-value" id="red-total">–</div>
+    </div>
+    <ul id="red-tally" class="red-tally" aria-label="Items found by type"></ul>
+  </div>
+
+  <div class="pane-group">
+    <div class="pane-toolbar">
+      <span class="pane-label" id="red-preview-label">What was found</span>
+    </div>
+    <div
+      id="red-preview"
+      class="pane pane-mono red-preview"
+      role="region"
+      aria-labelledby="red-preview-label"
+      tabindex="0"
+    ><span class="red-placeholder">Your text appears here with every match highlighted and tagged by type. Anything left unhighlighted will be shared as it is.</span></div>
+    <p class="field-hint">
+      <strong>Check before you share.</strong> Detection is pattern-based, so it cannot recognise names,
+      street addresses, or details written out in words. Add names to the custom list and read the result.
+    </p>
+  </div>
+
+  <div class="pane-group">
+    <div class="pane-toolbar">
+      <label class="pane-label" for="red-output">Redacted text</label>
+      <div class="pane-actions">
+        <button id="red-copy" class="btn btn-ghost btn-sm" type="button">Copy</button>
+        <button id="red-download" class="btn btn-ghost btn-sm" type="button">Download</button>
+      </div>
+    </div>
+    <textarea
+      id="red-output"
+      class="pane pane-mono"
+      rows="8"
+      readonly
+      aria-live="polite"
+      placeholder="The masked version appears here, ready to paste into a chatbot, ticket or forum post."
+      spellcheck="false"
+    ></textarea>
+    <p id="red-output-note" class="field-hint" aria-live="polite" hidden></p>
+  </div>
+</div>
+
+{/* is:global because client.ts inserts <mark> elements at runtime, which
+    Astro's scoping attribute never reaches. Every selector is prefixed with
+    the tool root, so nothing leaks. Tokens only. */}
+<style is:global>
+  [data-tool='text-redactor'] .red-fieldset {
+    border: none;
+    padding: 0;
+    margin: 0;
+  }
+
+  [data-tool='text-redactor'] .red-fieldset legend {
+    padding: 0 0 var(--s-2);
+  }
+
+  [data-tool='text-redactor'] .red-types {
+    gap: var(--s-2) var(--s-4);
+  }
+
+  [data-tool='text-redactor'] .red-options {
+    display: grid;
+    grid-template-columns: minmax(0, 16rem) minmax(0, 1fr);
+    gap: var(--s-4);
+    align-items: start;
+  }
+
+  @media (max-width: 640px) {
+    [data-tool='text-redactor'] .red-options {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  [data-tool='text-redactor'] #red-custom {
+    min-height: 3.4rem;
+  }
+
+  [data-tool='text-redactor'] .red-status {
+    align-self: center;
+  }
+
+  [data-tool='text-redactor'] #red-error:empty {
+    display: none;
+  }
+
+  [data-tool='text-redactor'] .red-summary {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--s-3) var(--s-4);
+  }
+
+  [data-tool='text-redactor'] .red-summary .stat {
+    min-width: 8.5rem;
+  }
+
+  [data-tool='text-redactor'] .red-tally {
+    display: flex;
+    flex: 1 1 16rem;
+    flex-wrap: wrap;
+    gap: var(--s-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  [data-tool='text-redactor'] .red-tally:empty {
+    display: none;
+  }
+
+  [data-tool='text-redactor'] .red-tally .badge {
+    font-size: 0.8rem;
+    padding: 0.15rem 0.5rem;
+  }
+
+  [data-tool='text-redactor'] .red-tally strong {
+    color: var(--text);
+    font-variant-numeric: tabular-nums;
+  }
+
+  [data-tool='text-redactor'] .red-preview {
+    min-height: 9rem;
+    max-height: 28rem;
+    overflow-y: auto;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    line-height: 1.75;
+  }
+
+  [data-tool='text-redactor'] .red-placeholder {
+    color: var(--text-faint);
+  }
+
+  [data-tool='text-redactor'] .red-preview mark {
+    background: var(--warn-subtle);
+    color: var(--text);
+    border-bottom: 1.5px solid var(--warn);
+    border-radius: 2px;
+    padding: 0 0.1em;
+  }
+
+  [data-tool='text-redactor'] .red-preview mark::after {
+    content: attr(data-tag);
+    margin-left: 0.35em;
+    font-family: var(--font-ui);
+    font-size: 0.66em;
+    font-weight: 650;
+    letter-spacing: 0.03em;
+    color: var(--warn);
+    vertical-align: 0.1em;
+  }
+
+  [data-tool='text-redactor'] .red-preview .red-more {
+    display: block;
+    margin-top: var(--s-3);
+    font-family: var(--font-ui);
+    color: var(--text-faint);
+  }
+</style>
+
+<script src="./client.ts"></script>
