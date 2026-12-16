@@ -1,0 +1,335 @@
+---
+// The default pair is measured at build time with the same functions the
+// client uses, so the page reads correctly before any script runs.
+import {
+  CRITERIA,
+  contrastRatio,
+  evaluate,
+  flatten,
+  formatLc,
+  formatRatio,
+  suggestLightness,
+} from './client';
+import { rgbToHex } from '../../lib/color-math';
+
+const FG = { r: 119, g: 119, b: 119, a: 1 };
+const BG = { r: 255, g: 255, b: 255, a: 1 };
+const TARGET = 4.5;
+const ev = evaluate(FG, BG);
+
+function staticSuggestion(which: 'fg' | 'bg') {
+  const r =
+    which === 'fg'
+      ? suggestLightness(ev.text, (c) => contrastRatio(c, ev.background), TARGET)
+      : suggestLightness(ev.background, (c) => contrastRatio(flatten(FG, c), c), TARGET);
+  if (r === 'passes' || r === null) return { hex: '', value: '–', detail: '' };
+  const hex = rgbToHex(r.rgb);
+  return {
+    hex,
+    value: hex,
+    detail: `${r.toL < r.fromL ? 'darker' : 'lighter'}, OKLCH L ${(r.fromL * 100).toFixed(1)}% to ${(r.toL * 100).toFixed(1)}%, ${formatRatio(r.ratio)}:1`,
+  };
+}
+const sug = { fg: staticSuggestion('fg'), bg: staticSuggestion('bg') };
+const fgHex = rgbToHex(ev.text);
+const bgHex = rgbToHex(ev.background);
+---
+
+<div class="tool" data-tool="contrast-checker">
+  <div class="cc-head">
+  <div class="field-row cc-inputs">
+    <div class="field cc-colour">
+      <label for="cc-fg">Text colour</label>
+      <div class="cc-input-row">
+        <input
+          id="cc-fg"
+          class="pane pane-mono"
+          type="text"
+          value={fgHex}
+          placeholder="#333, rgb(0 0 0 / 70%), navy…"
+          autocomplete="off"
+          autocapitalize="off"
+          spellcheck="false"
+        />
+        <input id="cc-fg-picker" class="cc-picker" type="color" value={fgHex.toLowerCase()} aria-label="Pick the text colour" />
+      </div>
+    </div>
+    <button id="cc-swap" class="btn" type="button" aria-label="Swap the text and background colours">Swap</button>
+    <div class="field cc-colour">
+      <label for="cc-bg">Background colour</label>
+      <div class="cc-input-row">
+        <input
+          id="cc-bg"
+          class="pane pane-mono"
+          type="text"
+          value={bgHex}
+          placeholder="#fff, hsl(40 30% 96%), oklch(…)…"
+          autocomplete="off"
+          autocapitalize="off"
+          spellcheck="false"
+        />
+        <input id="cc-bg-picker" class="cc-picker" type="color" value={bgHex.toLowerCase()} aria-label="Pick the background colour" />
+      </div>
+    </div>
+  </div>
+  <p id="cc-error" class="field-error" role="alert"></p>
+  </div>
+
+  <div class="pane-group">
+    <span class="pane-label" id="cc-preview-label">Preview</span>
+    <div
+      id="cc-preview"
+      class="cc-preview"
+      role="group"
+      aria-labelledby="cc-preview-label"
+      style={`color:${fgHex};background-color:${bgHex}`}
+    >
+      <p class="cc-normal">Normal text at 16px. Paragraphs, form labels and table cells usually sit at about this size, so this line is the one the 4.5:1 rule protects.</p>
+      <p class="cc-large">Large text at 24px</p>
+      <p class="cc-bold">Bold text at 18.66px (14pt)</p>
+      <p class="cc-ui"><span class="cc-ui-box">Outlined button</span><span class="cc-ui-check" aria-hidden="true"></span> Border and checkbox in the text colour</p>
+    </div>
+    <p id="cc-flat-note" class="field-hint" aria-live="polite"></p>
+  </div>
+
+  <div class="pane-group">
+    <div class="pane-toolbar">
+      <span class="pane-label">Result</span>
+      <div class="pane-actions">
+        <button id="cc-copy-summary" class="btn btn-ghost btn-sm" type="button">Copy summary</button>
+      </div>
+    </div>
+    <div class="stat-row" aria-live="polite">
+      <div class="stat">
+        <div class="stat-label">WCAG 2 contrast ratio</div>
+        <div class="stat-value cc-ratio" id="cc-ratio">{ev.ratioText}:1</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">APCA Lc (draft guideline)</div>
+        <div class="stat-value" id="cc-apca">{formatLc(ev.apca)}</div>
+      </div>
+    </div>
+    <div class="stat-row cc-criteria" aria-live="polite">
+      {
+        CRITERIA.map((c) => (
+          <div class="stat">
+            <div class="stat-label">{c.label} ({c.min}:1)</div>
+            <div class="stat-value">
+              <span id={`cc-${c.id}`} class={`badge ${ev.passes[c.id] ? 'badge-ok' : 'badge-danger'}`}>
+                {ev.passes[c.id] ? 'Pass' : 'Fail'}
+              </span>
+            </div>
+          </div>
+        ))
+      }
+    </div>
+    <p class="field-hint">
+      Large text means at least 24px regular or 18.66px (14pt) bold. UI components covers icons, input borders and focus
+      indicators against what surrounds them (WCAG 1.4.11). APCA is the method proposed for the WCAG 3 draft: it is not
+      part of any published standard, so audits still use the WCAG 2 ratio. A negative Lc means light text on a dark
+      background.
+    </p>
+  </div>
+
+  <div class="pane-group">
+    <span class="pane-label">Suggest a passing colour</span>
+    <div class="field cc-target-field">
+      <label for="cc-target">Target</label>
+      <select id="cc-target" class="select">
+        <option value="4.5" selected>4.5:1 (AA normal text, AAA large text)</option>
+        <option value="3">3:1 (AA large text, UI components)</option>
+        <option value="7">7:1 (AAA normal text)</option>
+      </select>
+    </div>
+    <ul class="result-list" aria-live="polite">
+      {
+        (['fg', 'bg'] as const).map((which) => (
+          <li>
+            <span class="cc-sug-main">
+              <span
+                id={`cc-sug-${which}-swatch`}
+                class="cc-swatch"
+                style={sug[which].hex ? `background-color:${sug[which].hex}` : undefined}
+              />
+              <span class="cc-sug-text">
+                <span class="cc-sug-key">{which === 'fg' ? 'Text' : 'Background'}</span>
+                <code id={`cc-sug-${which}`}>{sug[which].value}</code>
+                <span id={`cc-sug-${which}-detail`} class="cc-sug-detail">{sug[which].detail}</span>
+              </span>
+            </span>
+            <span class="action-row cc-sug-actions">
+              <button
+                id={`cc-sug-${which}-use`}
+                class="btn btn-sm"
+                type="button"
+                aria-label={`Use the suggested ${which === 'fg' ? 'text' : 'background'} colour`}
+              >
+                Use
+              </button>
+              <button
+                id={`cc-sug-${which}-copy`}
+                class="btn btn-ghost btn-sm"
+                type="button"
+                aria-label={`Copy the suggested ${which === 'fg' ? 'text' : 'background'} colour`}
+              >
+                Copy
+              </button>
+            </span>
+          </li>
+        ))
+      }
+    </ul>
+    <p class="field-hint">
+      Each suggestion changes only OKLCH lightness, keeping hue and chroma (chroma drops only where the colour would
+      otherwise fall outside sRGB), and takes the smallest move that clears the target. Suggestions are solid colours.
+    </p>
+  </div>
+
+  <style>
+    [data-tool='contrast-checker'] .cc-head {
+      display: flex;
+      flex-direction: column;
+      gap: var(--s-2);
+    }
+    [data-tool='contrast-checker'] .cc-inputs {
+      align-items: end;
+    }
+    /* Keep the badges on one baseline when some labels wrap to two lines. */
+    [data-tool='contrast-checker'] .cc-criteria .stat {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    @media (max-width: 560px) {
+      [data-tool='contrast-checker'] .cc-criteria {
+        grid-template-columns: 1fr;
+      }
+      [data-tool='contrast-checker'] .cc-criteria .stat {
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--s-3);
+        padding-block: 0.6rem;
+      }
+      [data-tool='contrast-checker'] .cc-criteria .stat-value {
+        margin-top: 0;
+      }
+    }
+    [data-tool='contrast-checker'] .cc-colour {
+      flex: 1 1 13rem;
+      min-width: 0;
+    }
+    [data-tool='contrast-checker'] .cc-input-row {
+      display: flex;
+      gap: var(--s-2);
+    }
+    [data-tool='contrast-checker'] .cc-input-row .pane {
+      flex: 1 1 auto;
+      min-width: 0;
+    }
+    [data-tool='contrast-checker'] .cc-picker {
+      width: 3rem;
+      height: 2.75rem;
+      padding: 0;
+      border: 1px solid var(--border);
+      border-radius: var(--r-s);
+      background: var(--bg-inset);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    [data-tool='contrast-checker'] #cc-swap {
+      height: 2.75rem;
+    }
+    [data-tool='contrast-checker'] .cc-preview {
+      border: 1px solid var(--border);
+      border-radius: var(--r-m);
+      padding: var(--s-4) var(--s-5);
+      display: flex;
+      flex-direction: column;
+      gap: var(--s-2);
+    }
+    [data-tool='contrast-checker'] .cc-preview p {
+      margin: 0;
+      color: inherit;
+    }
+    [data-tool='contrast-checker'] .cc-normal {
+      font-size: 16px;
+      line-height: 1.5;
+      max-width: 60ch;
+    }
+    [data-tool='contrast-checker'] .cc-large {
+      font-size: 24px;
+      line-height: 1.3;
+    }
+    [data-tool='contrast-checker'] .cc-bold {
+      font-size: 18.66px;
+      font-weight: 700;
+      line-height: 1.3;
+    }
+    [data-tool='contrast-checker'] .cc-ui {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: var(--s-3);
+      font-size: 14px;
+    }
+    [data-tool='contrast-checker'] .cc-ui-box {
+      border: 2px solid currentColor;
+      border-radius: var(--r-m);
+      padding: 0.35rem 0.9rem;
+      font-weight: 600;
+    }
+    [data-tool='contrast-checker'] .cc-ui-check {
+      width: 1.1rem;
+      height: 1.1rem;
+      border: 2px solid currentColor;
+      border-radius: var(--r-s);
+    }
+    [data-tool='contrast-checker'] .cc-ratio {
+      font-size: 1.6rem;
+    }
+    [data-tool='contrast-checker'] .cc-target-field {
+      max-width: 24rem;
+    }
+    [data-tool='contrast-checker'] .cc-sug-main {
+      display: flex;
+      align-items: center;
+      gap: var(--s-3);
+      min-width: 0;
+    }
+    [data-tool='contrast-checker'] .cc-swatch {
+      width: 1.6rem;
+      height: 1.6rem;
+      border-radius: var(--r-s);
+      border: 1px solid var(--border-strong);
+      flex-shrink: 0;
+    }
+    [data-tool='contrast-checker'] .cc-sug-text {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      column-gap: var(--s-2);
+      min-width: 0;
+    }
+    [data-tool='contrast-checker'] .cc-sug-key {
+      font-family: var(--font-ui);
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-faint);
+      width: 6.5rem;
+    }
+    [data-tool='contrast-checker'] .cc-sug-detail {
+      font-family: var(--font-ui);
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+    [data-tool='contrast-checker'] .cc-sug-actions {
+      flex-wrap: nowrap;
+      flex-shrink: 0;
+    }
+  </style>
+</div>
+
+<script src="./client.ts"></script>
