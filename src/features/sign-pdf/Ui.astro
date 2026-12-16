@@ -1,0 +1,426 @@
+<div class="tool" data-tool="sign-pdf">
+  <div class="sig-stack">
+  <div
+    id="sig-dropzone"
+    class="dropzone"
+    tabindex="0"
+    role="button"
+    aria-label="Choose the PDF to sign. Press Enter to browse, or drag and drop a PDF onto this area."
+  >
+    <strong>Drop the PDF you need to sign, or click to browse</strong><br />
+    <span class="field-hint">One file at a time · opened and stamped in this tab, never uploaded</span>
+  </div>
+
+  <div id="sig-file-bar" class="pane-toolbar sig-bar" hidden>
+    <span id="sig-file-name" class="pane-label"></span>
+    <span class="pane-actions">
+      <button id="sig-replace" class="btn btn-ghost btn-sm" type="button">Open a different PDF</button>
+    </span>
+  </div>
+  <p id="sig-file-note" class="field-hint" hidden></p>
+  <p id="sig-file-error" class="field-error" role="alert"></p>
+  </div>
+
+  <fieldset class="sig-group">
+    <legend class="pane-label">1 · Make your signature</legend>
+    <div class="action-row" role="group" aria-label="Signature method">
+      <button id="sig-tab-draw" class="btn btn-primary btn-sm" type="button" aria-pressed="true" aria-controls="sig-panel-draw">Draw</button>
+      <button id="sig-tab-type" class="btn btn-sm" type="button" aria-pressed="false" aria-controls="sig-panel-type">Type</button>
+      <button id="sig-tab-upload" class="btn btn-sm" type="button" aria-pressed="false" aria-controls="sig-panel-upload">Upload</button>
+    </div>
+
+    <div id="sig-panel-draw" class="pane-group">
+      <div class="sig-paper sig-pad">
+        <canvas id="sig-pad" role="img" aria-label="Signature drawing area. Sign with a mouse, pen or finger." aria-describedby="sig-pad-hint"></canvas>
+        <span class="sig-pad-line" aria-hidden="true">Sign above the line</span>
+      </div>
+      <div class="action-row">
+        <button id="sig-undo" class="btn btn-sm" type="button" disabled>Undo stroke</button>
+        <button id="sig-clear" class="btn btn-ghost btn-sm" type="button" disabled>Clear</button>
+      </div>
+      <p id="sig-pad-hint" class="field-hint">
+        Drawing needs a mouse, pen or touchscreen. If you are using a keyboard, the Type tab produces a signature from your name instead.
+      </p>
+    </div>
+
+    <div id="sig-panel-type" class="pane-group" hidden>
+      <div class="field-row">
+        <div class="field sig-grow">
+          <label for="sig-name">Your name</label>
+          <input id="sig-name" class="pane" type="text" autocomplete="name" spellcheck="false" maxlength="80" placeholder="e.g. Priya Raman" />
+        </div>
+        <div class="field">
+          <label for="sig-font">Style</label>
+          <select id="sig-font" class="select">
+            <option value="script" selected>Flowing script</option>
+            <option value="hand">Handwritten print</option>
+            <option value="italic">Formal italic</option>
+          </select>
+        </div>
+      </div>
+      <div id="sig-type-preview" class="sig-paper sig-preview">
+        <span class="field-hint">Type your name to see it here.</span>
+      </div>
+      <p class="field-hint">
+        The handwriting comes from fonts already installed on this device (Snell Roundhand on Apple systems, Segoe Script on Windows, a
+        cursive fallback elsewhere), so the same name can look different on another computer. No font files are downloaded.
+      </p>
+    </div>
+
+    <div id="sig-panel-upload" class="pane-group" hidden>
+      <div
+        id="sig-upload-zone"
+        class="dropzone sig-dropzone-small"
+        tabindex="0"
+        role="button"
+        aria-label="Choose a photo or scan of your signature. PNG or JPG. Press Enter to browse."
+      >
+        <strong>Choose a photo or scan of your signature</strong><br />
+        <span class="field-hint">PNG or JPG · sign on plain white paper and crop close for the cleanest result</span>
+      </div>
+      <label class="checkbox-row">
+        <input type="checkbox" id="sig-remove-bg" checked />
+        Remove white background
+      </label>
+      <p id="sig-upload-error" class="field-error" role="alert"></p>
+      <div id="sig-upload-preview" class="sig-paper sig-preview">
+        <span class="field-hint">Your cleaned-up signature appears here.</span>
+      </div>
+    </div>
+
+    <fieldset class="sig-inline">
+      <legend class="field-hint">Ink (drawn and typed signatures, and the date)</legend>
+      <label class="checkbox-row"><input type="radio" name="sig-ink" value="black" checked /> Black</label>
+      <label class="checkbox-row"><input type="radio" name="sig-ink" value="blue" /> Dark blue</label>
+    </fieldset>
+    <p class="field-hint">
+      Your signature lives only in this tab's memory. It is not saved anywhere, so closing or reloading the tab discards it.
+    </p>
+  </fieldset>
+
+  <fieldset class="sig-group">
+    <legend class="pane-label">2 · Date stamp (optional)</legend>
+    <div class="field-row">
+      <div class="field">
+        <label for="sig-date-format">Format</label>
+        <select id="sig-date-format" class="select">
+          <option value="long" selected>D Month YYYY</option>
+          <option value="dmy">DD/MM/YYYY</option>
+          <option value="mdy">MM/DD/YYYY</option>
+          <option value="iso">YYYY-MM-DD (ISO 8601)</option>
+          <option value="locale">Your browser's style</option>
+        </select>
+      </div>
+      <div class="field sig-grow">
+        <label for="sig-date-text">Text to stamp (edit freely)</label>
+        <input id="sig-date-text" class="pane" type="text" maxlength="60" spellcheck="false" placeholder="Today's date" />
+      </div>
+    </div>
+  </fieldset>
+
+  <fieldset class="sig-group">
+    <legend class="pane-label">3 · Place it on the page</legend>
+    <div class="field-row">
+      <div class="field">
+        <span class="field-hint" id="sig-mode-label">A click on a page places</span>
+        <div class="action-row" role="group" aria-labelledby="sig-mode-label">
+          <button id="sig-mode-sig" class="btn btn-primary btn-sm" type="button" aria-pressed="true">Signature</button>
+          <button id="sig-mode-date" class="btn btn-sm" type="button" aria-pressed="false">Date</button>
+        </div>
+      </div>
+      <div class="field">
+        <label for="sig-page-select">Page</label>
+        <div class="action-row">
+          <select id="sig-page-select" class="select" disabled>
+            <option value="0">No PDF open</option>
+          </select>
+          <button id="sig-add" class="btn btn-sm" type="button" disabled>Add to this page</button>
+        </div>
+      </div>
+    </div>
+
+    <section id="sig-viewer" class="sig-viewer" aria-label="Page preview" tabindex="0">
+      <p id="sig-viewer-empty" class="sig-empty field-hint">
+        Pages show up here once a PDF is open. Then click or tap where the signature should go; drag it to move it, pull the corner
+        handle to resize it.
+      </p>
+    </section>
+
+    <p id="sig-keys" class="field-hint">
+      Placed items are focusable: arrow keys nudge by 1 point (hold Shift for 10), + and − resize, Delete removes.
+    </p>
+
+    <div id="sig-selected-bar" class="pane-toolbar sig-bar" hidden>
+      <span id="sig-selected-label" class="field-hint"></span>
+      <span class="pane-actions">
+        <button id="sig-copy-all" class="btn btn-sm" type="button">Copy to every page</button>
+        <button id="sig-remove" class="btn btn-ghost btn-sm" type="button">Remove</button>
+      </span>
+    </div>
+  </fieldset>
+
+  <div class="sig-stack">
+  <p id="sig-status" class="field-hint" aria-live="polite">Open a PDF and make a signature to begin.</p>
+  <p id="sig-error" class="field-error" role="alert"></p>
+  <div class="action-row">
+    <button id="sig-apply" class="btn btn-primary" type="button" disabled>Sign and download PDF</button>
+    <button id="sig-clear-all" class="btn btn-ghost" type="button" disabled>Remove all placed items</button>
+  </div>
+  <p class="field-hint">
+    This stamps a picture of your signature onto the page: an electronic signature, not a certificate-based digital signature.
+    Saving rewrites the file, so any digital signature already in it will stop validating.
+  </p>
+  </div>
+</div>
+
+<style>
+  /* Scoped layout for the signing surface. Tokens only; the one literal
+     colour is white "paper", matching the PDF page previews, so ink reads
+     the same in light and dark themes. */
+  /* Groups whose empty error line should not cost a full tool gap. */
+  .sig-stack {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s-2);
+  }
+
+  .sig-stack > .field-error:empty {
+    min-height: 0;
+  }
+
+  .sig-bar {
+    flex-wrap: wrap;
+  }
+
+  .sig-bar .btn {
+    white-space: nowrap;
+  }
+
+  .sig-group {
+    border: none;
+    padding: 0;
+    margin: 0;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--s-3);
+  }
+
+  .sig-group > legend {
+    padding: 0;
+    margin-bottom: var(--s-3);
+  }
+
+  .sig-inline {
+    border: none;
+    padding: 0;
+    margin: 0;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--s-2) var(--s-4);
+  }
+
+  .sig-inline > legend {
+    float: left;
+    padding: 0;
+    margin-right: var(--s-2);
+  }
+
+  .sig-grow {
+    flex: 1 1 14rem;
+  }
+
+  .sig-paper {
+    position: relative;
+    background: #fff;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--r-m);
+  }
+
+  .sig-pad {
+    width: 100%;
+    max-width: 34rem;
+    aspect-ratio: 5 / 2;
+    overflow: hidden;
+  }
+
+  .sig-pad canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    touch-action: none;
+    cursor: crosshair;
+  }
+
+  .sig-pad-line {
+    position: absolute;
+    left: 8%;
+    right: 8%;
+    bottom: 24%;
+    border-top: 1px dashed var(--n-4);
+    padding-top: var(--s-1);
+    font-size: 0.72rem;
+    color: var(--n-6);
+    pointer-events: none;
+  }
+
+  .sig-preview {
+    max-width: 34rem;
+    min-height: 6rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: var(--s-3);
+  }
+
+  .sig-preview :global(img) {
+    max-width: 100%;
+    max-height: 7rem;
+  }
+
+  .sig-preview :global(.field-hint) {
+    color: var(--n-6);
+  }
+
+  .sig-dropzone-small {
+    padding: var(--s-5) var(--s-4);
+  }
+
+  .sig-viewer {
+    position: relative;
+    max-height: min(78vh, 60rem);
+    min-height: 9rem;
+    overflow: auto;
+    overscroll-behavior: contain;
+    background: var(--bg-inset);
+    border: 1px solid var(--border);
+    border-radius: var(--r-m);
+    padding: var(--s-3);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--s-2);
+  }
+
+  .sig-viewer:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  .sig-empty {
+    margin: auto;
+    max-width: 40ch;
+    text-align: center;
+  }
+
+  .sig-viewer :global(.sig-page-label) {
+    align-self: stretch;
+    text-align: center;
+    font-size: 0.76rem;
+    color: var(--text-faint);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .sig-viewer :global(.sig-page-label:not(:first-child)) {
+    margin-top: var(--s-2);
+  }
+
+  .sig-viewer :global(.sig-page) {
+    position: relative;
+    flex-shrink: 0;
+    background: #fff;
+    outline: 1px solid var(--border-strong);
+    cursor: copy;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  .sig-viewer :global(.sig-page canvas) {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+
+  .sig-viewer :global(.sig-item) {
+    position: absolute;
+    touch-action: none;
+    cursor: move;
+    outline: 1px dashed var(--accent-border);
+    outline-offset: 1px;
+  }
+
+  .sig-viewer :global(.sig-item:hover),
+  .sig-viewer :global(.sig-item.is-selected),
+  .sig-viewer :global(.sig-item:focus-visible) {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+  }
+
+  .sig-viewer :global(.sig-item img) {
+    display: block;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    -webkit-user-drag: none;
+  }
+
+  .sig-viewer :global(.sig-handle),
+  .sig-viewer :global(.sig-del) {
+    position: absolute;
+    display: none;
+    width: 1.5rem;
+    height: 1.5rem;
+    padding: 0;
+    border-radius: 50%;
+    touch-action: none;
+  }
+
+  .sig-viewer :global(.sig-handle) {
+    right: -0.75rem;
+    bottom: -0.75rem;
+    background: var(--bg-raised);
+    border: 2px solid var(--accent);
+    cursor: nwse-resize;
+  }
+
+  /* A larger invisible hit area for fingers. */
+  .sig-viewer :global(.sig-handle::before) {
+    content: '';
+    position: absolute;
+    inset: -0.5rem;
+  }
+
+  /* Delete sits top-left so it never collides with the resize handle on a
+     short item such as a date stamp. */
+  .sig-viewer :global(.sig-del) {
+    top: -0.75rem;
+    left: -0.75rem;
+    border: none;
+    background: var(--text);
+    color: var(--bg);
+    font-size: 0.95rem;
+    line-height: 1.5rem;
+    text-align: center;
+    cursor: pointer;
+  }
+
+  .sig-viewer :global(.sig-item.is-selected .sig-handle),
+  .sig-viewer :global(.sig-item.is-selected .sig-del),
+  .sig-viewer :global(.sig-item:focus-within .sig-handle),
+  .sig-viewer :global(.sig-item:focus-within .sig-del) {
+    display: block;
+  }
+
+  @media (hover: hover) {
+    .sig-viewer :global(.sig-item:hover .sig-handle),
+    .sig-viewer :global(.sig-item:hover .sig-del) {
+      display: block;
+    }
+  }
+</style>
+
+<script src="./client.ts"></script>
