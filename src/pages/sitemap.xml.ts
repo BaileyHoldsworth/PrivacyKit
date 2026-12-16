@@ -6,6 +6,7 @@ import { CRON_PRESETS } from '../data/cron-presets';
 import { PASSWORD_PRESETS } from '../data/password-presets';
 import { COLOR_PRESETS } from '../data/color-presets';
 import { BASE_PRESETS } from '../data/base-presets';
+import { TIMEZONE_PAIRS } from '../data/timezone-pairs';
 
 /**
  * Hand-rolled sitemap so <lastmod> only ever comes from truthful per-entry
@@ -63,6 +64,7 @@ export const GET: APIRoute = async () => {
     ...PASSWORD_PRESETS.map((p) => ({ path: `/password-generator/${p.slug}/` })),
     ...COLOR_PRESETS.map((p) => ({ path: `/colors/${p.slug}/` })),
     ...BASE_PRESETS.map((p) => ({ path: `/convert/${p.slug}/` })),
+    ...TIMEZONE_PAIRS.map((p) => ({ path: `/time/${p.slug}/` })),
   ];
 
   const urls = entries

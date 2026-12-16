@@ -1,0 +1,650 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Breadcrumbs from '../../components/Breadcrumbs.astro';
+import PrivacyBadge from '../../components/PrivacyBadge.astro';
+import RelatedTools from '../../components/RelatedTools.astro';
+import { SITE } from '../../config/site';
+import { softwareApplicationLd, breadcrumbLd } from '../../lib/jsonld';
+import {
+  TIMEZONE_PAIRS, TZ_ABBRS, sideOf, yearSummary, offsetMinutes, wallParts, partsToUTC, wallToEpoch,
+  toInputValue, describeInstant, overlapWindow, dayShiftPhrase,
+  fmtOffset, fmtClock, fmtGapLong, fmtGapShort, fmtHoursDecimal,
+  type TzPair, type PairSide, type GapColumn,
+} from '../../data/timezone-pairs';
+
+export function getStaticPaths() {
+  return TIMEZONE_PAIRS.map((pair) => ({ params: { pair: pair.slug }, props: { pair } }));
+}
+
+interface Props {
+  pair: TzPair;
+}
+
+const { pair } = Astro.props;
+const A = TZ_ABBRS[pair.from]!;
+const B = TZ_ABBRS[pair.to]!;
+
+// Everything static is computed for the year the site is built; the page
+// script recomputes the year-dependent parts if the visitor's year differs.
+const buildNow = Date.now();
+const year = new Date(buildNow).getUTCFullYear();
+const a = sideOf(A, year);
+const b = sideOf(B, year);
+const summary = yearSummary(a, b, year);
+const { rows, columns, blips } = summary;
+
+const dstOff = (side: PairSide) =>
+  Math.max(offsetMinutes(side.zone, Date.UTC(year, 0, 15)), offsetMinutes(side.zone, Date.UTC(year, 6, 15)));
+const stdGap = b.stdOff - a.stdOff;
+const constant = columns.length === 1;
+const mainCol = columns[0]!;
+// Columns are ranked by how long each applies (mainCol); tables list them by size.
+const bySize = [...columns].sort((x, y) => Math.abs(x.gap) - Math.abs(y.gap));
+const absGaps = columns.map((c) => Math.abs(c.gap));
+const minGap = Math.min(...absGaps);
+const maxGap = Math.max(...absGaps);
+const sign = Math.sign(mainCol.gap);
+const dirLong = sign > 0 ? 'ahead of' : sign < 0 ? 'behind' : 'level with';
+const dirShort = (g: number) => (g > 0 ? 'ahead' : g < 0 ? 'behind' : 'level');
+const wholeHours = absGaps.every((g) => g % 60 === 0);
+const rangeLong = wholeHours
+  ? `${minGap / 60} to ${maxGap / 60} hours`
+  : `between ${fmtGapLong(minGap)} and ${fmtGapLong(maxGap)}`;
+const rangeShort = `${fmtHoursDecimal(minGap)} to ${fmtHoursDecimal(maxGap)} hours`;
+const sameRule = Boolean(A.dst && B.dst && A.dstRule === B.dstRule);
+const bothStdAtOnce = rows.some((r) => r.offA === a.stdOff && r.offB === b.stdOff);
+const codes = (side: PairSide) => (side.dst ? `${side.std}/${side.dst}` : side.std);
+const label = (side: PairSide) => (side.fixedRef ? side.code : `${side.place} (${codes(side)})`);
+
+// ---------------------------------------------------------------- head copy
+let lede: string;
+if (constant) {
+  const g = fmtGapLong(mainCol.gap);
+  lede =
+    !A.dst && !B.dst
+      ? `${B.place} is ${g} ${dirLong} ${A.place} all year, because neither side uses daylight saving.`
+      : `${B.place} is ${g} ${dirLong} ${A.place} all year: both change their clocks on the same dates, so ${A.std} lines up with ${B.std} and ${A.dst} with ${B.dst}.`;
+} else if (!A.dst || !B.dst) {
+  const mover = A.dst ? A : B;
+  const dstGap = columns.find((c) => c.gap !== stdGap)?.gap ?? stdGap;
+  lede =
+    `${B.place} is ${fmtGapLong(stdGap)} ${dirLong} ${A.place} on standard time, and ${fmtGapLong(dstGap)} ${dirLong.replace(' of', '')} ` +
+    `while ${mover.place} is on ${mover.dst}, roughly ${mover.dstMonths}.`;
+} else {
+  lede =
+    `${B.place} is ${rangeLong} ${dirLong} ${A.place}, depending on the date. ` +
+    `On standard time (${a.std} at ${fmtOffset(a.stdOff)}, ${b.std} at ${fmtOffset(b.stdOff)}) the gap is ${fmtGapLong(stdGap)}` +
+    (bothStdAtOnce ? '.' : ', although the two are never on standard time at the same moment.');
+}
+
+const titleCandidates = [
+  `${A.code} to ${B.code} Converter: ${A.titleName} to ${B.titleName}`,
+  `${A.code} to ${B.code}: ${A.titleName} to ${B.titleName}`,
+  `${A.code} to ${B.code} Time Converter`,
+];
+const title = `${titleCandidates.find((t) => t.length <= 52) ?? titleCandidates[2]} | PrivacyKit`;
+
+const descHead = constant
+  ? `Convert ${A.code} to ${B.code}: ${B.place} is ${fmtGapLong(mainCol.gap)} ${dirLong} ${A.place} all year.`
+  : `Convert ${A.code} to ${B.code}: ${B.place} is ${rangeShort} ${dirLong} ${A.place}, shifting with daylight saving.`;
+const descTails = constant
+  ? [
+      ' Live clocks, a two-way converter and an hour-by-hour table, worked out in your browser.',
+      ' Live clocks, a two-way converter and an hour-by-hour table.',
+      ' Live clocks and an hour-by-hour table.',
+    ]
+  : [
+      " Live clocks, a two-way converter and this year's clock-change dates.",
+      " Live clocks, a converter and this year's change dates.",
+      ' Live clocks and a converter.',
+    ];
+const description = descTails.map((t) => descHead + t).find((d) => d.length <= 165) ?? descHead;
+
+const path = `/time/${pair.slug}/`;
+const crumbs = [
+  { name: 'Home', path: '/' },
+  { name: 'Timezone Converter', path: '/tools/timezone-converter/' },
+  { name: `${A.code} to ${B.code}`, path },
+];
+const appLd = {
+  ...softwareApplicationLd({
+    name: `${A.code} to ${B.code} converter`,
+    description,
+    slug: 'timezone-converter', // url is overridden below; the helper assumes /tools/
+    jsonLdCategory: 'UtilitiesApplication',
+  }),
+  url: `${SITE.url}${path}`,
+};
+
+// --------------------------------------------------------- converter prefill
+const buildDay = wallParts(buildNow, a.zone);
+const exampleEpoch = wallToEpoch(partsToUTC({ ...buildDay, hour: 9, minute: 0, second: 0 }), a.zone);
+const exampleA = toInputValue(wallParts(exampleEpoch, a.zone));
+const exampleB = toInputValue(wallParts(exampleEpoch, b.zone));
+const exampleText = describeInstant(exampleEpoch, a, b);
+
+// ------------------------------------------------------- hour-by-hour table
+const hours = Array.from({ length: 24 }, (_, h) => h);
+const hourNote = (h: number) => (h === 0 ? '(midnight)' : h === 12 ? '(noon)' : '');
+const cellTime = (h: number, gap: number) => fmtClock(h * 60 + gap, b.clock24);
+const cellDay = (h: number, gap: number) => {
+  const t = h * 60 + gap;
+  return t >= 1440 ? '(next day)' : t < 0 ? '(prev day)' : '';
+};
+const comboText = (col: GapColumn) => col.combos.join('; ');
+const yearDays = columns.reduce((n, c) => n + c.days, 0);
+const shareOf = (col: GapColumn) => {
+  const rest = yearDays - col.days;
+  if (rest < 14) return `all but ${rest} days of the year`;
+  if (rest < 45) return `all but about ${Math.round(rest / 7)} weeks of the year`;
+  return `about ${Math.round(col.days / 30.4)} months of the year`;
+};
+
+// ---------------------------------------------------------------- DST copy
+const ruleSentence = (side: PairSide, abbr: typeof A) =>
+  abbr.dstRule
+    ? `${side.place} runs ${side.dst} from the ${abbr.dstRule}.`
+    : side.fixedRef
+      ? `${side.code} has no daylight saving at all.`
+      : `${side.place} stays on ${side.std} (${fmtOffset(side.stdOff)}) all year.`;
+let dstIntro: string;
+if (constant && !A.dst && !B.dst) {
+  dstIntro = `Neither ${A.code} nor ${B.code} uses daylight saving, so the gap of ${fmtGapLong(mainCol.gap)} holds every day of the year and the table above needs only one column.`;
+} else if (constant) {
+  dstIntro = `${A.place} and ${B.place} follow the same rule: daylight saving runs from the ${A.dstRule}. Because both switch on the same Sunday, ${A.std} always meets ${B.std} and ${A.dst} always meets ${B.dst}, which keeps the gap at ${fmtGapLong(mainCol.gap)}.`;
+} else if (!A.dst || !B.dst) {
+  const mover = A.dst ? a : b;
+  const moverAbbr = A.dst ? A : B;
+  const still = A.dst ? b : a;
+  dstIntro =
+    mover === a
+      ? `Only ${mover.place} changes its clocks: it runs ${mover.dst} (${fmtOffset(dstOff(mover))}) from the ${moverAbbr.dstRule}. ` +
+        (still.fixedRef ? `${still.code} never moves` : `${still.place} stays on ${still.std} throughout`) +
+        `, so every shift in the gap comes from the ${mover.place} side, and always by exactly one hour.`
+      : (still.fixedRef ? `${still.code} never changes` : `${still.place} keeps ${still.std} all year`) +
+        `, so the moving part is ${mover.place}, which switches to ${mover.dst} (${fmtOffset(dstOff(mover))}) from the ${moverAbbr.dstRule}. ` +
+        `Each of those switches moves the converted ${mover.code} time by exactly one hour.`;
+} else if (sameRule) {
+  dstIntro = `${ruleSentence(a, A)} ${B.place} changes on the same dates, but not at the same instant, so the gap only moves for a few hours at a time.`;
+} else {
+  // Southern-hemisphere zones are on daylight time in January.
+  const southern = (side: PairSide) =>
+    offsetMinutes(side.zone, Date.UTC(year, 0, 15)) > offsetMinutes(side.zone, Date.UTC(year, 6, 15));
+  const opposite = southern(a) !== southern(b);
+  const oddDays = columns.slice(1).reduce((n, c) => n + c.days, 0);
+  const oddSpan = oddDays < 14 ? `${oddDays} days` : `about ${Math.round(oddDays / 7)} weeks`;
+  dstIntro =
+    `Both sides use daylight saving, on different calendars. ${ruleSentence(a, A)} ${ruleSentence(b, B)} ` +
+    (opposite
+      ? `Their summers fall in opposite halves of the year, so one clock is often moving forward while the other moves back, and the gap takes ${columns.length} different values.`
+      : `The switches do not line up, so for ${oddSpan} of the year the gap is ${fmtGapLong(columns[1]?.gap ?? mainCol.gap)} instead of the usual ${fmtGapLong(mainCol.gap)}.`);
+}
+
+// ------------------------------------------------------------ overlap copy
+const refSide = a.fixedRef ? a : b.fixedRef ? b : null;
+const codeFor = (col: GapColumn, side: 'a' | 'b') => {
+  const r = rows.find((x) => x.gap === col.gap);
+  return r ? (side === 'a' ? r.codeA : r.codeB) : '';
+};
+/** UTC/GMT pages: the other side's 9-to-5 read on the reference clock, phrased from the source's side. */
+function refWorkday(ref: PairSide): string {
+  const otherIsA = ref === b;
+  const other = otherIsA ? a : b;
+  const shift = (t: number) => (t >= 1440 ? ' the next day' : t < 0 ? ' the previous day' : '');
+  const span = (col: GapColumn) => {
+    const start = otherIsA ? 540 + col.gap : 540 - col.gap;
+    const end = start + 480;
+    return [`${fmtClock(start, true)}${shift(start)}`, `${fmtClock(end, true)}${shift(end)}`] as const;
+  };
+  const otherCode = (col: GapColumn) => codeFor(col, otherIsA ? 'a' : 'b');
+  if (otherIsA) {
+    // Source is the local zone: read its office hours on the UTC/GMT clock.
+    const [s1, e1] = span(columns[0]!);
+    const second = columns[1];
+    const tail = second
+      ? ` while ${other.place} is on ${otherCode(columns[0]!)}; on ${otherCode(second)} they become ${span(second)[0]} and ${span(second)[1]}`
+      : '';
+    return `Read in ${ref.code}, a 9:00 am start ${other.where} is ${s1} and a 5:00 pm finish is ${e1}${tail}.`;
+  }
+  const pieces = columns.map((col) => {
+    const [s, e] = span(col);
+    const when = columns.length > 1 ? ` while it is on ${otherCode(col)}` : '';
+    return `from ${s} to ${e} ${ref.code}${when}`;
+  });
+  return `${other.place}'s 9:00 am to 5:00 pm working day runs ${pieces.join(', and ')}.`;
+}
+function overlapLine(col: GapColumn): string {
+  const gap = col.gap;
+  const work = overlapWindow(gap, 540, 1020, 540, 1020);
+  const span = (w: { start: number; end: number }) =>
+    `${fmtClock(w.start)} to ${fmtClock(w.end)} ${a.where}, which is ${fmtClock(w.start + gap)} to ${fmtClock(w.end + gap)}${dayShiftPhrase(w.start, gap)} ${b.where}`;
+  if (work) {
+    const len = work.end - work.start;
+    return `Office hours overlap for ${len < 120 ? 'only ' : ''}${fmtGapLong(len)}: ${span(work)}.`;
+  }
+  const wake = overlapWindow(gap, 420, 1320, 420, 1320);
+  if (wake) {
+    return `Working days do not overlap at all. Stretching both to 7:00 am to 10:00 pm leaves ${fmtGapLong(wake.end - wake.start)}: ${span(wake)}.`;
+  }
+  return 'Even stretching both days to 7:00 am to 10:00 pm leaves no shared window, so one side has to take calls outside those hours.';
+}
+const overlapHeading = refSide
+  ? refSide === a
+    ? `${b.place}'s working day in ${refSide.code}`
+    : `${a.place} office hours read in ${refSide.code}`
+  : 'Overlapping working hours';
+
+// --------------------------------------------------------------- link lists
+const reverse = TIMEZONE_PAIRS.find((p) => p.from === pair.to && p.to === pair.from);
+// Pairs sharing a code, those sharing the source first, then the ones whose
+// other zone sits closest in offset to this pair's (so neighbours differ page to page).
+const stdOffOf = (code: string) => sideOf(TZ_ABBRS[code]!, year).stdOff;
+const related = TIMEZONE_PAIRS.filter(
+  (p) => p !== pair && p !== reverse && [p.from, p.to].some((c) => c === pair.from || c === pair.to),
+)
+  .map((p) => {
+    const sharesFrom = p.from === pair.from || p.to === pair.from;
+    const other = sharesFrom ? (p.from === pair.from ? p.to : p.from) : p.from === pair.to ? p.to : p.from;
+    const mine = sharesFrom ? pair.to : pair.from;
+    return { p, score: (sharesFrom ? 0 : 100_000) + Math.abs(stdOffOf(other) - stdOffOf(mine)) };
+  })
+  .sort((x, y) => x.score - y.score)
+  .slice(0, 8)
+  .map((x) => x.p);
+const pairLabel = (p: TzPair) => `${p.from} to ${p.to}`;
+
+const cfg = JSON.stringify({ a, b, year });
+---
+
+<BaseLayout title={title} description={description} path={path} jsonLd={[appLd, breadcrumbLd(crumbs)]}>
+  <main class="container tool-page">
+    <Breadcrumbs crumbs={crumbs} />
+    <h1>{A.code} to {B.code}</h1>
+    <p class="tool-lede">{lede}</p>
+    <PrivacyBadge privacy="local" />
+
+    <div class="tool" data-tool="time-pair" data-pair={cfg}>
+      <div class="stat-row tzp-stats">
+        <div class="stat">
+          <div class="stat-label">{a.fixedRef ? a.code : a.place} now</div>
+          <div class="stat-value" id="tzp-now-a">{a.fixedRef ? fmtOffset(a.stdOff) : `${a.std} ${fmtOffset(a.stdOff)}`}</div>
+          <div class="field-hint" id="tzp-hint-a">{a.dst ? `${a.dst} ${fmtOffset(dstOff(a))} in summer` : a.fixedRef ? 'Never changes' : 'No daylight saving'}</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">{b.fixedRef ? b.code : b.place} now</div>
+          <div class="stat-value" id="tzp-now-b">{b.fixedRef ? fmtOffset(b.stdOff) : `${b.std} ${fmtOffset(b.stdOff)}`}</div>
+          <div class="field-hint" id="tzp-hint-b">{b.dst ? `${b.dst} ${fmtOffset(dstOff(b))} in summer` : b.fixedRef ? 'Never changes' : 'No daylight saving'}</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label" id="tzp-gap-label">Gap on standard time</div>
+          <div class="stat-value" id="tzp-gap">{fmtGapShort(stdGap)} {dirShort(stdGap)}</div>
+          <div class="field-hint">{b.place} compared with {a.place}</div>
+        </div>
+      </div>
+
+      <div class="pane-group">
+        <div class="pane-toolbar">
+          <span class="pane-label">Convert a time</span>
+          <div class="pane-actions">
+            <button id="tzp-set-now" class="btn btn-ghost btn-sm" type="button">Set to now</button>
+          </div>
+        </div>
+        <div class="field-row">
+          <div class="field" style="flex:1 1 13rem">
+            <label for="tzp-a">{label(a)}</label>
+            <input id="tzp-a" class="pane pane-mono" type="datetime-local" value={exampleA} />
+          </div>
+          <div class="field" style="flex:1 1 13rem">
+            <label for="tzp-b">{label(b)}</label>
+            <input id="tzp-b" class="pane pane-mono" type="datetime-local" value={exampleB} />
+          </div>
+        </div>
+        <p id="tzp-error" class="field-error" role="alert"></p>
+        <ul class="result-list" aria-live="polite">
+          <li>
+            <span id="tzp-result">{exampleText}</span>
+            <button class="btn btn-ghost btn-sm" type="button" data-copy-target="#tzp-result">Copy</button>
+          </li>
+        </ul>
+        <p id="tzp-hint" class="field-hint">Edit either side and the other follows, using the daylight-saving rules in force on that date.</p>
+        <p class="field-hint">
+          Worked out in your browser from its built-in IANA rules for {a.zone} and {b.zone}, so it keeps working
+          offline and picks up rule changes when your browser updates. The tables below were computed the same way
+          when this page was built.
+        </p>
+      </div>
+    </div>
+
+    <article class="prose tool-content">
+      <h2>{A.code} to {B.code} for every hour of the day</h2>
+      <p>{pair.note}</p>
+      <p id="tzp-col-hint">
+        {constant
+          ? `One column covers the whole year, read from the ${a.fixedRef ? a.code : a.place} time on the left.`
+          : `The gap changes during the year, so there is a column for each value. The ${fmtGapShort(mainCol.gap)} column applies for ${shareOf(mainCol)}; the timeline below shows the exact dates.`}
+      </p>
+      <table id="tzp-hours" class="tzp-hours">
+        <thead>
+          <tr>
+            <th scope="col">{label(a)}</th>
+            {bySize.map((col) => (
+              <th scope="col" data-gap={col.gap}>
+                {b.fixedRef ? b.code : b.place}
+                <span class="tzp-th-sub">{fmtGapShort(col.gap)} {dirShort(col.gap)}, {comboText(col)}</span>
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {hours.map((h) => (
+            <tr>
+              <th scope="row">{fmtClock(h * 60, a.clock24)}{hourNote(h) && <> <span class="tzp-day">{hourNote(h)}</span></>}</th>
+              {bySize.map((col) => (
+                <td>{cellTime(h, col.gap)}{cellDay(h, col.gap) && <> <span class="tzp-day">{cellDay(h, col.gap)}</span></>}</td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+
+      <h2>{constant ? `Why the gap stays at ${fmtGapShort(mainCol.gap)}` : 'How daylight saving moves the gap'}</h2>
+      <p>{dstIntro}</p>
+      {(A.dst || B.dst) && <p id="tzp-dates">{summary.dates}</p>}
+      {!constant && (
+        <table id="tzp-timeline">
+          <caption>Clock periods in <span class="tzp-year">{year}</span></caption>
+          <thead>
+            <tr>
+              <th scope="col">Dates</th>
+              <th scope="col">{a.fixedRef ? a.code : a.place}</th>
+              <th scope="col">{b.fixedRef ? b.code : b.place}</th>
+              <th scope="col">Gap</th>
+            </tr>
+          </thead>
+          <tbody id="tzp-timeline-body">
+            {rows.map((r) => (
+              <tr>
+                <td>{r.from} to {r.to}</td>
+                <td>{r.codeA}, {fmtOffset(r.offA)}</td>
+                <td>{r.codeB}, {fmtOffset(r.offB)}</td>
+                <td>{fmtGapShort(r.gap)} {dirShort(r.gap)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+      {blips.length > 0 && (
+        <p id="tzp-blips">
+          The table rounds changeover nights to whole days. {blips.join(' ')}
+        </p>
+      )}
+
+      <h2>{overlapHeading}</h2>
+      {refSide ? (
+        <p>{refWorkday(refSide)}</p>
+      ) : constant ? (
+        <p>{overlapLine(mainCol)}</p>
+      ) : (
+        <ul>
+          {bySize.map((col) => (
+            <li><strong>{fmtGapShort(col.gap)} {dirShort(col.gap)}</strong> ({comboText(col)}): {overlapLine(col)}</li>
+          ))}
+        </ul>
+      )}
+      {refSide && (
+        <p>
+          If the {refSide.code} time you have is a raw number such as 1767225600, the
+          <a href="/tools/unix-timestamp-converter/">Unix timestamp converter</a> turns it into a date first, and the
+          <a href="/tools/cron-parser/">cron expression parser</a> lists when a job scheduled in {refSide.code} will next fire.
+        </p>
+      )}
+
+      <h2>Which {A.code} and {B.code} this page uses</h2>
+      <p>{A.meaning}{A.ambiguity ? ` ${A.ambiguity}` : ''}</p>
+      <p>{B.asTarget}{!B.dst && !B.fixedRef && A.dst ? ` Any shift in the answer through the year comes from ${a.place}'s daylight saving.` : ''}{B.ambiguity ? ` ${B.ambiguity}` : ''} {B.places}</p>
+
+      <h2>More conversions</h2>
+      <p>
+        To add a third city to the {A.code} and {B.code} comparison, open the full
+        <a href="/tools/timezone-converter/">Timezone Converter</a>, which lines up any IANA zones side by side{reverse ? (
+          <>; for the opposite direction, see <a href={`/time/${reverse.slug}/`}>{pairLabel(reverse)}</a></>
+        ) : null}.
+      </p>
+      {related.length > 0 && (
+        <ul>
+          {related.map((p) => (
+            <li><a href={`/time/${p.slug}/`}>{pairLabel(p)}</a>: {TZ_ABBRS[p.from]!.titleName} to {TZ_ABBRS[p.to]!.titleName}</li>
+          ))}
+        </ul>
+      )}
+    </article>
+
+    <RelatedTools slugs={['timezone-converter', 'unix-timestamp-converter', 'date-calculator', 'cron-parser']} />
+  </main>
+
+  <script>
+    import { $, $$ } from '../../lib/dom';
+    import {
+      yearSummary, offsetMinutes, wallParts, partsToUTC, wallToEpoch, toInputValue, describeInstant,
+      codeAt, fmtOffset, fmtClock, fmtGapShort, fmtDayDate,
+      type PairSide, type YearSummary,
+    } from '../../data/timezone-pairs';
+
+    const root = document.querySelector<HTMLElement>('[data-tool="time-pair"]');
+    if (root) initPair(root);
+
+    function initPair(root: HTMLElement): void {
+      let cfg: { a: PairSide; b: PairSide; year: number };
+      try {
+        cfg = JSON.parse(root.dataset.pair ?? '');
+      } catch {
+        return;
+      }
+      const { a, b } = cfg;
+      const inA = $<HTMLInputElement>('#tzp-a', root)!;
+      const inB = $<HTMLInputElement>('#tzp-b', root)!;
+      const errEl = $('#tzp-error', root)!;
+      const hintEl = $('#tzp-hint', root)!;
+      const resultEl = $('#tzp-result', root)!;
+      const nowBtn = $<HTMLButtonElement>('#tzp-set-now', root)!;
+      const DT_RE = /^(\d{4,6})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2}))?$/;
+      const dirShort = (g: number) => (g > 0 ? 'ahead' : g < 0 ? 'behind' : 'level');
+
+      // ---------------- converter (two-way)
+      function convert(from: 'a' | 'b'): void {
+        errEl.textContent = '';
+        const src = from === 'a' ? a : b;
+        const dst = from === 'a' ? b : a;
+        const input = from === 'a' ? inA : inB;
+        const other = from === 'a' ? inB : inA;
+        const name = src.fixedRef ? src.code : src.place;
+        if (input.value === '') {
+          hintEl.textContent = `Enter a full date and time for ${name}, or press "Set to now".`;
+          return;
+        }
+        const m = DT_RE.exec(input.value);
+        if (!m) {
+          errEl.textContent = 'Enter a complete date and time, including the year.';
+          return;
+        }
+        const year = parseInt(m[1]!, 10);
+        if (year < 1 || year > 9999) {
+          errEl.textContent = 'Enter a year between 1 and 9999.';
+          return;
+        }
+        const wall = {
+          year,
+          month: parseInt(m[2]!, 10),
+          day: parseInt(m[3]!, 10),
+          hour: parseInt(m[4]!, 10),
+          minute: parseInt(m[5]!, 10),
+          second: 0,
+        };
+        const wallUTC = partsToUTC(wall);
+        const epoch = wallToEpoch(wallUTC, src.zone);
+        const landed = wallParts(epoch, src.zone);
+        hintEl.textContent =
+          partsToUTC(landed) !== wallUTC
+            ? `Daylight saving skips that time in ${name}, so it was read as ${fmtClock(landed.hour * 60 + landed.minute, src.clock24)}, the moment the clock actually reaches.`
+            : 'Edit either side and the other follows, using the daylight-saving rules in force on that date.';
+        other.value = toInputValue(wallParts(epoch, dst.zone));
+        resultEl.textContent = describeInstant(epoch, a, b);
+      }
+
+      function setToNow(): void {
+        inA.value = toInputValue(wallParts(Date.now(), a.zone));
+        convert('a');
+      }
+
+      inA.addEventListener('input', () => convert('a'));
+      inB.addEventListener('input', () => convert('b'));
+      nowBtn.addEventListener('click', () => {
+        setToNow();
+        inA.focus();
+      });
+
+      // ---------------- live clocks and the "in effect now" column
+      const nowA = $('#tzp-now-a', root)!;
+      const nowB = $('#tzp-now-b', root)!;
+      const hintA = $('#tzp-hint-a', root)!;
+      const hintB = $('#tzp-hint-b', root)!;
+      const gapLabel = $('#tzp-gap-label', root)!;
+      const gapVal = $('#tzp-gap', root)!;
+      const hoursTable = document.getElementById('tzp-hours');
+      const colHint = document.getElementById('tzp-col-hint');
+      let lastMinute = -1;
+      let lastGap: number | null = null;
+
+      function paintSide(side: PairSide, t: number, valEl: HTMLElement, hint: HTMLElement): number {
+        const off = offsetMinutes(side.zone, t);
+        const p = wallParts(t, side.zone);
+        valEl.textContent = fmtClock(p.hour * 60 + p.minute, side.clock24);
+        hint.textContent = side.fixedRef
+          ? `${fmtDayDate(p)}, never changes`
+          : `${codeAt(side, off)} (${fmtOffset(off)}), ${fmtDayDate(p)}`;
+        return off;
+      }
+
+      function markColumn(gap: number): void {
+        if (!hoursTable || gap === lastGap) return;
+        lastGap = gap;
+        const heads = $$<HTMLTableCellElement>('thead th', hoursTable);
+        for (const el of $$('.is-now', hoursTable)) el.classList.remove('is-now');
+        for (const el of $$('.tzp-now-badge', hoursTable)) el.remove();
+        const idx = heads.findIndex((th) => th.dataset.gap === String(gap));
+        if (idx < 0) {
+          if (colHint) {
+            colHint.textContent = `Right now the gap is ${fmtGapShort(gap)}, because one side has changed its clocks and the other has not yet. That lasts only a few hours.`;
+          }
+          return;
+        }
+        const th = heads[idx]!;
+        th.classList.add('is-now');
+        const badge = document.createElement('span');
+        badge.className = 'badge badge-ok tzp-now-badge';
+        badge.textContent = 'Now';
+        th.prepend(badge, ' ');
+        for (const tr of $$('tbody tr', hoursTable)) tr.children[idx]?.classList.add('is-now');
+        if (colHint && heads.length > 2) {
+          colHint.textContent = `The gap changes during the year, so there is a column for each value. Today the ${fmtGapShort(gap)} column applies, marked "Now"; the timeline below shows when it changes.`;
+        }
+      }
+
+      function tick(): void {
+        const t = Date.now();
+        const minute = Math.floor(t / 60_000);
+        if (minute === lastMinute) return;
+        lastMinute = minute;
+        const offA = paintSide(a, t, nowA, hintA);
+        const offB = paintSide(b, t, nowB, hintB);
+        const gap = offB - offA;
+        gapLabel.textContent = 'Gap right now';
+        gapVal.textContent = `${fmtGapShort(gap)} ${dirShort(gap)}`;
+        markColumn(gap);
+      }
+
+      // ---------------- year-dependent copy for a visitor in a later year
+      function renderYear(s: YearSummary): void {
+        for (const el of $$('.tzp-year')) el.textContent = String(s.year);
+        const dates = document.getElementById('tzp-dates');
+        if (dates) dates.textContent = s.dates;
+        const body = document.getElementById('tzp-timeline-body');
+        if (body) {
+          body.textContent = '';
+          for (const r of s.rows) {
+            const tr = document.createElement('tr');
+            for (const text of [
+              `${r.from} to ${r.to}`,
+              `${r.codeA}, ${fmtOffset(r.offA)}`,
+              `${r.codeB}, ${fmtOffset(r.offB)}`,
+              `${fmtGapShort(r.gap)} ${dirShort(r.gap)}`,
+            ]) {
+              const td = document.createElement('td');
+              td.textContent = text;
+              tr.appendChild(td);
+            }
+            body.appendChild(tr);
+          }
+        }
+        const blipEl = document.getElementById('tzp-blips');
+        if (blipEl && s.blips.length) {
+          blipEl.textContent = `The table rounds changeover nights to whole days. ${s.blips.join(' ')}`;
+        }
+      }
+
+      const thisYear = new Date(Date.now()).getUTCFullYear();
+      if (thisYear !== cfg.year) renderYear(yearSummary(a, b, thisYear));
+
+      setToNow();
+      tick();
+      window.setInterval(tick, 1000);
+    }
+  </script>
+</BaseLayout>
+
+<style>
+  .tzp-th-sub {
+    display: block;
+    font-weight: 400;
+    font-size: 0.78rem;
+    color: var(--text-faint);
+  }
+  .tzp-hours th[scope='row'] {
+    font-weight: 500;
+    border-bottom-color: var(--border);
+  }
+  .tzp-hours td,
+  .tzp-hours th[scope='row'] {
+    white-space: nowrap;
+  }
+  .tzp-day {
+    color: var(--text-faint);
+    font-size: 0.85em;
+    font-weight: 400;
+  }
+  @media (max-width: 640px) {
+    .tzp-stats {
+      grid-template-columns: 1fr 1fr;
+    }
+    .tzp-stats .stat:last-child {
+      grid-column: 1 / -1;
+    }
+    .tzp-hours th,
+    .tzp-hours td {
+      padding-right: var(--s-3);
+    }
+    .tzp-hours .tzp-day {
+      display: block;
+    }
+  }
+  .tzp-hours .is-now {
+    background: var(--accent-subtle);
+  }
+  #tzp-timeline caption {
+    caption-side: top;
+    text-align: left;
+    font-weight: 600;
+    color: var(--text);
+    padding-bottom: var(--s-2);
+  }
+</style>
