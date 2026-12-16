@@ -1,0 +1,138 @@
+<div class="tool" data-tool="webcam-test">
+  <div class="field-row">
+    <div class="field cam-grow">
+      <label for="cam-device">Camera</label>
+      <select id="cam-device" class="select" aria-describedby="cam-device-hint">
+        <option value="" selected>Default camera</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="cam-res">Ask the camera for</label>
+      <select id="cam-res" class="select">
+        <option value="auto" selected>Its default size</option>
+        <option value="640x480">640 × 480 (VGA)</option>
+        <option value="1280x720">1280 × 720 (720p)</option>
+        <option value="1920x1080">1920 × 1080 (1080p)</option>
+        <option value="3840x2160">3840 × 2160 (4K)</option>
+      </select>
+    </div>
+  </div>
+  <span id="cam-device-hint" class="field-hint cam-hint">
+    Camera names appear once you allow access. Changing the camera or the size while the test runs restarts it
+    with the new choice.
+  </span>
+
+  <div class="action-row cam-actions">
+    <button id="cam-start" class="btn btn-primary" type="button">Start camera</button>
+    <button id="cam-stop" class="btn" type="button" disabled>Stop camera</button>
+    <button id="cam-snap" class="btn" type="button" disabled>Save snapshot (PNG)</button>
+    <label class="checkbox-row">
+      <input type="checkbox" id="cam-mirror" checked />
+      Mirror preview
+    </label>
+  </div>
+
+  <p id="cam-error" class="field-error" role="alert"></p>
+
+  <div id="cam-stage" class="cam-stage">
+    <video id="cam-video" class="cam-mirrored" playsinline muted hidden aria-label="Live preview from your camera"></video>
+    <p id="cam-placeholder" class="cam-placeholder">
+      The camera is off. Nothing turns on until you press <strong>Start camera</strong> and allow access in
+      your browser's prompt.
+    </p>
+  </div>
+
+  <p id="cam-status" class="field-hint" aria-live="polite">
+    Press Start camera to see the live picture, its real resolution and its frame rate.
+  </p>
+
+  <div class="stat-row">
+    <div class="stat">
+      <div class="stat-label">Resolution</div>
+      <div class="stat-value" id="cam-stat-res">–</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Reported frame rate</div>
+      <div class="stat-value" id="cam-stat-fps">–</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Measured frame rate</div>
+      <div class="stat-value" id="cam-stat-measured">–</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Brightness</div>
+      <div class="stat-value" id="cam-stat-light">–</div>
+    </div>
+  </div>
+
+  <div class="pane-group">
+    <div class="pane-toolbar">
+      <span class="pane-label" id="cam-details-label">Camera details</span>
+      <div class="pane-actions">
+        <button id="cam-copy" class="btn btn-ghost btn-sm" type="button" disabled>Copy</button>
+      </div>
+    </div>
+    <ul id="cam-details" class="result-list" aria-labelledby="cam-details-label" aria-live="polite"></ul>
+    <p id="cam-details-empty" class="field-hint">
+      Device name, aspect ratio, the largest size and fastest rate the camera advertises, and a lighting
+      check show here while the camera runs.
+    </p>
+  </div>
+</div>
+
+<style>
+  /* A live video surface has no shared class; tokens only. */
+  .cam-grow {
+    flex: 1 1 16rem;
+    max-width: 26rem;
+  }
+
+  .cam-grow .select {
+    width: 100%;
+  }
+
+  .cam-hint {
+    margin-top: calc(-1 * var(--s-3));
+  }
+
+  .cam-actions {
+    align-items: center;
+  }
+
+  .cam-actions .checkbox-row {
+    margin-left: var(--s-2);
+  }
+
+  .cam-stage {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    aspect-ratio: 16 / 9;
+    background: var(--bg-inset);
+    border: 1px solid var(--border);
+    border-radius: var(--r-m);
+    overflow: hidden;
+  }
+
+  .cam-stage video {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+
+  .cam-mirrored {
+    transform: scaleX(-1);
+  }
+
+  .cam-placeholder {
+    max-width: 34ch;
+    padding: var(--s-4);
+    text-align: center;
+    color: var(--text-muted);
+    font-size: 0.92rem;
+    line-height: 1.5;
+  }
+</style>
+
+<script src="./client.ts"></script>
