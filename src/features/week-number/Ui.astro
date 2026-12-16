@@ -1,0 +1,225 @@
+---
+// "Today" can't be known at build time, so the top panel starts neutral and
+// the script fills it from the visitor's clock. The year table is rendered for
+// the build year with the same functions the client uses, then refreshed.
+import { SYSTEM_NOTES, shortDate, weeksReason, yearRows } from './client';
+
+const buildYear = new Date().getUTCFullYear();
+const rows = yearRows(buildYear, 'iso');
+---
+
+<div class="tool" data-tool="week-number">
+  <div class="stat wk-today" aria-live="polite">
+    <div class="wk-today-head">
+      <div class="stat-label" id="wk-today-label">This week (ISO 8601)</div>
+      <button id="wk-today-copy" class="btn btn-ghost btn-sm" type="button" disabled>Copy week</button>
+    </div>
+    <p class="wk-big" id="wk-today-num">Week –</p>
+    <p class="wk-range" id="wk-today-range">Worked out from your device’s own date, so it follows your time zone.</p>
+    <p class="field-hint" id="wk-today-meta"></p>
+  </div>
+
+  <div class="field">
+    <span class="pane-label" id="wk-system-label">Numbering system</span>
+    <div class="action-row" role="group" aria-labelledby="wk-system-label">
+      <button class="btn btn-sm btn-primary" type="button" data-wk-system="iso" aria-pressed="true">ISO 8601 (Monday start)</button>
+      <button class="btn btn-sm" type="button" data-wk-system="us" aria-pressed="false">US style (Sunday start)</button>
+    </div>
+    <p class="field-hint" id="wk-system-note">{SYSTEM_NOTES.iso}</p>
+  </div>
+
+  <div class="wk-split">
+    <div class="pane-group">
+      <span class="pane-label">Week of any date</span>
+      <div class="field">
+        <label for="wk-date">Date</label>
+        <input id="wk-date" class="pane" type="date" min="0001-01-01" max="9999-12-31" />
+      </div>
+      <p id="wk-date-error" class="field-error" role="alert"></p>
+      <ul class="result-list" aria-live="polite">
+        <li>
+          <span class="wk-row"><span class="badge">Week</span><code id="wk-date-week">–</code></span>
+          <button class="btn btn-ghost btn-sm" type="button" data-copy-target="#wk-date-week" aria-label="Copy the week number">Copy</button>
+        </li>
+        <li>
+          <span class="wk-row"><span class="badge">Runs</span><code id="wk-date-range">–</code></span>
+          <button class="btn btn-ghost btn-sm" type="button" data-copy-target="#wk-date-range" aria-label="Copy the week's dates">Copy</button>
+        </li>
+        <li>
+          <span class="wk-row"><span class="badge" id="wk-date-label-key">ISO week date</span><code id="wk-date-label">–</code></span>
+          <button class="btn btn-ghost btn-sm" type="button" data-copy-target="#wk-date-label" aria-label="Copy the week date">Copy</button>
+        </li>
+      </ul>
+    </div>
+
+    <div class="pane-group">
+      <span class="pane-label">Dates of a week number</span>
+      <div class="field-row">
+        <div class="field wk-num">
+          <label for="wk-rev-year">Year</label>
+          <input id="wk-rev-year" class="pane pane-mono" type="number" min="1" max="9999" step="1" value={buildYear} />
+        </div>
+        <div class="field wk-num">
+          <label for="wk-rev-week">Week</label>
+          <input id="wk-rev-week" class="pane pane-mono" type="number" min="1" max="53" step="1" value="1" />
+        </div>
+      </div>
+      <p id="wk-rev-error" class="field-error" role="alert"></p>
+      <ul class="result-list" aria-live="polite">
+        <li>
+          <span class="wk-row"><span class="badge">Starts</span><code id="wk-rev-start">–</code></span>
+          <button class="btn btn-ghost btn-sm" type="button" data-copy-target="#wk-rev-start" aria-label="Copy the start date">Copy</button>
+        </li>
+        <li>
+          <span class="wk-row"><span class="badge">Ends</span><code id="wk-rev-end">–</code></span>
+          <button class="btn btn-ghost btn-sm" type="button" data-copy-target="#wk-rev-end" aria-label="Copy the end date">Copy</button>
+        </li>
+        <li>
+          <span class="wk-row"><span class="badge">Year has</span><code id="wk-rev-count">–</code></span>
+        </li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="pane-group">
+    <div class="pane-toolbar wk-toolbar">
+      <span class="pane-label" id="wk-table-label">Every week of the year</span>
+      <div class="pane-actions">
+        <button id="wk-table-copy" class="btn btn-ghost btn-sm" type="button" disabled aria-label="Copy the table as CSV">Copy</button>
+        <button id="wk-table-download" class="btn btn-ghost btn-sm" type="button" disabled>Download CSV</button>
+      </div>
+    </div>
+    <div class="field-row">
+      <div class="field wk-num">
+        <label for="wk-table-year">Year</label>
+        <input id="wk-table-year" class="pane pane-mono" type="number" min="1" max="9999" step="1" value={buildYear} />
+      </div>
+      <p id="wk-table-reason" class="field-hint wk-reason" aria-live="polite">{weeksReason(buildYear, 'iso')}</p>
+    </div>
+    <p id="wk-table-error" class="field-error" role="alert"></p>
+    <div id="wk-table-wrap" class="wk-table-wrap" tabindex="0" role="region" aria-labelledby="wk-table-label">
+      <table class="wk-table">
+        <thead>
+          <tr>
+            <th scope="col">Week</th>
+            <th scope="col" id="wk-th-start">Monday</th>
+            <th scope="col" id="wk-th-end">Sunday</th>
+          </tr>
+        </thead>
+        <tbody id="wk-table-body">
+          {
+            rows.map((r) => (
+              <tr>
+                <th scope="row">{r.week}</th>
+                <td>{shortDate(r.start, buildYear)}</td>
+                <td>{shortDate(r.end, buildYear)}</td>
+              </tr>
+            ))
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Global (but prefixed) so the rows the script builds are styled too. -->
+  <style is:global>
+    [data-tool='week-number'] .wk-today {
+      display: flex;
+      flex-direction: column;
+      gap: var(--s-1);
+      padding: var(--s-4) var(--s-5);
+    }
+    [data-tool='week-number'] .wk-today-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--s-2);
+    }
+    [data-tool='week-number'] .wk-today p {
+      margin: 0;
+    }
+    [data-tool='week-number'] .wk-big {
+      font-family: var(--font-display);
+      font-size: clamp(2.6rem, 9vw, 4.2rem);
+      font-weight: 500;
+      line-height: 1.05;
+      letter-spacing: -0.02em;
+      color: var(--text);
+    }
+    [data-tool='week-number'] .wk-range {
+      font-size: 1.05rem;
+      color: var(--text-body);
+    }
+    [data-tool='week-number'] .wk-split {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
+      gap: var(--s-5);
+      align-items: start;
+    }
+    [data-tool='week-number'] .wk-toolbar {
+      flex-wrap: wrap;
+    }
+    [data-tool='week-number'] .result-list .btn,
+    [data-tool='week-number'] .wk-toolbar .btn {
+      flex-shrink: 0;
+      white-space: nowrap;
+    }
+    [data-tool='week-number'] .wk-row {
+      display: flex;
+      align-items: baseline;
+      gap: var(--s-2);
+      min-width: 0;
+      flex: 1 1 auto;
+      flex-wrap: wrap;
+    }
+    [data-tool='week-number'] .wk-num {
+      flex: 1 1 7rem;
+      min-width: 0;
+    }
+    [data-tool='week-number'] .wk-reason {
+      flex: 3 1 16rem;
+      margin: 0 0 0.7rem;
+    }
+    [data-tool='week-number'] .wk-table-wrap {
+      max-height: 26rem;
+      overflow-y: auto;
+      border: 1px solid var(--border);
+      border-radius: var(--r-m);
+      background: var(--bg-inset);
+    }
+    [data-tool='week-number'] .wk-table-wrap:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+    [data-tool='week-number'] .wk-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.88rem;
+      font-variant-numeric: tabular-nums;
+    }
+    [data-tool='week-number'] .wk-table th,
+    [data-tool='week-number'] .wk-table td {
+      text-align: left;
+      padding: 0.45rem 0.8rem;
+      border-bottom: 1px solid var(--border);
+    }
+    [data-tool='week-number'] .wk-table thead th {
+      position: sticky;
+      top: 0;
+      background: var(--bg-raised);
+      font-weight: 600;
+      color: var(--text);
+      border-bottom-color: var(--border-strong);
+    }
+    [data-tool='week-number'] .wk-table tbody th {
+      font-family: var(--font-mono);
+      font-weight: 600;
+      width: 4.5rem;
+    }
+    [data-tool='week-number'] .wk-table tr.wk-current {
+      background: var(--accent-subtle);
+    }
+  </style>
+</div>
+
+<script src="./client.ts"></script>
