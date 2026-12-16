@@ -1,0 +1,340 @@
+<div class="tool" data-tool="image-cropper">
+  <div class="crop-stack">
+    <div
+      id="crop-dropzone"
+      class="dropzone"
+      tabindex="0"
+      role="button"
+      aria-label="Choose an image to crop. Press Enter to browse, drag and drop a file onto this area, or paste an image."
+    >
+      <strong>Drop an image here, click to browse, or paste one</strong><br />
+      <span class="field-hint">JPEG, PNG, WebP, GIF, BMP or AVIF · up to 50 MB · cropped on this device, never uploaded</span>
+    </div>
+
+    <div id="crop-file-bar" class="pane-toolbar crop-bar" hidden>
+      <span id="crop-file-name" class="pane-label"></span>
+      <span class="pane-actions">
+        <button id="crop-replace" class="btn btn-ghost btn-sm" type="button">Open a different image</button>
+      </span>
+    </div>
+    <p id="crop-load-error" class="field-error" role="alert"></p>
+  </div>
+
+  <div class="field-row">
+    <div class="field">
+      <label for="crop-aspect">Aspect ratio</label>
+      <select id="crop-aspect" class="select">
+        <option value="free" selected>Free</option>
+        <option value="1:1">1:1 square</option>
+        <option value="4:3">4:3</option>
+        <option value="3:2">3:2</option>
+        <option value="16:9">16:9</option>
+        <option value="9:16">9:16 story</option>
+        <option value="4:5">4:5 portrait</option>
+        <option value="custom">Custom</option>
+      </select>
+    </div>
+    <div id="crop-custom" class="field-row crop-custom" hidden>
+      <div class="field">
+        <label for="crop-ratio-w">Ratio width</label>
+        <input id="crop-ratio-w" class="pane crop-num" type="number" min="1" max="10000" step="any" value="5" inputmode="numeric" autocomplete="off" />
+      </div>
+      <span class="crop-colon" aria-hidden="true">:</span>
+      <div class="field">
+        <label for="crop-ratio-h">Ratio height</label>
+        <input id="crop-ratio-h" class="pane crop-num" type="number" min="1" max="10000" step="any" value="2" inputmode="numeric" autocomplete="off" />
+      </div>
+    </div>
+  </div>
+
+  <div class="action-row" role="group" aria-label="Rotate and flip">
+    <button id="crop-rot-left" class="btn btn-sm" type="button" disabled>Rotate left 90°</button>
+    <button id="crop-rot-right" class="btn btn-sm" type="button" disabled>Rotate right 90°</button>
+    <button id="crop-flip-h" class="btn btn-sm" type="button" disabled>Flip horizontal</button>
+    <button id="crop-flip-v" class="btn btn-sm" type="button" disabled>Flip vertical</button>
+    <button id="crop-reset" class="btn btn-ghost btn-sm" type="button" disabled>Reset crop</button>
+  </div>
+
+  <div id="crop-stage" class="crop-stage">
+    <p id="crop-empty" class="field-hint crop-empty">
+      Your image appears here once it is open. Drag inside the box to move it, pull any of its eight handles to resize it, or drag
+      across the picture to draw a new box.
+    </p>
+    <canvas id="crop-canvas" class="crop-canvas" hidden aria-hidden="true"></canvas>
+    <div
+      id="crop-box"
+      class="crop-box"
+      role="group"
+      tabindex="0"
+      aria-label="Crop box"
+      aria-describedby="crop-keys"
+      hidden
+    >
+      <span class="crop-thirds" aria-hidden="true"><span></span><span></span><span></span><span></span></span>
+      <button type="button" class="crop-handle" data-dir="nw" aria-label="Top-left corner handle"></button>
+      <button type="button" class="crop-handle" data-dir="n" aria-label="Top edge handle"></button>
+      <button type="button" class="crop-handle" data-dir="ne" aria-label="Top-right corner handle"></button>
+      <button type="button" class="crop-handle" data-dir="e" aria-label="Right edge handle"></button>
+      <button type="button" class="crop-handle" data-dir="se" aria-label="Bottom-right corner handle"></button>
+      <button type="button" class="crop-handle" data-dir="s" aria-label="Bottom edge handle"></button>
+      <button type="button" class="crop-handle" data-dir="sw" aria-label="Bottom-left corner handle"></button>
+      <button type="button" class="crop-handle" data-dir="w" aria-label="Left edge handle"></button>
+    </div>
+  </div>
+  <p id="crop-keys" class="field-hint">
+    Keyboard: focus the crop box and use the arrow keys to move it 1 px (hold Shift for 10 px). Tab on to a handle and the arrow keys
+    move that edge or corner instead.
+  </p>
+
+  <fieldset class="crop-group">
+    <legend class="pane-label">Crop in source pixels</legend>
+    <div class="field-row">
+      <div class="field">
+        <label for="crop-x">X (left)</label>
+        <input id="crop-x" class="pane crop-num" type="number" min="0" step="1" value="0" inputmode="numeric" autocomplete="off" disabled />
+      </div>
+      <div class="field">
+        <label for="crop-y">Y (top)</label>
+        <input id="crop-y" class="pane crop-num" type="number" min="0" step="1" value="0" inputmode="numeric" autocomplete="off" disabled />
+      </div>
+      <div class="field">
+        <label for="crop-w">Width</label>
+        <input id="crop-w" class="pane crop-num" type="number" min="1" step="1" value="0" inputmode="numeric" autocomplete="off" disabled />
+      </div>
+      <div class="field">
+        <label for="crop-h">Height</label>
+        <input id="crop-h" class="pane crop-num" type="number" min="1" step="1" value="0" inputmode="numeric" autocomplete="off" disabled />
+      </div>
+    </div>
+    <p id="crop-input-note" class="field-hint">
+      Coordinates are measured from the top-left corner of the image as it looks after any rotation or flip.
+    </p>
+  </fieldset>
+
+  <div class="stat-row">
+    <div class="stat">
+      <div class="stat-label">Output size</div>
+      <div class="stat-value" id="crop-out-size">–</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Aspect</div>
+      <div class="stat-value" id="crop-out-ratio">–</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Image (after rotation)</div>
+      <div class="stat-value" id="crop-src-size">–</div>
+    </div>
+  </div>
+  <p id="crop-live" class="field-hint" aria-live="polite"></p>
+
+  <div class="field-row">
+    <div class="field">
+      <label for="crop-format">Save as</label>
+      <select id="crop-format" class="select">
+        <option value="image/png" selected>PNG (lossless)</option>
+        <option value="image/jpeg">JPEG</option>
+        <option value="image/webp">WebP</option>
+      </select>
+    </div>
+    <div class="field crop-grow">
+      <label for="crop-quality">Quality: <span id="crop-quality-value" class="range-value">0.90</span></label>
+      <div class="range-row">
+        <input id="crop-quality" type="range" min="0.4" max="1" step="0.05" value="0.9" aria-describedby="crop-quality-hint" disabled />
+      </div>
+      <span id="crop-quality-hint" class="field-hint">JPEG and WebP only. PNG keeps every pixel exactly. JPEG fills transparent areas with white.</span>
+    </div>
+  </div>
+
+  <div class="crop-stack">
+    <div class="action-row">
+      <button id="crop-download" class="btn btn-primary" type="button" disabled>Download cropped image</button>
+      <button id="crop-copy" class="btn" type="button" disabled>Copy to clipboard</button>
+    </div>
+    <p id="crop-status" class="field-hint" aria-live="polite">Open an image to start cropping.</p>
+    <p id="crop-error" class="field-error" role="alert"></p>
+    <p class="field-hint">
+      Cropping redraws the pixels into a new file, so EXIF data from the original (camera model, capture time, GPS location) is not
+      carried across. To clean a photo without cropping it, use the <a href="/tools/exif-remover/">EXIF remover</a>.
+    </p>
+  </div>
+</div>
+
+<style>
+  /* Scoped layout for the crop surface. Tokens only, apart from the neutral
+     black dimming over the area outside the crop and the white guide lines,
+     which must read the same over any photo in either theme. */
+  .crop-stack {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s-2);
+  }
+
+  .crop-stack > .field-error:empty {
+    min-height: 0;
+  }
+
+  .crop-bar {
+    flex-wrap: wrap;
+  }
+
+  .crop-bar .btn {
+    white-space: nowrap;
+  }
+
+  .crop-custom {
+    gap: var(--s-2);
+  }
+
+  .crop-colon {
+    padding-bottom: 0.6rem;
+    font-weight: 600;
+    color: var(--text-muted);
+  }
+
+  .crop-num {
+    width: 7.5rem;
+  }
+
+  .crop-grow {
+    flex: 1 1 14rem;
+  }
+
+  .crop-group {
+    border: none;
+    padding: 0;
+    margin: 0;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--s-3);
+  }
+
+  .crop-group > legend {
+    padding: 0;
+    margin-bottom: var(--s-3);
+  }
+
+  .crop-group .field-row {
+    gap: var(--s-3);
+  }
+
+  .crop-stage {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 12rem;
+    padding: var(--s-3);
+    background-color: var(--bg-inset);
+    /* Checkerboard so transparent areas of a PNG are visible. */
+    background-image: repeating-conic-gradient(var(--bg-inset) 0% 25%, var(--border) 0% 50%);
+    background-size: 16px 16px;
+    border: 1px solid var(--border);
+    border-radius: var(--r-m);
+    overflow: hidden;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  .crop-stage.is-loaded {
+    cursor: crosshair;
+  }
+
+  .crop-empty {
+    max-width: 44ch;
+    text-align: center;
+  }
+
+  .crop-canvas {
+    display: block;
+    max-width: 100%;
+  }
+
+  .crop-box {
+    position: absolute;
+    box-sizing: border-box;
+    border: 1px solid #fff;
+    box-shadow:
+      0 0 0 1px oklch(0 0 0 / 0.35),
+      0 0 0 100vmax oklch(0 0 0 / 0.5);
+    cursor: move;
+    touch-action: none;
+  }
+
+  .crop-box:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  .crop-thirds {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+
+  /* Rule-of-thirds guides: two vertical and two horizontal hairlines. */
+  .crop-thirds span {
+    position: absolute;
+    border: 0 solid oklch(1 0 0 / 0.45);
+  }
+
+  .crop-thirds span:nth-child(-n + 2) {
+    top: 0;
+    bottom: 0;
+    border-left-width: 1px;
+  }
+
+  .crop-thirds span:nth-child(n + 3) {
+    left: 0;
+    right: 0;
+    border-top-width: 1px;
+  }
+
+  .crop-thirds span:nth-child(1) { left: 33.333%; }
+  .crop-thirds span:nth-child(2) { left: 66.667%; }
+  .crop-thirds span:nth-child(3) { top: 33.333%; }
+  .crop-thirds span:nth-child(4) { top: 66.667%; }
+
+  .crop-handle {
+    position: absolute;
+    width: 0.9rem;
+    height: 0.9rem;
+    margin: -0.45rem 0 0 -0.45rem;
+    padding: 0;
+    background: var(--bg-raised);
+    border: 2px solid var(--accent);
+    border-radius: 2px;
+    touch-action: none;
+  }
+
+  /* A larger invisible hit area for fingers. */
+  .crop-handle::before {
+    content: '';
+    position: absolute;
+    inset: -0.6rem;
+  }
+
+  .crop-handle:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+    background: var(--accent);
+  }
+
+  .crop-handle[data-dir='nw'] { left: 0; top: 0; cursor: nwse-resize; }
+  .crop-handle[data-dir='n'] { left: 50%; top: 0; cursor: ns-resize; }
+  .crop-handle[data-dir='ne'] { left: 100%; top: 0; cursor: nesw-resize; }
+  .crop-handle[data-dir='e'] { left: 100%; top: 50%; cursor: ew-resize; }
+  .crop-handle[data-dir='se'] { left: 100%; top: 100%; cursor: nwse-resize; }
+  .crop-handle[data-dir='s'] { left: 50%; top: 100%; cursor: ns-resize; }
+  .crop-handle[data-dir='sw'] { left: 0; top: 100%; cursor: nesw-resize; }
+  .crop-handle[data-dir='w'] { left: 0; top: 50%; cursor: ew-resize; }
+
+  @media (forced-colors: active) {
+    .crop-box {
+      border-color: Highlight;
+    }
+  }
+</style>
+
+<script src="./client.ts"></script>
