@@ -1,0 +1,191 @@
+<div class="tool" data-tool="jpg-to-pdf">
+  <div
+    id="j2p-dropzone"
+    class="dropzone"
+    tabindex="0"
+    role="button"
+    aria-label="Add images. Press Enter to choose files, or drag and drop JPG, PNG, WebP and other images onto this area."
+  >
+    <strong>Drop images here or click to choose them</strong><br />
+    <span class="field-hint">JPG, PNG, WebP, GIF, AVIF or BMP · up to 150 images, 50 MB each · one image per page</span>
+  </div>
+
+  <div class="pane-group">
+    <div class="pane-toolbar">
+      <span class="pane-label" id="j2p-list-label">Page order</span>
+      <span class="field-hint" id="j2p-count">No images yet</span>
+    </div>
+    <ol id="j2p-list" class="result-list j2p-list" aria-labelledby="j2p-list-label"></ol>
+    <p id="j2p-empty" class="field-hint j2p-empty">
+      Images appear here in the order they were added, which becomes the page order. Each row has
+      Move up, Move down and Remove buttons, so the list can be rearranged from the keyboard.
+    </p>
+    <p id="j2p-error" class="field-error" role="alert"></p>
+  </div>
+
+  <div class="field-row">
+    <div class="field">
+      <label for="j2p-size">Page size</label>
+      <select id="j2p-size" class="select">
+        <option value="fit" selected>Fit each page to its image</option>
+        <option value="a4">A4 (210 × 297 mm)</option>
+        <option value="letter">US Letter (8.5 × 11 in)</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="j2p-orient">Orientation</label>
+      <select id="j2p-orient" class="select" disabled aria-describedby="j2p-orient-hint">
+        <option value="auto" selected>Auto (match each image)</option>
+        <option value="portrait">Portrait</option>
+        <option value="landscape">Landscape</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="j2p-margin">Margin</label>
+      <select id="j2p-margin" class="select">
+        <option value="none" selected>None</option>
+        <option value="small">Small (10 mm)</option>
+        <option value="large">Large (20 mm)</option>
+      </select>
+    </div>
+  </div>
+  <span id="j2p-orient-hint" class="field-hint">
+    Orientation applies to A4 and Letter. Images are centred inside the margins and shrunk to fit,
+    but never enlarged past their size at 96 pixels per inch unless you tick the box below.
+  </span>
+
+  <label class="checkbox-row">
+    <input type="checkbox" id="j2p-enlarge" disabled />
+    Enlarge small images to fill the page
+  </label>
+
+  <label class="checkbox-row">
+    <input type="checkbox" id="j2p-strip" checked aria-describedby="j2p-strip-hint" />
+    Remove photo metadata (GPS location, camera details)
+  </label>
+  <span id="j2p-strip-hint" class="field-hint">
+    Applies to JPEGs, which are copied into the PDF byte for byte: the EXIF, XMP and IPTC segments
+    are cut out without re-encoding. PNG, WebP and other formats are decoded to pixels, so their
+    metadata never reaches the PDF either way.
+  </span>
+
+  <div class="field j2p-name-field">
+    <label for="j2p-filename">PDF file name</label>
+    <input id="j2p-filename" class="pane" type="text" value="images.pdf" autocomplete="off" spellcheck="false" />
+  </div>
+
+  <div class="action-row">
+    <button id="j2p-create" class="btn btn-primary" type="button" disabled>Create PDF</button>
+    <button id="j2p-download" class="btn" type="button" disabled>Download again</button>
+    <button id="j2p-clear" class="btn btn-ghost" type="button" disabled>Clear all</button>
+  </div>
+
+  <p id="j2p-status" class="field-hint" role="status" aria-live="polite">
+    Add some images to begin. The PDF is assembled inside this tab with pdf-lib.
+  </p>
+
+  <div class="stat-row">
+    <div class="stat">
+      <div class="stat-label">Images</div>
+      <div class="stat-value" id="j2p-stat-images">0</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Images total</div>
+      <div class="stat-value" id="j2p-stat-in">–</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">PDF pages</div>
+      <div class="stat-value" id="j2p-stat-pages">–</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">PDF size</div>
+      <div class="stat-value" id="j2p-stat-out">–</div>
+    </div>
+  </div>
+</div>
+
+<style>
+  .j2p-list :global(li) {
+    display: grid;
+    grid-template-columns: 1.5rem 3.5rem minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--s-3);
+  }
+
+  .j2p-list :global(.j2p-pos) {
+    color: var(--text-faint);
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+  }
+
+  .j2p-list :global(.j2p-thumb) {
+    width: 3.5rem;
+    height: 3.5rem;
+    display: grid;
+    place-items: center;
+    background: var(--bg-raised);
+    border: 1px solid var(--border);
+    border-radius: var(--r-s);
+    overflow: hidden;
+  }
+
+  .j2p-list :global(.j2p-thumb canvas) {
+    display: block;
+    max-width: 100%;
+    max-height: 100%;
+  }
+
+  .j2p-list :global(.j2p-meta) {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+  }
+
+  .j2p-list :global(.j2p-file) {
+    font-weight: 600;
+    color: var(--text);
+    overflow-wrap: anywhere;
+  }
+
+  /* File names stay monospaced like other result lists; the notes and
+     buttons read better in the UI face at narrow widths. */
+  .j2p-list :global(.j2p-meta .field-hint),
+  .j2p-list :global(.j2p-actions) {
+    font-family: var(--font-ui);
+  }
+
+  .j2p-list :global(.j2p-actions) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-1);
+    justify-content: flex-end;
+  }
+
+  .j2p-empty[hidden] {
+    display: none;
+  }
+
+  .j2p-name-field {
+    max-width: 26rem;
+  }
+
+  @media (max-width: 560px) {
+    .j2p-list :global(li) {
+      grid-template-columns: 1.1rem 3rem minmax(0, 1fr);
+      gap: var(--s-2) var(--s-3);
+    }
+
+    .j2p-list :global(.j2p-thumb) {
+      width: 3rem;
+      height: 3rem;
+    }
+
+    .j2p-list :global(.j2p-actions) {
+      grid-column: 2 / -1;
+      justify-content: flex-start;
+    }
+  }
+</style>
+
+<script src="./client.ts"></script>
