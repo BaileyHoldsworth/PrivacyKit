@@ -1,0 +1,284 @@
+<div class="tool" data-tool="split-pdf">
+  <div
+    id="sp-dropzone"
+    class="dropzone"
+    tabindex="0"
+    role="button"
+    aria-label="Choose a PDF to split. Press Enter to browse, or drag and drop one PDF onto this area."
+  >
+    <strong>Drop a PDF here or click to browse</strong><br />
+    <span class="field-hint">One file at a time · up to 200 MB · pages are read and rewritten on this device</span>
+  </div>
+
+  <div class="stat-row" aria-live="polite">
+    <div class="stat sp-stat-file">
+      <div class="stat-label">File</div>
+      <div class="stat-value sp-stat-name" id="sp-stat-name">–</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Pages</div>
+      <div class="stat-value" id="sp-stat-pages">–</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Size</div>
+      <div class="stat-value" id="sp-stat-size">–</div>
+    </div>
+  </div>
+
+  <p id="sp-error" class="field-error sp-error" role="alert"></p>
+
+  <fieldset class="field sp-modes">
+    <legend class="pane-label">How to split</legend>
+    <label class="checkbox-row">
+      <input type="radio" name="sp-mode" id="sp-mode-extract" value="extract" checked />
+      Extract the selected pages into one PDF
+    </label>
+    <label class="checkbox-row">
+      <input type="radio" name="sp-mode" id="sp-mode-ranges" value="ranges" />
+      Split by ranges, one PDF per comma-separated group
+    </label>
+    <label class="checkbox-row">
+      <input type="radio" name="sp-mode" id="sp-mode-each" value="each" />
+      Every page as its own PDF
+    </label>
+    <div class="checkbox-row">
+      <input
+        type="radio"
+        name="sp-mode"
+        id="sp-mode-chunk"
+        value="chunk"
+        aria-labelledby="sp-chunk-before sp-every sp-chunk-after"
+      />
+      <label for="sp-mode-chunk" id="sp-chunk-before">Every</label>
+      <input
+        id="sp-every"
+        class="pane sp-every"
+        type="number"
+        min="1"
+        step="1"
+        value="5"
+        inputmode="numeric"
+        aria-label="Pages per file"
+      />
+      <label for="sp-mode-chunk" id="sp-chunk-after">pages as a separate PDF</label>
+    </div>
+  </fieldset>
+
+  <div class="field">
+    <label for="sp-ranges">Pages</label>
+    <input
+      id="sp-ranges"
+      class="pane pane-mono"
+      type="text"
+      autocomplete="off"
+      spellcheck="false"
+      placeholder="e.g. 1-3, 5, 9-"
+      aria-describedby="sp-ranges-hint sp-ranges-error"
+      disabled
+    />
+    <span id="sp-ranges-hint" class="field-hint">
+      Pages to extract, in the order they should appear. Click thumbnails or type numbers and ranges:
+      <code>9-</code> runs to the last page, <code>10-7</code> runs backwards.
+    </span>
+    <p id="sp-ranges-error" class="field-error" aria-live="polite"></p>
+  </div>
+
+  <div class="pane-group">
+    <div class="pane-toolbar">
+      <span class="pane-label" id="sp-grid-label">Page thumbnails</span>
+      <div class="pane-actions">
+        <button id="sp-all" class="btn btn-ghost btn-sm" type="button" disabled>Select all</button>
+        <button id="sp-none" class="btn btn-ghost btn-sm" type="button" disabled>Select none</button>
+      </div>
+    </div>
+    <div id="sp-grid" class="sp-grid" role="group" aria-labelledby="sp-grid-label" aria-describedby="sp-grid-hint">
+      <p class="sp-grid-empty">
+        Each page of your PDF appears here as a numbered thumbnail. Clicking one selects it and
+        updates the Pages field; typing in the field highlights the matching thumbnails.
+      </p>
+    </div>
+    <span id="sp-grid-hint" class="field-hint">
+      Arrow keys move between pages, Space or Enter toggles one, and Shift+click selects a run.
+    </span>
+  </div>
+
+  <p id="sp-summary" class="sp-summary" aria-live="polite">
+    Open a PDF and the files this split will produce are listed here before anything is written.
+  </p>
+
+  <div class="action-row">
+    <button id="sp-run" class="btn btn-primary" type="button" disabled>Split PDF</button>
+    <button id="sp-clear" class="btn btn-ghost" type="button" disabled>Clear</button>
+  </div>
+
+  <p id="sp-status" class="field-hint" aria-live="polite"></p>
+
+  <ul id="sp-results" class="result-list" aria-label="Files produced by the last split"></ul>
+</div>
+
+<style>
+  .sp-modes {
+    border: none;
+    padding: 0;
+    margin: 0;
+    gap: var(--s-2);
+  }
+
+  .sp-modes legend {
+    padding: 0 0 var(--s-1);
+  }
+
+  .sp-modes input[type='radio'] {
+    flex: none;
+  }
+
+  /* An empty error line shouldn't leave a double gap in the column. */
+  .sp-error:empty {
+    min-height: 0;
+    margin-top: calc(-1 * var(--s-5));
+  }
+
+  @media (max-width: 560px) {
+    .sp-error:empty {
+      margin-top: calc(-1 * var(--s-4));
+    }
+
+    .sp-stat-file {
+      grid-column: 1 / -1;
+    }
+  }
+
+  .sp-every {
+    width: 4.75rem;
+    padding: 0.2rem 0.45rem;
+  }
+
+  .sp-stat-name {
+    font-size: 0.95rem;
+  }
+
+  .sp-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(6.75rem, 1fr));
+    gap: var(--s-3);
+    align-items: start;
+    max-height: min(34rem, 70vh);
+    overflow-y: auto;
+    padding: var(--s-3);
+    background: var(--bg-inset);
+    border: 1px solid var(--border);
+    border-radius: var(--r-m);
+  }
+
+  @media (max-width: 560px) {
+    .sp-grid {
+      grid-template-columns: repeat(auto-fill, minmax(5.25rem, 1fr));
+      gap: var(--s-2);
+      padding: var(--s-2);
+    }
+  }
+
+  .sp-grid-empty {
+    grid-column: 1 / -1;
+    margin: 0;
+    padding: var(--s-5) var(--s-3);
+    text-align: center;
+    color: var(--text-muted);
+    font-size: 0.9rem;
+  }
+
+  .sp-grid :global(.sp-thumb) {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--s-1);
+    padding: var(--s-1);
+    background: none;
+    border: 1px solid transparent;
+    border-radius: var(--r-m);
+    color: var(--text-muted);
+    font: inherit;
+    font-size: 0.8rem;
+    cursor: pointer;
+    transition: border-color var(--dur-ui) var(--ease-ui);
+  }
+
+  .sp-grid :global(.sp-thumb:hover) {
+    border-color: var(--border-strong);
+  }
+
+  .sp-grid :global(.sp-thumb:focus-visible) {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+  }
+
+  .sp-grid :global(.sp-thumb-frame) {
+    display: block;
+    width: 100%;
+    background: var(--bg-raised);
+    border: 1px solid var(--border);
+    border-radius: var(--r-s);
+    overflow: hidden;
+    transition: opacity var(--dur-ui) var(--ease-ui);
+  }
+
+  .sp-grid :global(.sp-thumb-frame img) {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+
+  .sp-grid :global(.sp-thumb-caption) {
+    display: flex;
+    justify-content: center;
+    align-items: baseline;
+    gap: var(--s-2);
+    min-height: 1.3em;
+  }
+
+  .sp-grid :global(.sp-thumb-num) {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .sp-grid :global(.sp-thumb-tag) {
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: var(--accent);
+  }
+
+  .sp-grid :global(.sp-thumb.is-on .sp-thumb-frame) {
+    border-color: var(--accent);
+    outline: 2px solid var(--accent);
+  }
+
+  .sp-grid :global(.sp-thumb.is-on .sp-thumb-num) {
+    color: var(--text);
+    font-weight: 650;
+  }
+
+  .sp-grid :global(.sp-thumb.is-dim .sp-thumb-frame) {
+    opacity: 0.4;
+  }
+
+  .sp-grid :global(.sp-thumb.is-failed .sp-thumb-frame) {
+    background: var(--bg-inset);
+  }
+
+  .sp-summary {
+    margin: 0;
+    color: var(--text-body);
+    font-size: 0.95rem;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+  }
+
+  #sp-results :global(.sp-result-meta) {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+</style>
+
+<script src="./client.ts"></script>
