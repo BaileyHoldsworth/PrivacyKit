@@ -60,7 +60,7 @@ faqs:
       anything unusual, like a 24-byte legacy cipher slot.
   - q: Does a generated key leave my device or get saved anywhere?
     a: >-
-      No. Generation runs entirely in page JavaScript with no network request —
+      No. Generation runs entirely in page JavaScript and no key enters a network request —
       watch your browser's network tab while generating to confirm. Nothing is
       written to localStorage or cookies either, so the keys vanish when you
       leave the page. That cuts both ways: we cannot recover a key for you, so
@@ -94,4 +94,4 @@ Two limits worth stating plainly. First, this produces *symmetric* keys and rand
 
 ## Privacy note
 
-Every key is built in page JavaScript on your own device. No network request is made during generation — keep the network tab open while a batch is created and you will see it stay silent — and nothing is written to localStorage, cookies, or a server. The flip side of that guarantee: once you leave the page the keys are gone and cannot be recovered, so copy anything you mean to keep into a secrets manager before you close the tab.
+Every key is built in page JavaScript on your own device. Generation never touches the network — keep the network tab open while a batch is created and no request containing a key will appear — and nothing is written to localStorage, cookies, or a server. The flip side of that guarantee: once you leave the page the keys are gone and cannot be recovered, so copy anything you mean to keep into a secrets manager before you close the tab.

@@ -56,7 +56,7 @@ faqs:
       by the open-source exifr library, which reads only the header regions
       where metadata lives — the pixel data mostly isn't touched. You can
       verify this yourself: open the network tab in your browser's developer
-      tools and load a photo; no request is made.
+      tools and load a photo; no request carries the image.
   - q: Can I remove the metadata this viewer finds?
     a: >-
       This page only reads. To strip tags, use the

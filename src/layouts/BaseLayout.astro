@@ -19,9 +19,12 @@ interface Props {
   /** Path to the OG image; defaults to the shared card until per-page images exist. */
   ogImage?: string;
   noindex?: boolean;
+  /** False keeps the AdSense loader off this page (e.g. tools whose results
+   * third-party scripts would skew). Defaults to the sitewide switch. */
+  ads?: boolean;
 }
 
-const { title, description, path, jsonLd = [], ogImage = '/og/default.png', noindex = false } = Astro.props;
+const { title, description, path, jsonLd = [], ogImage = '/og/default.png', noindex = false, ads = true } = Astro.props;
 const canonical = `${SITE.url}${path}`;
 ---
 
@@ -75,7 +78,7 @@ const canonical = `${SITE.url}${path}`;
       })();
     </script>
 
-    {SITE.adsEnabled && (
+    {SITE.adsEnabled && ads && (
       <script
         is:inline
         async

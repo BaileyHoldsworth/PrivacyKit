@@ -57,7 +57,7 @@ faqs:
       No. The whole policy is assembled by JavaScript running on this page —
       your site name, URL, email and choices never leave the browser and
       nothing is stored. You can open your browser's network tab and generate a
-      policy to confirm no request is made. That also means the tool works
+      policy to confirm none of your details are sent. That also means the tool works
       offline once the page has loaded.
   - q: Can I edit the wording after generating it?
     a: >-
@@ -90,4 +90,4 @@ The limitation is the one the disclaimer above the tool states plainly: this is 
 
 ## Privacy note
 
-Every part of the assembly happens in your browser. It is plain JavaScript — the site name, URL, email and every checkbox stay on this page, no request is sent, and nothing is saved. Confirm it yourself by opening the network tab and generating a policy: no traffic leaves. And if your policy needs to describe the tracking parameters in your outbound links, the [URL cleaner](/tools/url-cleaner/) strips those locally too.
+Every part of the assembly happens in your browser. It is plain JavaScript — the site name, URL, email and every checkbox stay on this page, no request carries them, and nothing is saved. Confirm it yourself by opening the network tab and generating a policy: your details appear in none of the traffic. And if your policy needs to describe the tracking parameters in your outbound links, the [URL cleaner](/tools/url-cleaner/) strips those locally too.

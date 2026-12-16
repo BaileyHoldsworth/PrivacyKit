@@ -105,4 +105,4 @@ Two honest limits. First, length is the cost of memorability — a 64-bit passph
 
 ## Privacy note
 
-Only the wordlist itself crosses the network, and only once — your browser downloads the 7,776-word file from our server the same way it downloads the page. Which words you actually draw is decided on your device by `crypto.getRandomValues()` and written straight into the output box. No passphrase, no slider position, and no copy action is ever transmitted, logged, or stored. Open your browser's network tab and generate as many phrases as you like: after that first wordlist fetch, you'll see nothing leave.
+Only the wordlist itself crosses the network, and only once — your browser downloads the 7,776-word file from our server the same way it downloads the page. Which words you actually draw is decided on your device by `crypto.getRandomValues()` and written straight into the output box. No passphrase, no slider position, and no copy action is ever transmitted, logged, or stored. Open your browser's network tab and generate as many phrases as you like: after that first wordlist fetch, no request you see will contain a phrase.

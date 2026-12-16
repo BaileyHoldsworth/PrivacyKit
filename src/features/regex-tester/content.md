@@ -73,7 +73,7 @@ faqs:
     a: >-
       No. The pattern, flags, test string and replacement are handed to a Web
       Worker running on your own machine, and the results come straight back
-      to the page — the tool makes no network requests, which you can confirm
+      to the page — the tool sends none of it over the network, which you can confirm
       from the network tab in your browser's developer tools. Pasting
       production logs or customer data here is no different from opening them
       in a local editor.

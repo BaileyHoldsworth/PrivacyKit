@@ -31,7 +31,7 @@ faqs:
   - q: Is it safe to paste a token into this page?
     a: >-
       Decoding runs entirely in your browser — open the network tab and paste
-      away; no request is made. But a live token is a bearer credential:
+      away; the token never appears in a request. But a live token is a bearer credential:
       whoever holds it can use it until it expires. The safe habit is to never
       paste production tokens into any website, ours included. Reach for an
       expired token, one from a test environment, or the **Load sample**
@@ -101,4 +101,4 @@ The limitation is the whole point of the tool: decoding is not verification. Any
 
 ## Privacy note
 
-Every segment is decoded on your device using the browser's own Base64 and JSON facilities; the page issues no network request, which you can confirm by watching your browser's network tab while you paste. Even so, a valid token is a live credential — whoever holds it can act as you until it expires — so treat production tokens as secrets and decode expired, test, or **Load sample** tokens instead. The underlying Base64URL step is the same operation the [Base64 encoder/decoder](/tools/base64-encoder-decoder/) exposes on its own.
+Every segment is decoded on your device using the browser's own Base64 and JSON facilities; the token is never sent in a network request, which you can confirm by watching your browser's network tab while you paste. Even so, a valid token is a live credential — whoever holds it can act as you until it expires — so treat production tokens as secrets and decode expired, test, or **Load sample** tokens instead. The underlying Base64URL step is the same operation the [Base64 encoder/decoder](/tools/base64-encoder-decoder/) exposes on its own.

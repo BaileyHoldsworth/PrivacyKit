@@ -24,9 +24,8 @@ faqs:
     a: >-
       No. Decoding runs entirely inside the page: the file — or a single frame
       grabbed from your camera — is drawn to an in-memory canvas, and jsQR reads
-      that pixel data locally. No network request is made, so you can open the
-      browser's network tab and scan as much as you like to confirm nothing is
-      sent. The camera stream is stopped the moment a code is found or you press
+      that pixel data locally. No request carries the image or its contents, so you can open the
+      browser's network tab and scan as much as you like to confirm it. The camera stream is stopped the moment a code is found or you press
       Stop, and the video is never recorded.
   - q: It says "No QR code found" — what went wrong?
     a: >-
@@ -99,5 +98,5 @@ The limits are worth naming. The camera path samples frames with no torch or zoo
 
 ## Privacy note
 
-Nothing you scan leaves your device. The uploaded file — or the one camera frame under examination — is drawn to an in-memory canvas and read by jsQR right there in the page; no request carries the image, its pixels, or the decoded text anywhere. The camera stream is live only while you are actively scanning and is released the moment a code is found, you press Stop, or you switch away from the tab, and the video is never recorded. The single thing that touches the network is the decoder script itself, fetched once on first use and cached thereafter. Decoded links deserve their own caution: because a fresh sticker can be pasted over a real code, the tool prints the address as plain text instead of opening it, and you can run anything doubtful through the [URL cleaner](/tools/url-cleaner/) before you visit.
+Nothing you scan leaves your device. The uploaded file — or the one camera frame under examination — is drawn to an in-memory canvas and read by jsQR right there in the page; no request carries the image, its pixels, or the decoded text anywhere. The camera stream is live only while you are actively scanning and is released the moment a code is found, you press Stop, or you switch away from the tab, and the video is never recorded. The only file this tool fetches is the decoder script itself, fetched once on first use and cached thereafter. Decoded links deserve their own caution: because a fresh sticker can be pasted over a real code, the tool prints the address as plain text instead of opening it, and you can run anything doubtful through the [URL cleaner](/tools/url-cleaner/) before you visit.
 

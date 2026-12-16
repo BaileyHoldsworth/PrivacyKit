@@ -3,43 +3,50 @@ import ArticleLayout from '../layouts/ArticleLayout.astro';
 import { breadcrumbLd } from '../lib/jsonld';
 import { SITE } from '../config/site';
 const path = '/privacy-policy/';
-const crumbs = [{ name: 'Home', path: '/' }, { name: 'privacy-policy', path }];
+const crumbs = [{ name: 'Home', path: '/' }, { name: 'Privacy policy', path }];
 ---
 <ArticleLayout
   title="Privacy Policy | PrivacyKit"
-  description="How PrivacyKit handles your data: tools run in your browser, the three tools that make a network request, cookies, hosting logs, and no analytics."
+  description="How PrivacyKit handles your data: tools run in your browser, the four tools that make a network request, Google AdSense, cookieless analytics and hosting logs."
   path={path}
-  h1="privacy-policy"
+  h1="Privacy policy"
   crumbs={crumbs}
   jsonLd={[breadcrumbLd(crumbs)]}
 >
-  <p><em>Last updated: 3 July 2026</em></p>
+  <p><em>Last updated: 17 December 2026</em></p>
 
   <p>
-    PrivacyKit is designed so that this policy can be short and true. The core
-    idea: the tools run on your device, not on a server, so for most of what you
-    do here there is no data for anyone to collect. This page explains that in
-    detail, names the few tools that are exceptions, and describes the cookies
-    that third parties may set.
+    PrivacyKit keeps two things separate. The first is what you type, paste or
+    drop into a tool: nearly every tool processes that on your own device, and
+    PrivacyKit never receives it. The second is your visit to the site itself:
+    like most free websites, PrivacyKit is paid for by advertising, so Google
+    and its advertising partners do collect information about visits. This page
+    explains both, names the few tools that need a network connection, and
+    tells you how to limit what advertisers see.
   </p>
 
-  <h2>Tools run in your browser</h2>
+  <h2>What you enter into a tool stays on your device</h2>
   <p>
     Nearly every tool on PrivacyKit is built entirely from client-side
     JavaScript. When you generate a password, decode a JWT, format JSON, strip
     EXIF data from a photo, or hash a string, the work happens inside your
     browser tab using your own device's processor and the Web Crypto API. Your
     input is not transmitted to PrivacyKit, is not logged, and is not stored
-    anywhere. It stays in the page until you close or reload the tab, at which
-    point it is gone. You can verify this at any time by opening your browser's
-    developer tools and watching the Network panel while you use a tool — you
-    will see no request carrying your data.
+    anywhere. PrivacyKit does not pass anything you enter into a tool to Google,
+    to advertisers, or to anyone else.
+  </p>
+  <p>
+    You can check this. Open your browser's developer tools and watch the
+    Network panel while you use a tool. You will see the page's own files, and
+    requests made by the advertising and analytics services described below,
+    but none of those requests carries what you entered.
   </p>
 
   <h2>The tools that do make a network request</h2>
   <p>
-    Three tools cannot do their job without contacting an outside service. Each
-    states this on its own page, and here is exactly what each one sends:
+    Four tools cannot do their job without contacting an outside service. Each
+    states this at the top of its own page, and here is exactly what each one
+    sends:
   </p>
   <ul>
     <li>
@@ -60,35 +67,72 @@ const crumbs = [{ name: 'Home', path: '/' }, { name: 'privacy-policy', path }];
       to the Have I Been Pwned range API — a method called k-anonymity. Your
       password, and the rest of its hash, never leave your browser.
     </li>
+    <li>
+      <strong>WebRTC Leak Test</strong> opens a WebRTC connection to Google's
+      public STUN server to discover which IP addresses your browser would
+      reveal. The STUN server sees your IP address, as any server you connect
+      to does; nothing else is sent and nothing is stored.
+    </li>
   </ul>
   <p>
-    These external services have their own privacy practices. If you would like
-    the detail on how they handle requests, see Cloudflare's and Have I Been
-    Pwned's respective policies.
-  </p>
-
-  <h2>Analytics</h2>
-  <p>
-    PrivacyKit currently runs no analytics. There is no Google Analytics, no
-    third-party tracking script, no pixel, and no cookie set by the site itself
-    to follow you around. The site does not build a profile of you or count you
-    as a visitor beyond the standard server logs described below. If that ever
-    changes, this policy will be updated first.
+    These services have their own privacy practices; see Cloudflare's, ipify's,
+    Have I Been Pwned's and Google's respective policies for detail.
   </p>
 
   <h2>Advertising</h2>
   <p>
-    Ads are not enabled at the time of writing. When advertising is switched on,
-    PrivacyKit will use Google AdSense. Google and its partners may then use
-    cookies — including the DoubleClick cookie — to serve ads based on your
-    visits to this and other sites. You can read how Google uses information from
-    sites that use its services at
-    <a href="https://policies.google.com/technologies/partner-sites">policies.google.com/technologies/partner-sites</a>,
-    and you can review or turn off personalised advertising at
-    <a href="https://adssettings.google.com">adssettings.google.com</a>. If you
-    are in the EEA, the UK or Switzerland, you will be asked for consent before
-    any advertising or measurement cookies are set, and you can decline. None of
-    this is active until ads are enabled.
+    PrivacyKit shows ads served by <strong>Google AdSense</strong>. To do that,
+    Google's ad script loads on most pages. It is not loaded on the Browser
+    Fingerprint Viewer or the WebRTC Leak Test, because a third-party script
+    would skew what those tools measure.
+  </p>
+  <ul>
+    <li>
+      Third-party vendors, including Google, use cookies to serve ads based on
+      your prior visits to this website and to other websites.
+    </li>
+    <li>
+      Google's use of advertising cookies enables it and its partners to serve
+      ads to you based on your visits to PrivacyKit and other sites on the
+      internet. Ad requests carry information such as your IP address, the page
+      you are on, and your browser and device type.
+    </li>
+    <li>
+      You can opt out of personalised advertising in
+      <a href="https://adssettings.google.com" rel="noopener">Google's Ads Settings</a>.
+      You can opt out of other vendors' use of cookies for personalised
+      advertising at <a href="https://optout.aboutads.info" rel="noopener">aboutads.info</a>
+      or, in Europe, <a href="https://www.youronlinechoices.eu" rel="noopener">youronlinechoices.eu</a>.
+    </li>
+    <li>
+      How Google uses information from sites that use its services is explained
+      at
+      <a href="https://policies.google.com/technologies/partner-sites" rel="noopener">policies.google.com/technologies/partner-sites</a>.
+    </li>
+  </ul>
+  <p>
+    If you are in the European Economic Area, the United Kingdom or
+    Switzerland, a consent message from Google's certified consent management
+    platform asks for your choice before personalised ads or advertising
+    cookies are used. You can decline, and you can change your choice later
+    from the privacy settings link that message adds to the page. If you
+    decline, you may still see non-personalised ads, which Google serves using
+    limited data and cookies for purposes such as fraud prevention and frequency
+    capping.
+  </p>
+  <p>
+    Ad blockers and your browser's tracking protection work on PrivacyKit as
+    they do anywhere else. Every tool works the same with ads blocked.
+  </p>
+
+  <h2>Analytics</h2>
+  <p>
+    PrivacyKit uses <strong>Cloudflare Web Analytics</strong> to count visits.
+    It sets no cookies, does not use local storage, and does not fingerprint
+    your browser. It records aggregate figures — pages viewed, the referring
+    site, country, and browser and device type — which PrivacyKit uses to see
+    which tools people find useful. It cannot be used to identify you, and it
+    records nothing you enter into a tool.
   </p>
 
   <h2>Affiliate links</h2>
@@ -99,6 +143,15 @@ const crumbs = [{ name: 'Home', path: '/' }, { name: 'privacy-policy', path }];
     destination, not by PrivacyKit, and is governed by that company's privacy
     policy. Following the link is entirely optional. The
     <a href="/affiliate-disclosure/">affiliate disclosure</a> has more.
+  </p>
+
+  <h2>Settings stored in your browser</h2>
+  <p>
+    A few conveniences are saved in your browser's local storage, on your
+    device only: your light or dark theme choice, the tools you mark as
+    favourites, the tools you used recently, and the time zones you add to the
+    timezone converter. PrivacyKit never receives them. Clearing this site's
+    data in your browser removes them.
   </p>
 
   <h2>Hosting and server logs</h2>
@@ -112,19 +165,26 @@ const crumbs = [{ name: 'Home', path: '/' }, { name: 'privacy-policy', path }];
     PrivacyKit does not combine it with anything else or use it to identify you.
   </p>
 
+  <h2>Children</h2>
+  <p>
+    PrivacyKit is a general-audience site and is not directed at children under
+    13. It does not knowingly collect personal information from children.
+  </p>
+
   <h2>Your data and questions</h2>
   <p>
-    Because the site stores no personal data of its own, there is generally
-    nothing for it to export or delete on request. If you have a question about
-    how a particular tool handles your input, or anything else in this policy,
+    PrivacyKit stores no personal data of its own, so there is generally
+    nothing for it to export or delete on request. Data that Google collects
+    through advertising is controlled by Google; you can review and manage it
+    at <a href="https://myaccount.google.com/data-and-privacy" rel="noopener">your Google Account</a>
+    and through the opt-outs above. For any other question about this policy,
     email <a href={`mailto:${SITE.contactEmail}`}>{SITE.contactEmail}</a> and I
     will answer.
   </p>
 
   <h2>Changes to this policy</h2>
   <p>
-    If the site's data practices change — most likely when ads are enabled —
-    this page will be updated and the date at the top revised. Material changes
-    will be reflected here before the new practice takes effect.
+    If the site's data practices change, this page will be updated and the date
+    at the top revised before the new practice takes effect.
   </p>
 </ArticleLayout>

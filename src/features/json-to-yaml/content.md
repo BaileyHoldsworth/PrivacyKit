@@ -70,9 +70,9 @@ faqs:
     a: >-
       No. The conversion runs on the js-yaml library bundled into this page plus
       the browser's built-in `JSON.parse` and `JSON.stringify`, all inside your
-      tab. No request is made while you type, swap direction, copy, or download —
-      open your browser's network tab and paste your most sensitive document to
-      confirm it stays empty.
+      tab. No request carries your data while you type, swap direction, copy, or
+      download — open your browser's network tab and paste a test document to
+      confirm it never appears in the traffic.
 ---
 
 ## How to use

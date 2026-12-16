@@ -77,7 +77,7 @@ faqs:
       No. The picture is decoded, cropped and resized on a `<canvas>` in your
       own browser, and each icon is created with `canvas.toBlob()`. No file
       leaves your device and nothing is stored — you can confirm it by opening
-      the network tab and watching it stay silent while you generate.
+      the network tab: generating adds no request that carries your image.
 ---
 
 ## How to use
@@ -106,4 +106,4 @@ Two limitations are worth knowing. It creates the icon files and the `<head>` ma
 
 ## Privacy note
 
-Everything runs against a `<canvas>` inside this tab. Your file is decoded, cropped and resized locally, each icon comes out of `canvas.toBlob()`, and the `favicon.ico` is assembled byte by byte from those PNGs in a typed array held in memory — none of it is sent anywhere, and no request reaches the network at any point in the process. The 30 MB size cap is a guard against exhausting your browser's memory, not a server limit. Close or clear the tab and every trace is gone; there is nothing on our side to delete.
+Everything runs against a `<canvas>` inside this tab. Your file is decoded, cropped and resized locally, each icon comes out of `canvas.toBlob()`, and the `favicon.ico` is assembled byte by byte from those PNGs in a typed array held in memory — none of it is sent anywhere, and no step in the process puts your image into a network request. The 30 MB size cap is a guard against exhausting your browser's memory, not a server limit. Close or clear the tab and every trace is gone; there is nothing on our side to delete.

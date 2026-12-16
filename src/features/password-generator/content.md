@@ -29,8 +29,8 @@ faqs:
       password goes. This generator calls your browser's built-in
       `crypto.getRandomValues()`, the same cryptographically secure source
       password managers use, and the result is written straight into the page.
-      No network request is made; you can open your browser's network tab and
-      generate as many passwords as you like to confirm nothing is sent.
+      The password is never put in a network request; you can open your browser's
+      network tab and generate as many passwords as you like to confirm it.
   - q: What length should I pick?
     a: >-
       For accounts protected by a rate-limited login form, 16 characters with
@@ -90,4 +90,4 @@ Two honest limitations. First, a generator cannot fix password *reuse* — a per
 
 ## Privacy note
 
-Generation happens entirely on your device. The page makes no network requests during generation, nothing is stored, and there is no way for us — or anyone else — to see what was produced. If you want to verify that claim rather than trust it, open your browser's developer tools, watch the network tab, and generate away.
+Generation happens entirely on your device. Generation sends nothing over the network, nothing is stored, and there is no way for us — or anyone else — to see what was produced. If you want to verify that claim rather than trust it, open your browser's developer tools, watch the network tab, and generate away.

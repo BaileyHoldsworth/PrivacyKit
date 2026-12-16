@@ -61,8 +61,8 @@ faqs:
       SHA-256) are hashed down first, so extra length past that adds nothing.
   - q: Is it safe to paste a real signing key into this page?
     a: >-
-      The computation runs locally in `crypto.subtle` and this page makes no
-      network requests — you can watch the network tab while you type. Even
+      The computation runs locally in `crypto.subtle` and neither the key nor
+      the message goes into any request — you can watch the network tab while you type. Even
       so, treat pasting production secrets into *any* website, including this
       one, as bad practice: browser extensions, shoulder surfers and clipboard
       history all exist. Use it with test-mode or throwaway keys, and rotate
@@ -96,4 +96,4 @@ Two honest limits. HMAC is *symmetric*: every party that can verify a tag can al
 
 ## Privacy note
 
-Signing runs entirely in your browser through `crypto.subtle`, and the page makes no network requests — you can watch the network tab while you type and see nothing leave. Your message and key are never stored or transmitted. That said, a secret key is exactly the sort of thing worth guarding: prefer a test-mode secret, or mint a throwaway one with the [key generator](/tools/key-generator/) rather than pasting a live production credential into any website, including this one.
+Signing runs entirely in your browser through `crypto.subtle`, and nothing you type ever becomes part of a network request — watch the network tab while you type and you will find neither the key nor the message in the traffic. Your message and key are never stored or transmitted. That said, a secret key is exactly the sort of thing worth guarding: prefer a test-mode secret, or mint a throwaway one with the [key generator](/tools/key-generator/) rather than pasting a live production credential into any website, including this one.

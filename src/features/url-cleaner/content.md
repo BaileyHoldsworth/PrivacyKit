@@ -55,7 +55,7 @@ faqs:
   - q: Does anything get sent to a server when I paste a link?
     a: >-
       Nothing. Parsing uses the browser's built-in `URL` API and all editing
-      happens in the page — no request is made, so a link you are about to
+      happens in the page — no request carries the link, so a link you are about to
       report or archive is not itself logged anywhere. You can confirm this in
       your browser's network tab while pasting.
   - q: What are fbclid and gclid, exactly?

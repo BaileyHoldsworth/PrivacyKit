@@ -65,7 +65,7 @@ faqs:
       converted to Base64 by script running on this page, and written into
       the output panes — no request carrying the file or the result is sent.
       The page keeps working if you go offline before dropping the file, and
-      your browser's network tab will confirm nothing leaves.
+      your browser's network tab will confirm the file is in no request.
   - q: Why won't the file open after I decode a data URI?
     a: >-
       The usual causes are truncation and misnamed extensions. Payloads copied
@@ -100,4 +100,4 @@ The honest cost is size. Because every 3 bytes become 4 characters, the output i
 
 ## Privacy note
 
-Your file is read into memory with the browser's `FileReader` API and converted on this page by script running in your tab — no request carrying the file or its Base64 result is ever sent. Encoding and decoding both keep working if you go offline after the page loads, and nothing is stored between sessions. To check this for yourself rather than take our word for it, open your browser's network tab and watch it stay silent while you drop a file.
+Your file is read into memory with the browser's `FileReader` API and converted on this page by script running in your tab — no request carrying the file or its Base64 result is ever sent. Encoding and decoding both keep working if you go offline after the page loads, and nothing is stored between sessions. To check this for yourself rather than take our word for it, open your browser's network tab while you drop a file: the page's own assets and ad requests appear there, but none of them is an upload of your file.

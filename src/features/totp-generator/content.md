@@ -26,7 +26,7 @@ faqs:
   - q: Is it safe to type a 2FA secret into this page?
     a: >-
       The secret never leaves your device. Codes are computed in your browser by
-      the `otpauth` library using the Web Crypto HMAC — no request is made and
+      the `otpauth` library using the Web Crypto HMAC — the secret is never sent and
       nothing is stored. Open your browser's network tab and generate a few
       codes to confirm. Still, treat any 2FA secret like a password: only paste
       one for an account you control, and clear the field when you finish on a
@@ -93,4 +93,4 @@ Two limits worth stating plainly. First, only time-based codes are handled — p
 
 ## Privacy note
 
-Codes are computed on your device by the `otpauth` library over the Web Crypto HMAC — no request is sent and nothing is retained between visits. The QR renderer, the same library behind the [QR code generator](/tools/qr-code-generator/), is a static script fetched once from this site when a secret first validates; it never transmits the secret, and when you are offline it fails quietly while the codes keep updating. **Random secret** pulls a 160-bit key from the browser's cryptographic RNG — the source the [key generator](/tools/key-generator/) relies on, and the reason [`Math.random()` has no business making secrets](/guides/csprng-vs-math-random/). On a shared computer, clear the secret field before you step away.
+Codes are computed on your device by the `otpauth` library over the Web Crypto HMAC — the secret is never transmitted and nothing is retained between visits. The QR renderer, the same library behind the [QR code generator](/tools/qr-code-generator/), is a static script fetched once from this site when a secret first validates; it never transmits the secret, and when you are offline it fails quietly while the codes keep updating. **Random secret** pulls a 160-bit key from the browser's cryptographic RNG — the source the [key generator](/tools/key-generator/) relies on, and the reason [`Math.random()` has no business making secrets](/guides/csprng-vs-math-random/). On a shared computer, clear the secret field before you step away.

@@ -55,8 +55,8 @@ faqs:
     a: >-
       Yes. Parsing and re-serialising use the browser's native `JSON.parse`
       and `JSON.stringify`, which get through a 10 MB document in well under
-      a second on ordinary hardware, and no network request is made at any
-      point — the network tab stays empty. The slowest step is usually the
+      a second on ordinary hardware, and your document is never sent
+      anywhere — it appears in no network request. The slowest step is usually the
       browser painting the result into the textarea, not the JSON work.
   - q: Why did some numbers change after formatting?
     a: >-
@@ -111,4 +111,4 @@ The honest limitation is that this is a strict parser, not a repair tool. It wil
 
 ## Privacy note
 
-JSON routinely carries access tokens, personal details and internal identifiers, so where it goes matters. Every step here — parse, sort, serialise, byte counting — runs through native browser functions inside your tab. No request is made at any point, nothing is stored, and the download is generated locally from the text already on screen. Open your browser's network tab and format the most sensitive document you have: it stays empty.
+JSON routinely carries access tokens, personal details and internal identifiers, so where it goes matters. Every step here — parse, sort, serialise, byte counting — runs through native browser functions inside your tab. None of your JSON goes into a request, nothing is stored, and the download is generated locally from the text already on screen. Open your browser's network tab and format a document: page assets and ad calls show up there, but your data never does.

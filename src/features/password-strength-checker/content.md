@@ -24,7 +24,7 @@ faqs:
       On this page the analysis is local: the zxcvbn library is bundled with
       the site, loads into your browser on your first keystroke, and no network
       request carries what you type — the network tab in your browser's
-      developer tools stays quiet while you test. Nothing is stored, either.
+      developer tools never shows your input while you test. Nothing is stored, either.
       If a checker you can't inspect makes you uneasy, test a stand-in with
       the same structure (same length, same mix of words, digits and symbols)
       rather than the real thing.
@@ -104,4 +104,4 @@ Two limitations worth stating. The dictionaries are English-first: a word from a
 
 ## Privacy note
 
-The analysis runs entirely on your device. The zxcvbn library is bundled with the site and loaded into your browser; from your first keystroke onward, no network request carries what you type. Nothing is stored and there is no history — reload the page and the field is empty. If you would rather verify than trust, open the network tab inside your browser's developer tools and type a throwaway password: it stays silent.
+The analysis runs entirely on your device. The zxcvbn library is bundled with the site and loaded into your browser; from your first keystroke onward, no network request carries what you type. Nothing is stored and there is no history — reload the page and the field is empty. If you would rather verify than trust, open the network tab inside your browser's developer tools and type a throwaway password: it never shows up in a request.

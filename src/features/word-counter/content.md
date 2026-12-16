@@ -72,8 +72,8 @@ faqs:
       open, which keeps typing responsive on long documents.
   - q: Is my text uploaded anywhere while it's being counted?
     a: >-
-      No. Counting runs as JavaScript inside the page and the tool makes no
-      network requests — open your browser's developer tools and watch the
+      No. Counting runs as JavaScript inside the page and the tool never sends
+      your text anywhere — open your browser's developer tools and watch the
       network tab while you paste to confirm. Nothing is stored either;
       close the tab and the text is gone. Very large pastes stay local too:
       past roughly two million characters the tool switches to a faster

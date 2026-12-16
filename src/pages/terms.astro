@@ -2,13 +2,13 @@
 import ArticleLayout from '../layouts/ArticleLayout.astro';
 import { breadcrumbLd } from '../lib/jsonld';
 const path = '/terms/';
-const crumbs = [{ name: 'Home', path: '/' }, { name: 'terms', path }];
+const crumbs = [{ name: 'Home', path: '/' }, { name: 'Terms of service', path }];
 ---
 <ArticleLayout
   title="Terms of Use | PrivacyKit"
   description="The terms for using PrivacyKit's free browser tools: provided as-is with no warranty, not professional advice, acceptable use, liability and Australian law."
   path={path}
-  h1="terms"
+  h1="Terms of service"
   crumbs={crumbs}
   jsonLd={[breadcrumbLd(crumbs)]}
 >

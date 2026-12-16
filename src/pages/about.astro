@@ -2,13 +2,13 @@
 import ArticleLayout from '../layouts/ArticleLayout.astro';
 import { breadcrumbLd } from '../lib/jsonld';
 const path = '/about/';
-const crumbs = [{ name: 'Home', path: '/' }, { name: 'about', path }];
+const crumbs = [{ name: 'Home', path: '/' }, { name: 'About PrivacyKit', path }];
 ---
 <ArticleLayout
   title="About — Who Builds PrivacyKit and Why | PrivacyKit"
   description="Meet the independent developer behind PrivacyKit, why these browser-based tools exist, the client-side promise, and how the free site is funded."
   path={path}
-  h1="about"
+  h1="About PrivacyKit"
   crumbs={crumbs}
   jsonLd={[breadcrumbLd(crumbs)]}
 >
@@ -37,17 +37,19 @@ const crumbs = [{ name: 'Home', path: '/' }, { name: 'about', path }];
     Nearly every tool here runs entirely in your browser using JavaScript and the
     Web Crypto API. Your input is processed on your own machine and never reaches
     a server. You can confirm this yourself — open your browser's network tab, use
-    a tool, and watch that nothing goes out.
+    a tool, and check that none of the requests carries what you entered.
   </p>
   <p>
-    Three tools are the honest exception, because their job is impossible without
+    Four tools are the honest exception, because their job is impossible without
     a network request, and each says so on its own page.
     <a href="/tools/what-is-my-ip/">What Is My IP</a> asks Cloudflare which
     address your connection presents; <a href="/tools/dns-lookup/">DNS Lookup</a>
     sends the domain you type to Cloudflare's DNS-over-HTTPS resolver; and the
     <a href="/tools/password-leak-checker/">Password Leak Checker</a> sends only
     the first five characters of your password's SHA-1 hash to Have I Been Pwned,
-    never the password itself. The <a href="/privacy-policy/">privacy policy</a>
+    never the password itself; and the <a href="/tools/webrtc-leak-test/">WebRTC
+    Leak Test</a> contacts Google's public STUN server to see which addresses your
+    browser reveals. The <a href="/privacy-policy/">privacy policy</a>
     spells out exactly what each one sends.
   </p>
 
@@ -55,18 +57,18 @@ const crumbs = [{ name: 'Home', path: '/' }, { name: 'about', path }];
   <p>
     Every tool is free, with no signup and no account. Running the site costs
     little because there is no backend to pay for, but it isn't free to me, so
-    PrivacyKit is supported two ways. Some pages link to products I would
-    recommend anyway — password managers, VPNs, a domain registrar — and if you
-    buy through one of those links I may earn a commission at no extra cost to
-    you. Those links are always marked, and the
+    PrivacyKit is supported two ways. The site shows ads served by Google
+    AdSense, and the <a href="/privacy-policy/">privacy policy</a> explains what
+    that involves and how to limit it. Some pages also link to products I would
+    recommend anyway, such as password managers and VPNs, and if you buy
+    through one of those links I may earn a commission at no extra cost to you.
+    Those links are always marked, and the
     <a href="/affiliate-disclosure/">affiliate disclosure</a> explains the
-    arrangement. Later, once the site qualifies, unobtrusive ads may appear; the
-    <a href="/privacy-policy/">privacy policy</a> already describes how that will
-    work before a single ad loads.
+    arrangement.
   </p>
   <p>
-    What I won't do is sell data, add tracking to the tools, or put anything
-    behind a paywall. The funding model only works if the tools stay
+    What I won't do is sell data, send what you type into a tool anywhere, or
+    put a tool behind a paywall. The funding model only works if the tools stay
     trustworthy, and that is the whole point of the site.
   </p>
 

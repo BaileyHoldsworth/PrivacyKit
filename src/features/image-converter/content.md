@@ -93,4 +93,4 @@ Some honest limits. Animated GIFs flatten — `createImageBitmap` returns only t
 
 ## Privacy note
 
-Every step above runs inside the browser tab. The decode (`createImageBitmap`) and the encode (`canvas.toBlob`) are local browser calls, so the photos are never sent anywhere, and once the page has loaded the converter keeps working with no connection at all. Each decoded bitmap is freed from memory as soon as its file is encoded, and the only text drawn to the screen is the filename you supplied. Want to check rather than trust it? Watch the network panel in your developer tools while a batch runs — nothing leaves.
+Every step above runs inside the browser tab. The decode (`createImageBitmap`) and the encode (`canvas.toBlob`) are local browser calls, so the photos are never sent anywhere, and once the page has loaded the converter keeps working with no connection at all. Each decoded bitmap is freed from memory as soon as its file is encoded, and the only text drawn to the screen is the filename you supplied. Want to check rather than trust it? Watch the network panel in your developer tools while a batch runs — none of the listed requests is an upload.

@@ -71,7 +71,7 @@ faqs:
     a: >-
       No. The parser (marked) and sanitiser (DOMPurify) are JavaScript bundles
       served from this site and executed locally, fetched once when you first
-      use the tool. After that, editing triggers no network requests at all —
+      use the tool. After that, nothing you type is sent anywhere —
       open your browser's developer tools and watch the network tab while you
       type to confirm it.
 ---

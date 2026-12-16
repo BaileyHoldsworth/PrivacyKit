@@ -13,12 +13,14 @@ export const SITE = {
   contactEmail: 'support@privacykit.dev',
 
   /**
-   * ADS MASTER SWITCH.
-   * false → AdSlot components render nothing and the adsbygoogle loader is
-   * omitted sitewide. Flip to true only after AdSense approval, fill in the
-   * slot IDs below, uncomment the preconnect line in public/_headers, rebuild.
+   * ADS MASTER SWITCH (on since 2026-12-17).
+   * true → the adsbygoogle loader is in <head> on every page whose layout
+   * doesn't opt out (tools with `ads: false` in frontmatter skip it). That one
+   * tag is enough for AdSense site review and Auto ads. The manual AdSlot
+   * units below stay hidden until their slot IDs are filled in from the
+   * AdSense dashboard (Ads → By ad unit → Display ads → copy data-ad-slot).
    */
-  adsEnabled: false,
+  adsEnabled: true,
   adClient: 'ca-pub-5308109286906812',
   adSlots: {
     /** Below-content slot on tool pages. 336x280 reserved. */

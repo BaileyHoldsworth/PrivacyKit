@@ -62,7 +62,7 @@ faqs:
   - q: Is the text I paste sent anywhere?
     a: >-
       No. Every conversion is a handful of string operations run by the page
-      itself — no request is made, so the tool keeps working offline once
+      itself — no request carries your text, so the tool keeps working offline once
       loaded, and you can confirm in your browser's network tab. One local
       limit applies: inputs beyond 1,000,000 characters are truncated for
       conversion, with a notice shown, to keep the page responsive.

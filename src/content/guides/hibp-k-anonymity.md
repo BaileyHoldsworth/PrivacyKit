@@ -101,7 +101,7 @@ HIBP hardens this further with **response padding**: when enabled, the API adds 
 
 A few things follow directly from how this works:
 
-- **Verify it yourself.** Open your browser's network tab while running the [password leak checker](/tools/password-leak-checker/). You will see a single request carrying five hex characters and nothing more. Honest tools survive that inspection.
+- **Verify it yourself.** Open your browser's network tab while running the [password leak checker](/tools/password-leak-checker/). Alongside the page's own files and ads, the check adds a single request, carrying five hex characters and nothing more. Honest tools survive that inspection.
 - **Not found is not the same as safe.** The corpus only contains passwords that have *already* leaked. A freshly invented weak password — a street name plus a birth year — can be absent from every breach list and still fall in seconds to a targeted guess. Breach absence is necessary, not sufficient; length and randomness are what make a password hard to crack. See [how password entropy actually works](/guides/password-entropy/) for the maths behind that.
 - **Found means burned.** If your password appears even once, retire it everywhere you reused it. The same lists that power this check power the credential-stuffing tools attackers run.
 - **You can reproduce the hash.** Paste any string into the [hash generator](/tools/hash-generator/), select SHA-1, and you will get the same 40-character digest the checker computes internally — handy for understanding the prefix/suffix split with your own values.

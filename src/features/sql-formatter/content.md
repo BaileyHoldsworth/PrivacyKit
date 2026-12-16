@@ -24,8 +24,8 @@ faqs:
     a: >-
       No. The formatter is the `sql-formatter` library running inside your
       browser tab; the query never leaves your device and nothing is stored.
-      Open your browser's network tab and format away — you will see no request
-      go out. Because everything is local, the tool also keeps working offline
+      Open your browser's network tab and format away — your query never
+      appears in a request. Because everything is local, the tool also keeps working offline
       once the page has loaded.
   - q: Why does it show a parse error on valid-looking SQL?
     a: >-

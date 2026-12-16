@@ -45,7 +45,7 @@ faqs:
       hashes are computed on this page using the built-in WebCrypto API. Nothing
       is sent to a server and nothing is written to storage — that is why the
       button says *Show my fingerprint* rather than running on load. Open your
-      browser's network tab and click it; you will see zero requests leave.
+      browser's network tab and click it; the click sends nothing anywhere.
   - q: Can I hide or change my browser fingerprint?
     a: >-
       Partly, and honestly less than most "anti-fingerprint" products claim.

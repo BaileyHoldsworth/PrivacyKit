@@ -62,8 +62,8 @@ faqs:
       drawn with rejection sampling, so each of the ten digits is exactly
       equally likely (no modulo bias), and when a filter rejects a candidate
       the whole PIN is redrawn rather than patched, which keeps every
-      surviving code equally probable. Nothing leaves your device: the page
-      makes no network requests while generating, which you can confirm from
+      surviving code equally probable. Nothing leaves your device: generating
+      sends nothing over the network, which you can confirm from
       your browser's network tab.
   - q: A password this short would be useless — why is a random PIN enough?
     a: >-
@@ -103,4 +103,4 @@ The honest limitation is that a random PIN is still only about 20 bits of entrop
 
 ## Privacy note
 
-Every digit is generated on your own device. The page makes no network request while drawing PINs, nothing is written to a server, and no code you produce is logged or recoverable by anyone — including us. If you would rather check than trust, open your browser's developer tools, keep an eye on the network tab, and generate as many PINs as you like: it stays silent.
+Every digit is generated on your own device. Drawing PINs never involves the network, nothing is written to a server, and no code you produce is logged or recoverable by anyone — including us. If you would rather check than trust, open your browser's developer tools, keep an eye on the network tab, and generate as many PINs as you like: no request carries one.

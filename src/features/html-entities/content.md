@@ -74,8 +74,8 @@ faqs:
       No. Conversion runs entirely in your tab: the `he` library's entity
       tables arrive as one static JavaScript file, fetched on first use, and
       after that no request carries any of your input. You can keep the
-      network panel open while converting — the only request you will see is
-      that library file, and it is downloaded before your text is processed,
+      network panel open while converting — the only request the tool itself
+      makes is for that library file, and it is downloaded before your text is processed,
       not because of it.
 ---
 Paste a line of user-typed text straight into a page and the first stray `<`

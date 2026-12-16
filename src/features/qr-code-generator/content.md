@@ -56,8 +56,8 @@ faqs:
   - q: Is my Wi-Fi password or contact info uploaded when I generate a code?
     a: >-
       No. The encoder is a JavaScript library bundled with this page, and the
-      code is drawn onto a canvas element on your device — generating makes no
-      network requests, which you can confirm from the network tab of your
+      code is drawn onto a canvas element on your device — generating sends
+      nothing anywhere, which you can confirm from the network tab of your
       browser's developer tools. Nothing you type is stored once you close
       the tab.
   - q: Should I download the PNG or the SVG?
@@ -115,4 +115,4 @@ The honest limitation is density. A QR code is not a shortener: every extra byte
 
 ## Privacy note
 
-Wi-Fi passwords and contact details count as sensitive, so nothing you type leaves the browser. The encoder is a JavaScript file bundled with the page, and the code is drawn on a canvas locally — generating and downloading make no network requests, which you can confirm in your browser's network tab. Once you close the tab, nothing you entered is kept. Do remember that the data is readable to anyone who scans the finished code: a Wi-Fi QR carries the password in plain text.
+Wi-Fi passwords and contact details count as sensitive, so nothing you type leaves the browser. The encoder is a JavaScript file bundled with the page, and the code is drawn on a canvas locally — generating and downloading never put your data in a request, which you can confirm in your browser's network tab. Once you close the tab, nothing you entered is kept. Do remember that the data is readable to anyone who scans the finished code: a Wi-Fi QR carries the password in plain text.

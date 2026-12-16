@@ -32,7 +32,7 @@ faqs:
       that hash — a prefix shared by hundreds of thousands of other hashes —
       are sent to the Have I Been Pwned range API. The full password and full
       hash never leave the page. You can confirm it in your browser's network
-      tab: the only request carries five hex characters.
+      tab: the one request the check sends carries five hex characters.
   - q: How can it find my password in a breach without ever seeing it?
     a: >-
       It relies on a technique called k-anonymity. The API returns every
@@ -97,4 +97,4 @@ If a password comes back **Found**, retire it everywhere and mint a unique repla
 
 ## Privacy note
 
-Your password and its complete SHA-1 hash never leave your device. The single thing sent over the network is the first five hexadecimal characters of that hash — a prefix so broad it maps to a vast crowd of unrelated passwords — and it goes only to the Have I Been Pwned range API. The full-hash comparison happens locally, so the match is decided in your browser, not on their server. You can prove all of this yourself: open your browser's network tab, run a check, and confirm the only outbound request carries five characters.
+Your password and its complete SHA-1 hash never leave your device. The single thing sent over the network is the first five hexadecimal characters of that hash — a prefix so broad it maps to a vast crowd of unrelated passwords — and it goes only to the Have I Been Pwned range API. The full-hash comparison happens locally, so the match is decided in your browser, not on their server. You can prove all of this yourself: open your browser's network tab, run a check, and confirm that the single request it adds carries five characters.

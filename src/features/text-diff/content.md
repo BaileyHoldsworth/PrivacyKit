@@ -51,8 +51,8 @@ faqs:
       fetches its own bundled copy of the diff engine (a small script from
       this site, cached afterwards), and every comparison after that executes
       entirely on your device. Your text is never part of any request — open
-      your browser's network tab and compare something to confirm nothing is
-      sent.
+      your browser's network tab and compare something to confirm your text is
+      never sent.
   - q: Why did I get a message instead of a result on a big paste?
     a: >-
       Two guards protect the page. Above 200,000 characters combined, the
