@@ -4,7 +4,7 @@
  * - pdf.js (Apache-2.0) READS and RENDERS pages (thumbnails, PDF → image).
  *   Its worker is bundled by Vite; its runtime assets (CMaps, metric fonts,
  *   image decoders, ICC profile) are copied to /vendor/pdfjs/ at build time
- *   by scripts/copy-pdfjs-assets.mjs. Scripting and eval stay disabled.
+ *   by scripts/copy-vendor-assets.mjs. PDF scripting is never enabled.
  * - pdf-lib (MIT) WRITES PDFs (merge, split, images → PDF, stamping).
  * - fflate (MIT) zips multi-file downloads.
  *

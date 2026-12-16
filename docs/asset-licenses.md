@@ -27,10 +27,10 @@ whenever anything under `public/` gains third-party content.
 - **Licence:** SIL Open Font License 1.1 — same obligations as Inter above;
   credited on /licenses/.
 
-## pdf.js runtime assets — `public/vendor/pdfjs/` (generated, git-ignored)
+## pdf.js runtime assets: `public/vendor/pdfjs/` (generated, git-ignored)
 
 - **Source:** copied from `node_modules/pdfjs-dist` by
-  `scripts/copy-pdfjs-assets.mjs` at the start of every `npm run build` / `dev`.
+  `scripts/copy-vendor-assets.mjs` at the start of every `npm run build` / `dev`.
 - **Contents and licences:** `cmaps/` Adobe CMaps (BSD-3-Clause);
   `standard_fonts/` Foxit metric fonts (PDFium BSD-style; `LICENSE_FOXIT`
   copied alongside); `wasm/` OpenJPEG (BSD-2), JBIG2 (PDFium BSD-style) and
@@ -38,6 +38,17 @@ whenever anything under `public/` gains third-party content.
 - **Deliberately excluded:** the Liberation fonts (GPLv2 with font exception —
   project rule is no GPL-family assets) and QuickJS (PDF scripting, never run).
 - Credited on /licenses/.
+
+## Tesseract OCR assets: `public/vendor/tesseract/` (generated, git-ignored)
+
+- **Source:** copied by `scripts/copy-vendor-assets.mjs` from `tesseract.js`
+  7.0.0 (`dist/worker.min.js`), `tesseract.js-core` 7.0.0 (the three
+  `*-lstm.wasm.js` engine builds) and `@tesseract.js-data/eng` 1.0.0
+  (`4.0.0_best_int/eng.traineddata.gz`).
+- **Licences:** tesseract.js and tesseract.js-core Apache-2.0 (the Tesseract
+  engine is Apache-2.0; Leptonica is BSD-2-style); the English model from
+  tesseract-ocr/tessdata is Apache-2.0. Credited on /licenses/.
+- Served from PrivacyKit's own domain so the OCR tool never calls a CDN.
 
 ## EFF large wordlist — `public/data/eff-wordlist.json`
 

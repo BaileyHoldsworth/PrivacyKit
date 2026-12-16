@@ -3,7 +3,7 @@
   X-Content-Type-Options: nosniff
   X-Frame-Options: DENY
   Referrer-Policy: strict-origin-when-cross-origin
-  Permissions-Policy: camera=(self), microphone=(), geolocation=()
+  Permissions-Policy: camera=(self), microphone=(self), geolocation=()
   Cache-Control: max-age=0, must-revalidate, s-maxage=3600
   Link: <https://pagead2.googlesyndication.com>; rel=preconnect; crossorigin
 /_astro/*

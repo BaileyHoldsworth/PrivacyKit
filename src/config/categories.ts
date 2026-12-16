@@ -1,4 +1,4 @@
-/** The 10 tool categories. Order controls sidebar + homepage section order. */
+/** The 11 tool categories. Order controls sidebar + homepage section order. */
 export const CATEGORIES = [
   {
     slug: 'passwords',
@@ -65,6 +65,14 @@ export const CATEGORIES = [
     icon: 'file-type-pdf',
   },
   {
+    slug: 'media',
+    name: 'Camera, Mic & Screen',
+    shortName: 'Media',
+    description:
+      'Test your webcam and microphone or record your screen, entirely in the browser. Nothing is streamed or uploaded, and recordings save straight to your device.',
+    icon: 'camera',
+  },
+  {
     slug: 'network',
     name: 'Network & Web',
     shortName: 'Network',
@@ -91,6 +99,7 @@ export const CATEGORY_SLUGS = [
   'datetime',
   'images',
   'pdf',
+  'media',
   'network',
   'math',
 ] as const;
