@@ -1,0 +1,208 @@
+<div class="tool" data-tool="pdf-metadata-remover">
+  <div
+    id="pmr-dropzone"
+    class="dropzone"
+    tabindex="0"
+    role="button"
+    aria-label="Choose a PDF to inspect. Press Enter to browse, or drag a PDF onto this area."
+  >
+    <strong id="pmr-drop-title">Drop a PDF here or click to choose</strong><br />
+    <span id="pmr-drop-hint" class="field-hint">One file at a time, up to 200 MB. It is read and rewritten on this device, never uploaded.</span>
+  </div>
+
+  <p id="pmr-error" class="field-error" role="alert"></p>
+
+  <div class="stat-row">
+    <div class="stat">
+      <div class="stat-label">Pages</div>
+      <div class="stat-value" id="pmr-stat-pages">–</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Original size</div>
+      <div class="stat-value" id="pmr-stat-size">–</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Metadata findings</div>
+      <div class="stat-value" id="pmr-stat-found">–</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Cleaned size</div>
+      <div class="stat-value" id="pmr-stat-out">–</div>
+    </div>
+  </div>
+
+  <div class="pane-group">
+    <div class="pane-toolbar">
+      <span class="pane-label" id="pmr-info-label">Document properties (Info dictionary)</span>
+      <span class="badge" id="pmr-info-count">–</span>
+    </div>
+    <ul id="pmr-info" class="result-list pmr-list" aria-labelledby="pmr-info-label"></ul>
+    <p id="pmr-info-hint" class="field-hint">
+      Title, Author, Subject, Keywords, Creator, Producer, the creation and modification dates, and any custom keys a
+      program added. These are what File > Properties shows in a PDF reader.
+    </p>
+  </div>
+
+  <div class="pane-group">
+    <div class="pane-toolbar">
+      <span class="pane-label" id="pmr-xmp-label">XMP metadata packet</span>
+      <span class="badge" id="pmr-xmp-count">–</span>
+    </div>
+    <ul id="pmr-xmp" class="result-list pmr-list" aria-labelledby="pmr-xmp-label"></ul>
+    <p id="pmr-xmp-hint" class="field-hint">
+      An XML block stored separately from the properties above. It often repeats them and adds more: dc:creator,
+      xmp:CreatorTool, pdf:Producer, document and instance IDs, and an xmpMM:History log of every save.
+    </p>
+    <details id="pmr-xmp-raw-wrap" class="pmr-raw" hidden>
+      <summary>Show the raw XMP packet</summary>
+      <pre id="pmr-xmp-raw" class="pane pane-mono" tabindex="0"></pre>
+    </details>
+  </div>
+
+  <div class="pane-group">
+    <div class="pane-toolbar">
+      <span class="pane-label" id="pmr-att-label">Attachments</span>
+      <span class="badge" id="pmr-att-count">–</span>
+    </div>
+    <ul id="pmr-att" class="result-list pmr-list" aria-labelledby="pmr-att-label"></ul>
+    <p id="pmr-att-hint" class="field-hint">
+      Files embedded in the PDF, either at document level or pinned to a page as a paperclip comment. Each keeps its
+      own filename and dates.
+    </p>
+  </div>
+
+  <div class="pane-group">
+    <div class="pane-toolbar">
+      <span class="pane-label" id="pmr-other-label">Other traces</span>
+      <span class="badge" id="pmr-other-count">–</span>
+    </div>
+    <ul id="pmr-other" class="result-list pmr-list pmr-prose" aria-labelledby="pmr-other-label"></ul>
+    <p id="pmr-other-hint" class="field-hint">
+      XMP attached to pages, images or fonts, comment author names, EXIF inside embedded photos, application private
+      data, the file identifier, earlier saved revisions and digital signatures.
+    </p>
+  </div>
+
+  <div class="pane-group">
+    <span class="pane-label" id="pmr-opts-label">What to remove</span>
+    <p class="field-hint">
+      Always removed: every document property, every XMP packet, application private data and older saved revisions.
+      The file identifier is replaced with a random one.
+    </p>
+    <div class="pmr-opts" role="group" aria-labelledby="pmr-opts-label">
+      <label class="checkbox-row"><input type="checkbox" id="pmr-opt-attach" checked /> Attachments (embedded files)</label>
+      <label class="checkbox-row"><input type="checkbox" id="pmr-opt-authors" checked /> Author names and timestamps on comments</label>
+      <label class="checkbox-row"><input type="checkbox" id="pmr-opt-jpeg" checked /> EXIF and XMP inside embedded JPEG photos (lossless)</label>
+    </div>
+    <div class="field pmr-dates">
+      <label for="pmr-dates">Creation and modification dates</label>
+      <select id="pmr-dates" class="select">
+        <option value="remove" selected>Remove both</option>
+        <option value="neutral">Set both to 1 January 2000, 00:00 UTC</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="action-row">
+    <button id="pmr-clean" class="btn btn-primary" type="button" disabled>Remove metadata</button>
+    <button id="pmr-download" class="btn" type="button" disabled>Download cleaned PDF</button>
+    <button id="pmr-reset" class="btn btn-ghost" type="button" disabled>Clear</button>
+  </div>
+
+  <div class="pane-group">
+    <div class="pane-toolbar">
+      <span class="pane-label" id="pmr-verify-label">Verification of the cleaned file</span>
+      <span class="badge" id="pmr-verdict">Not run</span>
+    </div>
+    <ul id="pmr-verify" class="result-list pmr-list pmr-prose" aria-labelledby="pmr-verify-label" aria-live="polite"></ul>
+    <p id="pmr-verify-hint" class="field-hint">
+      After cleaning, the new file is parsed again from its bytes with pdf-lib, every check above is repeated, and pdf.js
+      gives a second, independent reading of its properties, XMP and attachments.
+    </p>
+  </div>
+
+  <p id="pmr-status" class="field-hint" aria-live="polite">Choose a PDF to list the metadata it carries.</p>
+</div>
+
+<style is:global>
+  /* Rows are built in client.ts, so these rules are global but scoped by the
+     tool root. Tokens only. */
+  .tool[data-tool='pdf-metadata-remover'] .pmr-list li {
+    flex-wrap: wrap;
+    align-items: baseline;
+  }
+
+  .tool[data-tool='pdf-metadata-remover'] .pmr-k {
+    font-family: var(--font-ui);
+    font-size: 0.84rem;
+    font-weight: 600;
+    color: var(--text);
+    flex: 0 1 auto;
+  }
+
+  .tool[data-tool='pdf-metadata-remover'] .pmr-v {
+    flex: 1 1 14rem;
+    text-align: right;
+    color: var(--text-body);
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    align-items: baseline;
+    gap: var(--s-1) var(--s-2);
+    min-width: 0;
+  }
+
+  /* Sentences read better in the text face; data values stay monospaced. */
+  .tool[data-tool='pdf-metadata-remover'] .pmr-prose .pmr-v {
+    font-family: var(--font-ui);
+    font-size: 0.86rem;
+  }
+
+  .tool[data-tool='pdf-metadata-remover'] .pmr-prose .pmr-sub {
+    font-family: var(--font-ui);
+  }
+
+  .tool[data-tool='pdf-metadata-remover'] .pmr-sub {
+    display: block;
+    width: 100%;
+    text-align: right;
+    font-size: 0.8rem;
+    color: var(--text-muted);
+  }
+
+  .tool[data-tool='pdf-metadata-remover'] .pmr-opts {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s-2);
+  }
+
+  .tool[data-tool='pdf-metadata-remover'] .pmr-dates {
+    max-width: 22rem;
+    margin-top: var(--s-2);
+  }
+
+  .tool[data-tool='pdf-metadata-remover'] .pmr-raw summary {
+    cursor: pointer;
+    font-size: 0.84rem;
+    color: var(--text-muted);
+  }
+
+  .tool[data-tool='pdf-metadata-remover'] .pmr-raw pre {
+    margin-top: var(--s-2);
+    max-height: 18rem;
+    overflow: auto;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    font-size: 0.78rem;
+  }
+
+  @media (max-width: 560px) {
+    .tool[data-tool='pdf-metadata-remover'] .pmr-v,
+    .tool[data-tool='pdf-metadata-remover'] .pmr-sub {
+      text-align: left;
+      justify-content: flex-start;
+    }
+  }
+</style>
+
+<script src="./client.ts"></script>
