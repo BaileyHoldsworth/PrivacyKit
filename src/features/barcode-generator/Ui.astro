@@ -1,0 +1,217 @@
+<div class="tool" data-tool="barcode-generator">
+  <div class="field-row">
+    <div class="field bc-type-field">
+      <label for="bc-type">Barcode type</label>
+      <select id="bc-type" class="select" aria-describedby="bc-type-hint">
+        <optgroup label="Retail and shipping (digits only)">
+          <option value="ean13" selected>EAN-13</option>
+          <option value="ean8">EAN-8</option>
+          <option value="upca">UPC-A</option>
+          <option value="upce">UPC-E</option>
+          <option value="itf14">ITF-14</option>
+        </optgroup>
+        <optgroup label="General-purpose linear">
+          <option value="code128">Code 128</option>
+          <option value="code39">Code 39</option>
+          <option value="codabar">Codabar</option>
+        </optgroup>
+        <optgroup label="2D">
+          <option value="datamatrix">Data Matrix</option>
+          <option value="pdf417">PDF417</option>
+          <option value="aztec">Aztec</option>
+        </optgroup>
+      </select>
+    </div>
+    <p id="bc-type-hint" class="field-hint bc-type-hint">
+      Need a QR code? The <a href="/tools/qr-code-generator/">QR code generator</a> has Wi-Fi and contact-card presets.
+    </p>
+  </div>
+
+  <div class="field">
+    <label for="bc-text">Data to encode</label>
+    <textarea
+      id="bc-text"
+      class="pane pane-mono"
+      rows="2"
+      spellcheck="false"
+      autocomplete="off"
+      aria-describedby="bc-rule bc-error">400638133393</textarea>
+    <p id="bc-rule" class="field-hint">12 digits, and the 13th (the check digit) is worked out for you. Or type all 13 to have yours checked.</p>
+    <p id="bc-error" class="field-error" role="alert"></p>
+  </div>
+
+  <div class="pane-group">
+    <div class="pane-toolbar">
+      <span class="pane-label" id="bc-check-label">Check digit</span>
+      <span class="badge" id="bc-check-badge">EAN-13: 1</span>
+    </div>
+    <div id="bc-check" class="pane pane-mono bc-check" role="region" aria-labelledby="bc-check-label" aria-live="polite">
+      <p>4×1 + 0×3 + 0×1 + 6×3 + 3×1 + 8×3 + 1×1 + 3×3 + 3×1 + 3×3 + 9×1 + 3×3 = 89</p>
+      <p>89 mod 10 = 9, and 10 − 9 = 1, so the full number is 4006381333931.</p>
+    </div>
+  </div>
+
+  <div class="field-row">
+    <div class="field bc-range">
+      <label for="bc-scale">Scale: <span id="bc-scale-value" class="range-value">3</span> px per module</label>
+      <div class="range-row">
+        <input id="bc-scale" type="range" min="1" max="10" step="1" value="3" />
+      </div>
+    </div>
+    <div class="field bc-range" id="bc-height-field">
+      <label for="bc-height">Bar height: <span id="bc-height-value" class="range-value">15</span> mm</label>
+      <div class="range-row">
+        <input id="bc-height" type="range" min="5" max="50" step="1" value="15" />
+      </div>
+    </div>
+  </div>
+
+  <div class="field-row bc-opts">
+    <div class="bc-checks">
+      <label class="checkbox-row" id="bc-text-row"><input type="checkbox" id="bc-show-text" checked /> Show human-readable text</label>
+      <label class="checkbox-row"><input type="checkbox" id="bc-quiet" checked /> Quiet zone (blank margin)</label>
+    </div>
+    <div class="bc-colours">
+      <div class="field">
+        <label for="bc-bar">Bar colour</label>
+        <input id="bc-bar" type="color" value="#000000" class="bc-colour" />
+      </div>
+      <div class="field">
+        <label for="bc-bg">Background</label>
+        <input id="bc-bg" type="color" value="#ffffff" class="bc-colour" />
+      </div>
+    </div>
+  </div>
+  <p id="bc-warn" class="field-hint bc-warn" role="status"></p>
+
+  <div class="pane-group">
+    <div class="pane-toolbar bc-toolbar">
+      <span class="pane-label" id="bc-out-label">Barcode</span>
+      <div class="pane-actions">
+        <button id="bc-copy" class="btn btn-ghost btn-sm" type="button" disabled>Copy image</button>
+        <button id="bc-png" class="btn btn-ghost btn-sm" type="button" disabled>Download PNG</button>
+        <button id="bc-svg" class="btn btn-ghost btn-sm" type="button" disabled>Download SVG</button>
+      </div>
+    </div>
+    <div class="pane bc-stage">
+      <canvas id="bc-canvas" width="351" height="183" role="img" aria-label="Barcode preview"></canvas>
+    </div>
+    <div class="stat-row">
+      <div class="stat">
+        <div class="stat-label">Image size (px)</div>
+        <div class="stat-value" id="bc-stat-px">–</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">Module width</div>
+        <div class="stat-value" id="bc-stat-module">–</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">Printed at 300 dpi (mm)</div>
+        <div class="stat-value" id="bc-stat-print">–</div>
+      </div>
+    </div>
+    <p id="bc-status" class="field-hint" aria-live="polite">Type or paste the data above; the barcode redraws as you type.</p>
+  </div>
+</div>
+
+<style is:global>
+  .tool[data-tool='barcode-generator'] .bc-type-field {
+    flex: 0 1 16rem;
+  }
+
+  .tool[data-tool='barcode-generator'] .bc-type-hint {
+    flex: 1 1 14rem;
+    margin: 0;
+    padding-bottom: 0.55rem;
+  }
+
+  .tool[data-tool='barcode-generator'] .bc-range {
+    flex: 1 1 14rem;
+  }
+
+  .tool[data-tool='barcode-generator'] .bc-opts {
+    align-items: end;
+    justify-content: space-between;
+  }
+
+  .tool[data-tool='barcode-generator'] .bc-checks {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s-2);
+  }
+
+  .tool[data-tool='barcode-generator'] .bc-colours {
+    display: flex;
+    gap: var(--s-4);
+  }
+
+  /* One or two lines of data for linear codes; the shared 9rem minimum is
+     meant for long text. */
+  .tool[data-tool='barcode-generator'] #bc-text {
+    min-height: 0;
+  }
+
+  .tool[data-tool='barcode-generator'] .bc-toolbar {
+    flex-wrap: wrap;
+  }
+
+  .tool[data-tool='barcode-generator'] .bc-toolbar .pane-actions {
+    flex-wrap: wrap;
+  }
+
+  .tool[data-tool='barcode-generator'] .bc-toolbar .btn {
+    white-space: nowrap;
+  }
+
+  .tool[data-tool='barcode-generator'] .bc-colour {
+    width: 3.5rem;
+    height: 2.4rem;
+    padding: 2px;
+    border: 1px solid var(--border);
+    border-radius: var(--r-s);
+    background: var(--bg-inset);
+    cursor: pointer;
+  }
+
+  .tool[data-tool='barcode-generator'] .bc-warn {
+    color: var(--warn);
+    margin: 0;
+  }
+
+  .tool[data-tool='barcode-generator'] .bc-warn:empty {
+    display: none;
+  }
+
+  .tool[data-tool='barcode-generator'] .bc-check {
+    font-size: 0.84rem;
+    overflow-wrap: anywhere;
+    display: flex;
+    flex-direction: column;
+    gap: var(--s-1);
+  }
+
+  .tool[data-tool='barcode-generator'] .bc-check p {
+    margin: 0;
+  }
+
+  .tool[data-tool='barcode-generator'] .bc-stage {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: var(--s-4);
+    min-height: 8rem;
+    overflow: auto;
+    resize: none;
+  }
+
+  .tool[data-tool='barcode-generator'] .bc-stage canvas {
+    max-width: 100%;
+    height: auto;
+  }
+
+  .tool[data-tool='barcode-generator'] .bc-stage canvas.bc-empty {
+    visibility: hidden;
+  }
+</style>
+
+<script src="./client.ts"></script>
