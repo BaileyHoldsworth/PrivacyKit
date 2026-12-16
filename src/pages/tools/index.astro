@@ -2,8 +2,8 @@
 import { getCollection } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import Breadcrumbs from '../../components/Breadcrumbs.astro';
-import ToolGrid from '../../components/ToolGrid.astro';
-import Icon from '../../components/Icon.astro';
+import ToolIndex from '../../components/ToolIndex.astro';
+import Finder from '../../components/Finder.astro';
 import { CATEGORIES } from '../../config/categories';
 import { breadcrumbLd, collectionPageLd } from '../../lib/jsonld';
 
@@ -14,6 +14,7 @@ const crumbs = [
   { name: 'All tools', path },
 ];
 const description = `Browse all ${tools.length} free PrivacyKit tools by category — password generators, encoders, hashing, JSON and text utilities, image and privacy tools. All run in your browser.`;
+const present = CATEGORIES.filter((c) => tools.some((t) => t.data.category === c.slug));
 ---
 
 <BaseLayout
@@ -24,23 +25,15 @@ const description = `Browse all ${tools.length} free PrivacyKit tools by categor
 >
   <main class="container tools-index">
     <Breadcrumbs crumbs={crumbs} />
-    <h1>All tools</h1>
-    <p class="tool-lede">Every PrivacyKit tool, grouped by what it does. {tools.length} and counting.</p>
+    <header class="page-head">
+      <h1>All tools <span class="page-count">{tools.length}</span></h1>
+      <p class="tool-lede">Every PrivacyKit tool, grouped by what it does. Type to filter, or press <kbd>/</kbd> from anywhere on this page.</p>
+      <Finder total={tools.length} placeholder="Filter by name or keyword" />
+      <nav class="index-jump hide-when-searching" aria-label="Jump to category">
+        {present.map((c) => <a href={`#cat-${c.slug}`}>{c.shortName}</a>)}
+      </nav>
+    </header>
 
-    {CATEGORIES.map((cat) => {
-      const inCat = tools.filter((t) => t.data.category === cat.slug);
-      if (!inCat.length) return null;
-      return (
-        <section class="home-section">
-          <div class="section-head">
-            <h2 id={cat.slug}>
-              <span class="section-icon" aria-hidden="true"><Icon name={cat.icon} size={20} /></span>
-              <a href={`/category/${cat.slug}/`}>{cat.name}</a>
-            </h2>
-          </div>
-          <ToolGrid tools={inCat} />
-        </section>
-      );
-    })}
+    <ToolIndex tools={tools} level={2} />
   </main>
 </BaseLayout>

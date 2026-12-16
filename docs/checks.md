@@ -74,8 +74,8 @@ not built yet.
 ## generate-og.mjs (not a check, runs in `npm run build`)
 
 Scans every built page for its `<title>` and `og:image` URL and renders one
-1200×630 PNG per unique `/og/*.png` path with sharp (SVG composited: #16171b
-background, 1px inset border, teal PrivacyKit wordmark, page title minus the
-" | PrivacyKit" suffix wrapped to ≤ 2 lines with font-size clamping, and a
-"runs in your browser" chip). `/og/default.png` is always written using the
+1200×630 PNG per unique `/og/*.png` path with sharp (SVG composited: paper
+#f6f3ec background, ink logo mark and serif PrivacyKit wordmark over a rule,
+the page title minus the " | PrivacyKit" suffix in serif, wrapped to ≤ 2 lines
+with font-size clamping, and a footer line with the privacy note and domain). `/og/default.png` is always written using the
 site tagline. Idempotent; every file written is logged.

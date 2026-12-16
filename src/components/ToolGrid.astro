@@ -1,15 +1,23 @@
 ---
 import type { CollectionEntry } from 'astro:content';
 import ToolCard from './ToolCard.astro';
+import { getCategory } from '../config/categories';
 
 interface Props {
   tools: CollectionEntry<'tools'>[];
+  /** One-line descriptions (dense index) instead of two. */
+  compact?: boolean;
+  /** Extra class on the list, e.g. "hub-rows" for the two-column hub layout. */
+  class?: string;
 }
-const { tools } = Astro.props;
+const { tools, compact = false, class: extra } = Astro.props;
+// Haystack for the live filter: name, search keywords and category.
+const haystack = (t: CollectionEntry<'tools'>) =>
+  [t.data.name, ...(t.data.keywords ?? []), getCategory(t.data.category).name].join(' ').toLowerCase();
 ---
 
-<ul class="tool-grid">
+<ul class:list={['tool-rows', compact && 'tool-rows-compact', extra]}>
   {tools.map((tool) => (
-    <li><ToolCard tool={tool} /></li>
+    <li data-q={haystack(tool)}><ToolCard tool={tool} /></li>
   ))}
 </ul>

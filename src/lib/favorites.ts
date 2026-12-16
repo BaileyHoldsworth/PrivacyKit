@@ -77,20 +77,18 @@ function loadIndex(): Promise<IndexedTool[]> {
   return indexCache;
 }
 
-function cardHtml(t: IndexedTool): string {
+const STAR =
+  '<svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M12 17.75l-6.172 3.245l1.179 -6.873l-5 -4.867l6.9 -1l3.086 -6.253l3.086 6.253l6.9 1l-5 4.867l1.179 6.873z"/></svg>';
+
+function chipHtml(t: IndexedTool, fav: boolean): string {
   const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
-  return `<li><a class="tool-card" href="/tools/${encodeURIComponent(t.slug)}/">
-    <span class="tool-card-body">
-      <span class="tool-card-name">${esc(t.name)}</span>
-      <span class="tool-card-desc">${esc(t.description)}</span>
-    </span></a></li>`;
+  return `<li><a class="chip" href="/tools/${encodeURIComponent(t.slug)}/" title="${esc(t.description)}">${fav ? STAR : ''}${esc(t.name)}</a></li>`;
 }
 
-/** Hydrate the homepage "Your favorites" and "Recently used" sections. */
+/** Hydrate the homepage "Your tools" strip: favourites (starred) then recents. */
 export async function hydrateHomeSections(): Promise<void> {
-  const favSection = document.getElementById('fav-section');
-  const recentSection = document.getElementById('recent-section');
-  if (!favSection && !recentSection) return;
+  const strip = document.getElementById('mine');
+  if (!strip) return;
 
   const favs = getFavorites();
   const recent = getRecentExcludingFavs(favs);
@@ -98,18 +96,17 @@ export async function hydrateHomeSections(): Promise<void> {
 
   const index = await loadIndex();
   const bySlug = new Map(index.map((t) => [t.slug, t]));
+  const pick = (slugs: string[]) =>
+    slugs.map((s) => bySlug.get(s)).filter((t): t is IndexedTool => Boolean(t));
 
-  const fill = (section: HTMLElement | null, slugs: string[]) => {
-    if (!section) return;
-    const tools = slugs.map((s) => bySlug.get(s)).filter((t): t is IndexedTool => Boolean(t));
-    if (tools.length === 0) return;
-    const list = section.querySelector('.tool-grid');
-    if (list) list.innerHTML = tools.map(cardHtml).join('');
-    section.hidden = false;
-  };
-
-  fill(favSection, favs);
-  fill(recentSection, recent);
+  const html = [
+    ...pick(favs).map((t) => chipHtml(t, true)),
+    ...pick(recent).slice(0, 6).map((t) => chipHtml(t, false)),
+  ];
+  if (html.length === 0) return;
+  const list = strip.querySelector('ul');
+  if (list) list.innerHTML = html.join('');
+  strip.hidden = false;
 }
 
 function getRecentExcludingFavs(favs: string[]): string[] {

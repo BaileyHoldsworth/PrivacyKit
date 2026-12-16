@@ -15,6 +15,18 @@ whenever anything under `public/` gains third-party content.
   same licence — neither applies to plain self-hosting. No attribution page is
   legally required, but we note it on /licenses/.
 
+## Newsreader Variable font — `public/fonts/NewsreaderVariable.woff2`
+
+- **Source:** Google Fonts CDN, latin subset of the variable roman build
+  (`https://fonts.gstatic.com/s/newsreader/v26/cY9AfjOCX1hbuyalUrK4397yjIJFJpc.woff2`,
+  referenced by the css2 API for `Newsreader:opsz,wght@6..72,200..800`),
+  fetched 2026-12-17. 131,848 bytes; `file` reports Web Open Font Format 2.
+  Axes: optical size 6–72, weight 200–800. The italic is deliberately not
+  bundled.
+- **Author:** Production Type.
+- **Licence:** SIL Open Font License 1.1 — same obligations as Inter above;
+  credited on /licenses/.
+
 ## EFF large wordlist — `public/data/eff-wordlist.json`
 
 - **Source:** `https://www.eff.org/files/2016/07/18/eff_large_wordlist.txt`,
@@ -27,9 +39,10 @@ whenever anything under `public/` gains third-party content.
 
 ## Icons — `public/icons/favicon.svg`, `favicon-32.png`, `apple-touch-icon.png`, `icon-512.png`
 
-- **Source:** original work created for PrivacyKit (rounded hexagon outline
-  containing a keyhole silhouette, accent teal `#35d0b0` ≈
-  `oklch(0.78 0.13 175)`). PNGs rasterised from the SVG with the repo's
-  `sharp`; the apple-touch-icon uses an opaque `#1a1b1f` background with the
-  mark padded to 124px inside 180×180.
+- **Source:** original work created for PrivacyKit (an ink rounded tile
+  `#1d1a16` with a paper-coloured keyhole `#f6f3ec` cut out; the same mark as
+  `src/components/Logo.astro`, redrawn 2026-12-17 for the paper-and-ink
+  redesign). PNGs rasterised from the SVG with the repo's `sharp`; the
+  apple-touch-icon is a full-bleed paper background with the mark at 120px
+  inside 180×180.
 - **Licence:** site-owned; no third-party obligations.

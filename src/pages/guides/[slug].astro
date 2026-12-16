@@ -43,6 +43,7 @@ const relatedGuideEntries = (g.relatedGuides ?? [])
     breadcrumbLd(crumbs),
   ]}
 >
+  <div class="read-progress" aria-hidden="true"></div>
   <main class="container article-page">
     <Breadcrumbs crumbs={crumbs} />
     <article class="prose article-prose">
@@ -65,7 +66,7 @@ const relatedGuideEntries = (g.relatedGuides ?? [])
           {toolEntries.map((t) => (
             <li>
               <a class="related-card" href={`/tools/${t.id}/`}>
-                <strong>{t.data.name}</strong>
+                <strong data-vt>{t.data.name}</strong>
                 <span>{t.data.description}</span>
               </a>
             </li>

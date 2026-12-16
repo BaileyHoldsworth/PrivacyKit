@@ -20,7 +20,7 @@ const related = slugs
       {related.map((t) => (
         <li>
           <a class="related-card" href={`/tools/${t.id}/`}>
-            <strong>{t.data.name}</strong>
+            <strong data-vt>{t.data.name}</strong>
             <span>{t.data.description}</span>
           </a>
         </li>

@@ -35,5 +35,11 @@ export default defineConfig({
   },
   markdown: {
     rehypePlugins: [rehypeTableAlign],
+    // Dual themes: light colours inline, dark ones exposed as --shiki-dark
+    // and switched on by src/styles/base.css under data-theme="dark".
+    shikiConfig: {
+      themes: { light: 'github-light', dark: 'github-dark' },
+      defaultColor: 'light',
+    },
   },
 });

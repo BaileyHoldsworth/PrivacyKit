@@ -56,7 +56,7 @@ const crumbs = [
       </div>
       <div>
         <p class="pane-label" style="margin-bottom:var(--s-2)">Next runs (your local time)</p>
-        <ul id="cron-next" class="result-list"><li>Calculating…</li></ul>
+        <ul id="cron-next" class="result-list" data-expr={preset.expr}><li>Calculating…</li></ul>
       </div>
     </div>
 
@@ -92,17 +92,26 @@ const crumbs = [
     <RelatedTools slugs={['cron-parser', 'unix-timestamp-converter', 'timezone-converter']} />
   </main>
 
-  <script define:vars={{ expr: preset.expr }}>
+  <script>
+    // Bundled (not inline) so the cron-parser import resolves; the expression
+    // comes from the list's data-expr attribute.
     import { CronExpressionParser } from 'cron-parser';
     const list = document.getElementById('cron-next');
-    try {
-      const it = CronExpressionParser.parse(expr, { tz: Intl.DateTimeFormat().resolvedOptions().timeZone });
-      const fmt = new Intl.DateTimeFormat('en-AU', { dateStyle: 'medium', timeStyle: 'short' });
-      const rows = [];
-      for (let i = 0; i < 5; i++) rows.push(`<li><span>${fmt.format(it.next().toDate())}</span></li>`);
-      list.innerHTML = rows.join('');
-    } catch {
-      list.innerHTML = '<li>Could not compute next runs for this expression.</li>';
+    if (list) {
+      try {
+        const it = CronExpressionParser.parse(list.dataset.expr ?? '', {
+          tz: Intl.DateTimeFormat().resolvedOptions().timeZone,
+        });
+        const fmt = new Intl.DateTimeFormat('en-AU', { dateStyle: 'medium', timeStyle: 'short' });
+        list.textContent = '';
+        for (let i = 0; i < 5; i++) {
+          const li = document.createElement('li');
+          li.textContent = fmt.format(it.next().toDate());
+          list.appendChild(li);
+        }
+      } catch {
+        list.innerHTML = '<li>Could not compute next runs for this expression.</li>';
+      }
     }
   </script>
 </BaseLayout>

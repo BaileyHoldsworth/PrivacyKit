@@ -1,0 +1,34 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import { CATEGORIES } from '../config/categories';
+import ToolGrid from './ToolGrid.astro';
+
+interface Props {
+  tools: CollectionEntry<'tools'>[];
+  /** Heading level for category names (h2 on /tools/, h3 under a section on home). */
+  level?: 2 | 3;
+}
+const { tools, level = 3 } = Astro.props;
+const Heading = level === 2 ? 'h2' : 'h3';
+const groups = CATEGORIES.map((cat, i) => ({
+  cat,
+  num: String(i + 1).padStart(2, '0'),
+  items: tools.filter((t) => t.data.category === cat.slug),
+})).filter((g) => g.items.length > 0);
+---
+
+<div class="tool-index" id="tool-index" data-tool-index>
+  {groups.map((g) => (
+    <section class="index-group" id={`cat-${g.cat.slug}`} data-index-group aria-labelledby={`cat-${g.cat.slug}-h`}>
+      <div class="index-head">
+        <span class="index-num" aria-hidden="true">{g.num}</span>
+        <Heading id={`cat-${g.cat.slug}-h`}><a href={`/category/${g.cat.slug}/`}>{g.cat.name}</a></Heading>
+        <span class="index-total">{g.items.length}</span>
+      </div>
+      <ToolGrid tools={g.items} compact />
+    </section>
+  ))}
+</div>
+<p class="index-empty" data-index-empty hidden>
+  Nothing matches “<span></span>”. Try a shorter word, or <a href="/contact/">suggest the tool</a>.
+</p>

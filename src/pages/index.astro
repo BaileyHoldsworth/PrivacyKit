@@ -1,20 +1,37 @@
 ---
 import { getCollection } from 'astro:content';
 import BaseLayout from '../layouts/BaseLayout.astro';
-import ToolGrid from '../components/ToolGrid.astro';
-import Icon from '../components/Icon.astro';
+import ToolIndex from '../components/ToolIndex.astro';
+import Finder from '../components/Finder.astro';
 import { SITE } from '../config/site';
-import { CATEGORIES } from '../config/categories';
 import { webSiteLd, organizationLd } from '../lib/jsonld';
 
 const tools = await getCollection('tools');
-const byCategory = (slug: string) => tools.filter((t) => t.data.category === slug);
+const guides = await getCollection('guides');
+const localCount = tools.filter((t) => t.data.privacy === 'local').length;
+const apiCount = tools.length - localCount;
+
+// "Most used": popular tools in a deliberate order (broadest demand first),
+// then any other popular tools alphabetically.
+const PREFERRED = [
+  'password-generator',
+  'json-formatter',
+  'qr-code-generator',
+  'jwt-decoder',
+  'base64-encoder-decoder',
+  'image-resizer',
+  'regex-tester',
+  'unix-timestamp-converter',
+];
 const popular = tools.filter((t) => t.data.popular);
-// "Newest" = highest updated date, then name; at launch most share a date so
-// this is deterministic via the name tiebreak.
-const newest = [...tools]
-  .sort((a, b) => b.data.updated.getTime() - a.data.updated.getTime() || a.data.name.localeCompare(b.data.name))
-  .slice(0, 8);
+const mostUsed = [
+  ...PREFERRED.map((s) => popular.find((t) => t.id === s)).filter((t): t is NonNullable<typeof t> => Boolean(t)),
+  ...popular.filter((t) => !PREFERRED.includes(t.id)).sort((a, b) => a.data.name.localeCompare(b.data.name)),
+].slice(0, 8);
+
+const latestGuides = [...guides]
+  .sort((a, b) => b.data.updated.getTime() - a.data.updated.getTime() || a.data.title.localeCompare(b.data.title))
+  .slice(0, 4);
 ---
 
 <BaseLayout
@@ -23,85 +40,122 @@ const newest = [...tools]
   path="/"
   jsonLd={[webSiteLd(), organizationLd()]}
 >
-  <section class="hero">
-    <div class="container">
-      <h1>Free privacy &amp; developer tools that run in your browser</h1>
-      <p class="hero-sub">
-        {tools.length} fast, focused utilities for passwords, encoding, text, images and more.
-        No signup, no uploads, no tracking scripts — most tools never send your data anywhere.
-      </p>
-      <button class="hero-search" data-open-palette type="button">
-        <Icon name="search" size={18} />
-        <span>Search {tools.length} tools…</span>
-        <kbd>⌘K</kbd>
-      </button>
-    </div>
-  </section>
-
-  <main class="container home-main">
-    {/* Personalised rows, hydrated from localStorage on the client (hidden until filled). */}
-    <section id="fav-section" class="home-section" hidden>
-      <div class="section-head">
-        <h2>Your favorites</h2>
-        <a href="/tools/">All tools →</a>
-      </div>
-      <ul class="tool-grid"></ul>
-    </section>
-    <section id="recent-section" class="home-section" hidden>
-      <div class="section-head"><h2>Recently used</h2></div>
-      <ul class="tool-grid"></ul>
-    </section>
-
-    <section class="home-section">
-      <div class="section-head">
-        <h2>Popular tools</h2>
-        <a href="/tools/">All tools →</a>
-      </div>
-      <ToolGrid tools={popular} />
-    </section>
-
-    {CATEGORIES.map((cat) => {
-      const inCat = byCategory(cat.slug);
-      if (inCat.length === 0) return null;
-      return (
-        <section class="home-section">
-          <div class="section-head">
-            <h2>
-              <span class="section-icon" aria-hidden="true"><Icon name={cat.icon} size={20} /></span>
-              {cat.name}
-            </h2>
-            <a href={`/category/${cat.slug}/`}>View all {inCat.length} →</a>
+  <main>
+    <section class="hero">
+      <div class="container hero-grid">
+        <div class="hero-copy">
+          <h1>
+            <span class="rise-line"><span style="--i:0">Free privacy &amp;</span></span>
+            <span class="rise-line"><span style="--i:1">developer tools</span></span>
+            <span class="rise-line"><em style="--i:2">that run in</em></span>
+            <span class="rise-line"><em style="--i:3">your browser.</em></span>
+          </h1>
+          <p class="hero-sub fade-up" style="--i:2">
+            {tools.length} fast, focused utilities for passwords, encoding, text, images and more.
+            No signup, no uploads, no tracking scripts. {localCount} of them never send your data
+            anywhere.
+          </p>
+          <div class="fade-up" style="--i:3">
+            <Finder total={tools.length} placeholder="Find a tool: try “jwt”, “exif” or “uuid”" />
           </div>
-          <ToolGrid tools={inCat.slice(0, 4)} />
-        </section>
-      );
-    })}
+        </div>
 
-    <section class="home-section">
-      <div class="section-head"><h2>Recently added</h2></div>
-      <ToolGrid tools={newest} />
+        <aside class="specimen fade-up" style="--i:4" aria-label="Live example: password generator">
+          <div class="specimen-head">
+            <strong>Password generator</strong>
+            <a href="/tools/password-generator/">More options →</a>
+          </div>
+          <output class="specimen-out" id="specimen-out" data-specimen-out aria-live="polite">&nbsp;</output>
+          <dl class="specimen-meta">
+            <div><dt>Length</dt><dd>20</dd></div>
+            <div><dt>Entropy</dt><dd>131 bits</dd></div>
+            <div><dt>Sent anywhere</dt><dd>0 bytes</dd></div>
+          </dl>
+          <div class="specimen-actions">
+            <button class="btn btn-primary btn-sm" type="button" data-specimen-new>Generate another</button>
+            <button class="btn btn-ghost btn-sm" type="button" data-copy-target="#specimen-out">Copy</button>
+          </div>
+        </aside>
+      </div>
     </section>
 
-    <section class="home-editorial">
-      <h2>Tools that respect your privacy by default</h2>
-      <p>
-        Most online converters and generators send whatever you paste to a server you'll never
-        see. PrivacyKit is built the other way around: password generators, hashers, formatters,
-        image tools and metadata cleaners run as plain JavaScript inside your own browser, so the
-        data you work with stays on your device. The handful of tools that genuinely need a
-        network — an IP lookup, a DNS query, a breach check — say so plainly at the top of the
-        page and send only the minimum required.
-      </p>
-      <p>
-        Everything is free and needs no account. If a tool saves you time, that's the whole point.
-        Read more <a href="/about/">about why this exists</a>, or browse the
-        <a href="/guides/"> guides</a> for the ideas behind the tools.
-      </p>
-    </section>
+    <div class="container">
+      <div id="mine" class="mine" hidden>
+        <span class="mine-label">Your tools</span>
+        <ul></ul>
+      </div>
+
+      <section class="home-section hide-when-searching" aria-labelledby="most-used-h">
+        <div class="section-head">
+          <h2 id="most-used-h">Most used</h2>
+          <a href="/tools/">All {tools.length} tools →</a>
+        </div>
+        <ol class="most-used">
+          {mostUsed.map((t) => (
+            <li>
+              <a href={`/tools/${t.id}/`}>
+                <strong data-vt>{t.data.name}</strong>
+                <span>{t.data.description}</span>
+              </a>
+            </li>
+          ))}
+        </ol>
+      </section>
+
+      <section class="home-section" aria-labelledby="index-h">
+        <div class="section-head">
+          <h2 id="index-h">Every tool, by category</h2>
+        </div>
+        <ToolIndex tools={tools} level={3} />
+      </section>
+
+      <section class="home-editorial hide-when-searching" aria-labelledby="why-h">
+        <h2 id="why-h">Tools that respect your privacy by default</h2>
+        <div class="home-editorial-body">
+          <p>
+            Most online converters and generators send whatever you paste to a server you'll never
+            see. PrivacyKit is built the other way around: password generators, hashers, formatters,
+            image tools and metadata cleaners run as plain JavaScript inside your own browser, so the
+            data you work with stays on your device. The handful of tools that genuinely need a
+            network — an IP lookup, a DNS query, a breach check — say so plainly at the top of the
+            page and send only the minimum required.
+          </p>
+          <p>
+            Everything is free and needs no account. If a tool saves you time, that's the whole point.
+            Read more <a href="/about/">about why this exists</a>, or browse the
+            <a href="/guides/">guides</a> for the ideas behind the tools.
+          </p>
+          <ul class="proof">
+            <li><b>{localCount}</b><span>tools run entirely in your browser</span></li>
+            <li><b>{apiCount}</b><span>make a network request, and say so up front</span></li>
+            <li><b>0</b><span>accounts, sign-ups or email addresses needed</span></li>
+          </ul>
+        </div>
+      </section>
+
+      <section class="home-section hide-when-searching" aria-labelledby="guides-h">
+        <div class="section-head">
+          <h2 id="guides-h">From the guides</h2>
+          <a href="/guides/">All {guides.length} guides →</a>
+        </div>
+        <ul class="guide-list guide-list-compact">
+          {latestGuides.map((g) => (
+            <li>
+              <a href={`/guides/${g.id}/`}>
+                <strong>{g.data.title}</strong>
+                <span>{g.data.description}</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </section>
+    </div>
   </main>
 
   <script>
     import { hydrateHomeSections } from '../lib/favorites';
+    import { initSpecimen } from '../lib/specimen';
     hydrateHomeSections();
+    initSpecimen();
   </script>
 </BaseLayout>

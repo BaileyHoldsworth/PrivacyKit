@@ -167,6 +167,11 @@ if (dialogEl && inputEl && listEl) {
       e.preventDefault();
       const tool = shown[selected];
       if (tool) go(tool);
+    } else if (e.key === 'Escape') {
+      // A type="search" field would otherwise swallow the first Escape to
+      // clear itself; one press should close the palette.
+      e.preventDefault();
+      dialog!.close();
     }
   });
 }

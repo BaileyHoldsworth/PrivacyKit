@@ -26,7 +26,7 @@ const canonical = `${SITE.url}${path}`;
 ---
 
 <!doctype html>
-<html lang="en" data-theme="dark">
+<html lang="en" data-theme="light">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -54,23 +54,23 @@ const canonical = `${SITE.url}${path}`;
       type="font/woff2"
       crossorigin
     />
+    <link
+      rel="preload"
+      href="/fonts/NewsreaderVariable.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <meta name="theme-color" content="#f6f3ec" />
 
-    {/* No-flash theme: set data-theme before first paint. Dark is the default
-        for first-time visitors whose system prefers dark OR expresses no
-        preference; explicit localStorage override wins. */}
+    {/* No-flash theme: set data-theme before first paint. Light ("paper") is
+        the default look; a stored choice from the toggle wins. */}
     <script is:inline>
       (function () {
         try {
-          var stored = localStorage.getItem('theme');
-          var theme =
-            stored === 'light' || stored === 'dark'
-              ? stored
-              : window.matchMedia('(prefers-color-scheme: light)').matches
-                ? 'light'
-                : 'dark';
-          document.documentElement.dataset.theme = theme;
+          if (localStorage.getItem('theme') === 'dark') document.documentElement.dataset.theme = 'dark';
         } catch (e) {
-          /* keep SSR default (dark) */
+          /* keep SSR default (light) */
         }
       })();
     </script>
@@ -98,8 +98,8 @@ const canonical = `${SITE.url}${path}`;
       />
     )}
   </head>
-  <body>
-    <Header />
+  <body id="top">
+    <Header path={path} />
     <slot />
     <Footer />
     <CommandPalette />
@@ -107,8 +107,12 @@ const canonical = `${SITE.url}${path}`;
     <script>
       import { wireCopyButtons } from '../lib/clipboard';
       import { initThemeToggle } from '../lib/theme';
+      import { initTitleMorph } from '../lib/transitions';
+      import { initScrollChrome } from '../lib/chrome';
       wireCopyButtons();
+      initScrollChrome();
       initThemeToggle();
+      initTitleMorph();
     </script>
   </body>
 </html>

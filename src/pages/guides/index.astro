@@ -23,10 +23,12 @@ const description =
 >
   <main class="container article-page">
     <Breadcrumbs crumbs={crumbs} />
-    <h1>Guides</h1>
-    <p class="tool-lede">
-      The reasoning behind the tools — how the mechanisms actually work, and how to use them well.
-    </p>
+    <header class="page-head">
+      <h1>Guides <span class="page-count">{guides.length}</span></h1>
+      <p class="tool-lede">
+        The reasoning behind the tools — how the mechanisms actually work, and how to use them well.
+      </p>
+    </header>
     <ul class="guide-list">
       {guides.map((guide) => (
         <li>

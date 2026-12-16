@@ -1,21 +1,39 @@
 ---
 import ThemeToggle from './ThemeToggle.astro';
+import Logo from './Logo.astro';
+import Icon from './Icon.astro';
+
+interface Props {
+  /** Current page path, used to mark the active nav item. */
+  path?: string;
+}
+const { path = '' } = Astro.props;
+const nav = [
+  { href: '/tools/', label: 'Tools', key: 'tools', match: ['/tools/', '/category/', '/colors/', '/convert/', '/cron/', '/password-generator/'] },
+  { href: '/guides/', label: 'Guides', key: 'guides', match: ['/guides/'] },
+  { href: '/about/', label: 'About', key: 'about', match: ['/about/'] },
+];
 ---
 
 <header class="site-header">
   <div class="container header-inner">
     <a href="/" class="logo" aria-label="PrivacyKit home">
-      <span class="logo-mark" aria-hidden="true">⬡</span>
+      <Logo />
       <span class="logo-text">PrivacyKit</span>
     </a>
     <nav class="site-nav" aria-label="Main">
-      <a href="/tools/">Tools</a>
-      <a href="/guides/">Guides</a>
-      <a href="/about/">About</a>
+      {nav.map((n) => (
+        <a
+          href={n.href}
+          data-nav={n.key}
+          aria-current={n.match.some((m) => path.startsWith(m)) ? 'page' : undefined}
+        >{n.label}</a>
+      ))}
     </nav>
     <div class="header-actions">
       <button class="search-trigger" data-open-palette type="button" aria-label="Search tools (Ctrl+K)">
-        <span class="search-trigger-label">Search tools…</span>
+        <Icon name="search" size={16} />
+        <span class="search-trigger-label">Search tools</span>
         <kbd>⌘K</kbd>
       </button>
       <ThemeToggle />

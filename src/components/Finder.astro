@@ -1,0 +1,30 @@
+---
+import Icon from './Icon.astro';
+
+interface Props {
+  total: number;
+  placeholder?: string;
+  class?: string;
+}
+const { total, placeholder = 'Find a tool', class: extra } = Astro.props;
+---
+
+<div class:list={['finder', extra]} role="search">
+  <Icon name="search" size={20} />
+  <label for="finder-input" class="visually-hidden">Filter tools</label>
+  <input
+    id="finder-input"
+    type="search"
+    placeholder={placeholder}
+    autocomplete="off"
+    spellcheck="false"
+    aria-controls="tool-index"
+    data-finder
+  />
+  <span class="finder-count" data-finder-count aria-live="polite">{total} tools</span>
+</div>
+
+<script>
+  import { initFinder } from '../lib/finder';
+  initFinder();
+</script>

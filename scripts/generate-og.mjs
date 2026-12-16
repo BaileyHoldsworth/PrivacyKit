@@ -19,10 +19,13 @@ const DEFAULT_TITLE = 'Free privacy & developer tools that run in your browser';
 const WIDTH = 1200;
 const HEIGHT = 630;
 const MARGIN = 64;
-const BG = '#16171b';
-const BORDER = '#2c2e36';
-const TEAL = '#35d0b0';
-const FONTS = "'Inter', 'InterVariable', 'Helvetica Neue', Helvetica, Arial, sans-serif";
+// Paper-and-ink palette, matching src/styles/tokens.css (light theme).
+const BG = '#f6f3ec';
+const INK = '#1d1a16';
+const MUTED = '#6b655c';
+const RULE = 'rgba(29,26,22,0.16)';
+const FONTS = "'Inter', 'InterVariable', 'Helvetica Neue', Helvetica, Arial, 'DejaVu Sans', sans-serif";
+const SERIF = "'Newsreader', 'Iowan Old Style', Georgia, 'Times New Roman', 'DejaVu Serif', 'Liberation Serif', serif";
 
 if (!existsSync(DIST)) {
   console.error('generate-og: dist/ not found — run `npx astro build` first.');
@@ -79,30 +82,33 @@ function layoutTitle(text) {
 
 function cardSvg(title) {
   const { fontSize, lines } = layoutTitle(title);
-  const lineHeight = Math.round(fontSize * 1.2);
-  // Vertically centre the title block between wordmark and chip.
-  const blockCentre = 330;
+  const lineHeight = Math.round(fontSize * 1.12);
+  // Title block sits in the band between the masthead rule and the footer.
+  const blockCentre = 340;
   const firstBaseline = blockCentre - ((lines.length - 1) * lineHeight) / 2 + fontSize * 0.35;
   const titleText = lines
     .map(
       (line, i) =>
-        `<text x="${MARGIN}" y="${firstBaseline + i * lineHeight}" font-family="${FONTS}" font-size="${fontSize}" font-weight="650" fill="#f4f5f7">${escapeXml(line)}</text>`,
+        `<text x="${MARGIN}" y="${firstBaseline + i * lineHeight}" font-family="${SERIF}" font-size="${fontSize}" font-weight="500" letter-spacing="-1" fill="${INK}">${escapeXml(line)}</text>`,
     )
     .join('\n  ');
 
-  const chipText = 'runs in your browser';
-  const chipFont = 26;
-  const chipH = 54;
-  const chipW = Math.round(chipText.length * chipFont * 0.54 + 56);
-  const chipY = HEIGHT - MARGIN - chipH;
+  // The logo mark, drawn at 44px: ink tile with a paper keyhole.
+  const mark = `<g transform="translate(${MARGIN} 62) scale(1.84)">
+    <rect x="1" y="1" width="22" height="22" rx="6" fill="${INK}"/>
+    <circle cx="12" cy="9.6" r="3.3" fill="${BG}"/>
+    <path d="M10.35 11.4h3.3l1.05 7.1h-5.4z" fill="${BG}"/>
+  </g>`;
 
   return `<svg width="${WIDTH}" height="${HEIGHT}" viewBox="0 0 ${WIDTH} ${HEIGHT}" xmlns="http://www.w3.org/2000/svg">
   <rect width="${WIDTH}" height="${HEIGHT}" fill="${BG}"/>
-  <rect x="12.5" y="12.5" width="${WIDTH - 25}" height="${HEIGHT - 25}" fill="none" stroke="${BORDER}" stroke-width="1"/>
-  <text x="${MARGIN}" y="108" font-family="${FONTS}" font-size="40" font-weight="700" fill="${TEAL}">PrivacyKit</text>
+  ${mark}
+  <text x="${MARGIN + 60}" y="99" font-family="${SERIF}" font-size="40" font-weight="600" fill="${INK}">PrivacyKit</text>
+  <rect x="${MARGIN}" y="140" width="${WIDTH - MARGIN * 2}" height="1.5" fill="${INK}"/>
   ${titleText}
-  <rect x="${MARGIN}" y="${chipY}" width="${chipW}" height="${chipH}" rx="${chipH / 2}" fill="rgba(53,208,176,0.08)" stroke="rgba(53,208,176,0.45)" stroke-width="1.5"/>
-  <text x="${MARGIN + chipW / 2}" y="${chipY + chipH / 2}" font-family="${FONTS}" font-size="${chipFont}" font-weight="500" fill="${TEAL}" text-anchor="middle" dominant-baseline="central">${escapeXml(chipText)}</text>
+  <rect x="${MARGIN}" y="${HEIGHT - MARGIN - 44}" width="${WIDTH - MARGIN * 2}" height="1" fill="${RULE}"/>
+  <text x="${MARGIN}" y="${HEIGHT - MARGIN}" font-family="${FONTS}" font-size="24" font-weight="500" fill="${MUTED}">Runs in your browser. Nothing uploaded.</text>
+  <text x="${WIDTH - MARGIN}" y="${HEIGHT - MARGIN}" font-family="${FONTS}" font-size="24" font-weight="500" fill="${MUTED}" text-anchor="end">privacykit.dev</text>
 </svg>`;
 }
 

@@ -27,7 +27,24 @@ export function wireCopyButtons(root: ParentNode = document): void {
         target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement
           ? target.value
           : (target.textContent ?? '');
-      void copyText(text);
+      void copyText(text).then((ok) => {
+        if (ok) flashCopied(btn);
+      });
     });
   });
+}
+
+/** Briefly relabel a "Copy" button as "Copied" so feedback lands where the eye is. */
+function flashCopied(btn: HTMLElement): void {
+  const label = btn.textContent?.trim();
+  if (label !== 'Copy' && label !== 'Copied') return;
+  window.clearTimeout(Number(btn.dataset.copiedTimer ?? 0));
+  btn.textContent = 'Copied';
+  btn.dataset.copied = '';
+  btn.dataset.copiedTimer = String(
+    window.setTimeout(() => {
+      btn.textContent = 'Copy';
+      delete btn.dataset.copied;
+    }, 1400)
+  );
 }

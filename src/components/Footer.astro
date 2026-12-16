@@ -1,20 +1,29 @@
 ---
+import { getCollection } from 'astro:content';
 import { SITE } from '../config/site';
 import { CATEGORIES } from '../config/categories';
+import Logo from './Logo.astro';
 
 const year = new Date().getFullYear();
+const toolCount = (await getCollection('tools')).length;
 ---
 
 <footer class="site-footer">
+  <div class="container footer-statement">
+    <p>{toolCount} tools. No accounts. <span>Your data stays on your device.</span></p>
+  </div>
   <div class="container footer-grid">
     <div class="footer-col footer-brand">
-      <span class="logo-text">PrivacyKit</span>
-      <p>
+      <a href="/" class="logo" aria-label="PrivacyKit home">
+        <Logo />
+        <span class="logo-text">PrivacyKit</span>
+      </a>
+      <p style="margin-top: var(--s-3)">
         Free privacy and developer tools that run entirely in your browser.
         No signup, no uploads, no tracking scripts.
       </p>
       {SITE.koFiUrl && (
-        <a href={SITE.koFiUrl} rel="noopener" class="kofi-link">Support this site on Ko-fi</a>
+        <a href={SITE.koFiUrl} rel="noopener" class="kofi-link">Support this site on Ko-fi →</a>
       )}
     </div>
     <nav class="footer-col" aria-label="Tool categories">
@@ -46,5 +55,6 @@ const year = new Date().getFullYear();
   </div>
   <div class="container footer-legal">
     <p>© {year} {SITE.name}. Tools are provided as-is and are not professional, legal or security advice.</p>
+    <p><a href="#top">Back to top ↑</a></p>
   </div>
 </footer>
