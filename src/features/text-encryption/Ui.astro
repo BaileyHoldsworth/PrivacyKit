@@ -1,0 +1,155 @@
+<div class="tool" data-tool="text-encryption">
+  <fieldset class="field enc-fieldset">
+    <legend class="pane-label">Mode</legend>
+    <div class="field-row">
+      <label class="checkbox-row"><input type="radio" name="enc-mode" id="enc-mode-encrypt" value="encrypt" checked /> Encrypt</label>
+      <label class="checkbox-row"><input type="radio" name="enc-mode" id="enc-mode-decrypt" value="decrypt" /> Decrypt</label>
+    </div>
+  </fieldset>
+
+  <div class="pane-group">
+    <div class="pane-toolbar">
+      <label class="pane-label" id="enc-input-label" for="enc-input">Text to encrypt</label>
+      <div class="pane-actions">
+        <button id="enc-clear" class="btn btn-ghost btn-sm" type="button">Clear</button>
+      </div>
+    </div>
+    <textarea
+      id="enc-input"
+      class="pane pane-mono"
+      rows="6"
+      placeholder="Type or paste the message you want to lock, e.g. the alarm code for the back door is 4071"
+      spellcheck="false"
+      autocomplete="off"
+      autocapitalize="off"
+    ></textarea>
+    <p id="enc-detect" class="field-hint" aria-live="polite"></p>
+  </div>
+
+  <div class="enc-pass-row">
+    <div class="field">
+      <label for="enc-pass">Passphrase</label>
+      <input
+        id="enc-pass"
+        class="pane pane-mono"
+        type="password"
+        autocomplete="new-password"
+        spellcheck="false"
+        placeholder="Five or more random words"
+      />
+    </div>
+    <div class="field" id="enc-confirm-field">
+      <label for="enc-confirm">Confirm passphrase</label>
+      <input
+        id="enc-confirm"
+        class="pane pane-mono"
+        type="password"
+        autocomplete="new-password"
+        spellcheck="false"
+        placeholder="Type it again"
+      />
+    </div>
+    <button id="enc-show" class="btn" type="button" aria-pressed="false" aria-label="Show passphrase">Show</button>
+  </div>
+
+  <div class="field" id="enc-strength">
+    <div class="pane-toolbar">
+      <span class="pane-label">Passphrase strength</span>
+      <span id="enc-score" class="badge" aria-live="polite">Not rated</span>
+    </div>
+    <p id="enc-strength-detail" class="field-hint" aria-live="polite">
+      Rated on this device with zxcvbn as you type, against an attacker making 2 million guesses a second.
+    </p>
+    <p class="field-hint">
+      The passphrase is the only thing protecting the text, and there is no reset or recovery if you lose it.
+      Five or more random words is a sensible floor; the <a href="/tools/passphrase-generator/">passphrase generator</a>
+      makes one in a click.
+    </p>
+  </div>
+
+  <p id="enc-error" class="field-error" role="alert"></p>
+
+  <div class="action-row">
+    <button id="enc-run" class="btn btn-primary" type="button">Encrypt</button>
+    <span id="enc-status" class="field-hint enc-status" role="status" aria-live="polite"></span>
+  </div>
+
+  <div class="pane-group">
+    <div class="pane-toolbar">
+      <label class="pane-label" id="enc-output-label" for="enc-output">Encrypted text</label>
+      <div class="pane-actions">
+        <button class="btn btn-ghost btn-sm" type="button" data-copy-target="#enc-output">Copy</button>
+        <button id="enc-download" class="btn btn-ghost btn-sm" type="button">Download</button>
+      </div>
+    </div>
+    <textarea
+      id="enc-output"
+      class="pane pane-mono"
+      rows="6"
+      readonly
+      aria-live="polite"
+      placeholder="A single line starting with pk1. appears here. It is safe to paste into email or chat; only the passphrase opens it."
+      spellcheck="false"
+    ></textarea>
+  </div>
+
+  <div class="stat-row" aria-live="polite">
+    <div class="stat">
+      <div class="stat-label">Key derivation (HMAC-SHA-256)</div>
+      <div class="stat-value">PBKDF2</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Rounds</div>
+      <div class="stat-value" id="enc-iter">600,000</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Cipher</div>
+      <div class="stat-value">AES-256-GCM</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label" id="enc-size-label">Message size</div>
+      <div class="stat-value" id="enc-size">–</div>
+    </div>
+  </div>
+</div>
+
+<style>
+  /* Small layout helpers the shared classes do not cover. Tokens only. */
+  .enc-fieldset {
+    border: none;
+    padding: 0;
+    margin: 0;
+  }
+
+  .enc-fieldset legend {
+    padding: 0 0 var(--s-1);
+  }
+
+  .enc-pass-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+    gap: var(--s-3);
+    align-items: end;
+  }
+
+  .enc-pass-row:has(#enc-confirm-field[hidden]) {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  @media (max-width: 560px) {
+    .enc-pass-row,
+    .enc-pass-row:has(#enc-confirm-field[hidden]) {
+      grid-template-columns: minmax(0, 1fr) auto;
+    }
+
+    .enc-pass-row #enc-confirm-field {
+      grid-row: 2;
+    }
+  }
+
+  .enc-status {
+    align-self: center;
+  }
+</style>
+
+<script src="./client.ts"></script>
