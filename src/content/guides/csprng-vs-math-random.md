@@ -31,8 +31,8 @@ cryptographic security.
 A pseudo-random number generator (PRNG) is a deterministic function. It holds
 an internal state, applies a fixed transformation, and emits a number derived
 from that state. Feed it the same starting state and it replays the identical
-sequence forever. A PRNG is judged on speed and statistical evenness — does the
-output spread flatly across the range, pass the usual distribution tests, avoid
+sequence forever. A PRNG is judged on speed and statistical evenness: whether the
+output spreads flatly across the range, passes the usual distribution tests and avoids
 obvious cycles.
 
 A cryptographically secure PRNG (CSPRNG) adds a harder promise on top: given
@@ -50,7 +50,7 @@ and passes standard randomness test suites.
 
 It is also completely reversible. The output leaks the state bits rather than
 hiding them, so an attacker who collects a modest run of consecutive
-`Math.random()` values can solve for the internal 128-bit state — this has been
+`Math.random()` values can solve for the internal 128-bit state. This has been
 demonstrated with off-the-shelf constraint solvers that recover the state from
 a handful of outputs. Once the state is known, every past and future value in
 that sequence falls out by running the same arithmetic forward. There is no
@@ -61,7 +61,7 @@ replayed by anyone who watched enough of its siblings.
 ## Where the browser gets real entropy
 
 `crypto.getRandomValues()` does not run in JavaScript arithmetic at all. The
-browser asks the operating system's CSPRNG — `getrandom()` on Linux,
+browser asks the operating system's CSPRNG: `getrandom()` on Linux,
 `BCryptGenRandom` on Windows, the arc4random family on macOS. That pool is
 seeded from hardware and system noise: interrupt timings, the CPU's `RDRAND`
 instruction, device jitter. It is periodically reseeded, and its whole job is
@@ -93,7 +93,7 @@ The first four outcomes are about 2.4% likelier than the last two. On a
 becomes structural knowledge an attacker can exploit. A password generator
 drawing from the 94 printable ASCII characters has the same problem: 256 ÷ 94
 is 2 remainder 68, so the first 68 characters of the pool appear with
-probability 3/256 while the rest appear with 2/256 — the low-index characters
+probability 3/256 while the rest appear with 2/256, so the low-index characters
 are 50% more common. That is real entropy quietly removed from every character.
 
 ### The fix: rejection sampling
@@ -124,8 +124,8 @@ No character is cheaper to guess than any other.
 Every generator on this site uses `crypto.getRandomValues()` and rejection
 sampling, never `Math.random()`. The [password generator](/tools/password-generator/)
 draws each character uniformly from the pool you select, so the entropy it
-reports — for a 16-character mixed-charset password, about 104 bits, or
-log₂(94¹⁶) — is honest rather than optimistic. The
+reports is honest rather than optimistic. For a 16-character mixed-charset
+password that is about 104 bits, or log₂(94¹⁶). The
 [encryption key generator](/tools/key-generator/) requests raw bytes straight
 from the OS pool and only *encodes* them as hex or Base64, so no reduction step
 exists to bias. The [UUID generator](/tools/uuid-generator/) fills a v4 UUID's

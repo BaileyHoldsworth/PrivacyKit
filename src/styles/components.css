@@ -617,21 +617,10 @@ input[type='search'].pane {
   display: flex;
   flex-direction: column;
   gap: 0.1rem;
-  padding: var(--s-3) 1.5rem var(--s-3) 0;
+  padding: var(--s-3) 0;
   border-bottom: 1px solid var(--border);
   color: var(--text);
   height: 100%;
-}
-
-.related-card::after {
-  content: '→';
-  position: absolute;
-  right: 0.2rem;
-  top: var(--s-3);
-  color: var(--text-faint);
-  transition:
-    transform 300ms var(--ease-out),
-    color var(--dur-ui) var(--ease-ui);
 }
 
 .related-card:hover {
@@ -639,11 +628,6 @@ input[type='search'].pane {
 }
 
 .related-card:hover strong {
-  color: var(--accent);
-}
-
-.related-card:hover::after {
-  transform: translateX(4px);
   color: var(--accent);
 }
 
@@ -1021,7 +1005,7 @@ kbd {
 .tool-row {
   position: relative;
   display: block;
-  padding: 0.62rem 1.6rem 0.62rem 0;
+  padding: 0.62rem 0;
   border-bottom: 1px solid var(--border);
   color: var(--text);
   isolation: isolate;
@@ -1043,19 +1027,6 @@ kbd {
     opacity 200ms var(--ease-ui);
 }
 
-.tool-row::after {
-  content: '→';
-  position: absolute;
-  right: 0.1rem;
-  top: 0.62rem;
-  color: var(--text-faint);
-  opacity: 0;
-  transform: translateX(-6px);
-  transition:
-    opacity 200ms var(--ease-ui),
-    transform 400ms var(--ease-out);
-}
-
 .tool-row:hover {
   text-decoration: none;
 }
@@ -1063,12 +1034,6 @@ kbd {
 .tool-row:hover::before {
   transform: scaleX(1);
   opacity: 1;
-}
-
-.tool-row:hover::after {
-  opacity: 1;
-  transform: none;
-  color: var(--text);
 }
 
 .tool-row-name {
@@ -1630,7 +1595,7 @@ kbd {
 
 .guide-list a {
   display: grid;
-  grid-template-columns: 3rem minmax(0, 1fr) auto;
+  grid-template-columns: 3rem minmax(0, 1fr);
   gap: var(--s-1) var(--s-4);
   align-items: baseline;
   padding: var(--s-5) 0;
@@ -1647,23 +1612,8 @@ kbd {
   font-variant-numeric: tabular-nums;
 }
 
-.guide-list a::after {
-  content: '→';
-  grid-column: 3;
-  grid-row: 1;
-  color: var(--text-faint);
-  transition:
-    transform 400ms var(--ease-out),
-    color var(--dur-ui) var(--ease-ui);
-}
-
 .guide-list a:hover {
   text-decoration: none;
-}
-
-.guide-list a:hover::after {
-  transform: translateX(5px);
-  color: var(--accent);
 }
 
 .guide-list strong {

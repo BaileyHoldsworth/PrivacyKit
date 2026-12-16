@@ -244,7 +244,7 @@ if (root) {
     } catch {
       if (token !== runToken) return;
       errorEl.textContent =
-        'Could not render this image — it may be corrupt, empty, or a format the browser cannot decode.';
+        'Could not render this image. It may be corrupt, empty, or a format the browser cannot decode.';
     } finally {
       if (token === runToken) setBusy(false);
     }
@@ -253,15 +253,15 @@ if (root) {
   async function loadFile(file: File): Promise<void> {
     errorEl.textContent = '';
     if (file.size === 0) {
-      errorEl.textContent = 'That file is empty (0 bytes) — pick an image with actual content.';
+      errorEl.textContent = 'That file is empty (0 bytes); pick an image with actual content.';
       return;
     }
     if (!file.type.startsWith('image/')) {
-      errorEl.textContent = `That is not an image (${file.type || 'unknown type'}) — use a PNG, JPEG, WebP, GIF or SVG.`;
+      errorEl.textContent = `That is not an image (${file.type || 'unknown type'}). Use a PNG, JPEG, WebP, GIF or SVG.`;
       return;
     }
     if (file.size > MAX_FILE_BYTES) {
-      errorEl.textContent = `${formatBytes(file.size)} is over the ${formatBytes(MAX_FILE_BYTES)} limit — resize the image first.`;
+      errorEl.textContent = `${formatBytes(file.size)} is over the ${formatBytes(MAX_FILE_BYTES)} limit, so resize the image first.`;
       return;
     }
 
@@ -270,7 +270,7 @@ if (root) {
       bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' });
     } catch {
       errorEl.textContent =
-        'The browser could not decode this file as an image. An SVG without an intrinsic width/height can trigger this — add width and height to the <svg>, or use a PNG.';
+        'The browser could not decode this file as an image. An SVG without an intrinsic width/height can trigger this; add width and height to the <svg>, or use a PNG.';
       return;
     }
     if (bitmap.width === 0 || bitmap.height === 0) {
@@ -286,7 +286,7 @@ if (root) {
     sourceInfo =
       bitmap.width === bitmap.height
         ? `Source: ${bitmap.width}×${bitmap.height}.`
-        : `Source: ${bitmap.width}×${bitmap.height} → centre-cropped to ${square}×${square}.`;
+        : `Source: ${bitmap.width}×${bitmap.height}, centre-cropped to ${square}×${square}.`;
 
     await generate();
   }
@@ -294,7 +294,7 @@ if (root) {
   function handleFiles(files: File[]): void {
     if (files.length === 0) return;
     if (files.length > 1) {
-      errorEl.textContent = 'One image at a time — using the first file you dropped.';
+      errorEl.textContent = 'One image at a time, so this uses the first file you dropped.';
     }
     void loadFile(files[0]!);
   }
@@ -328,7 +328,7 @@ if (root) {
 
   downloadAllBtn.addEventListener('click', async () => {
     if (generated.length === 0) {
-      showToast('Add an image first — there is nothing to download yet', 'error');
+      showToast('There is nothing to download until you add an image', 'error');
       return;
     }
     downloadingAll = true;

@@ -161,8 +161,8 @@ if (root) {
       const before = entry.original.size;
       const after = entry.result.size;
       entry.status.textContent = keepOriginal
-        ? `${formatBytes(before)} → ${formatBytes(after)} · already this small, kept the original bytes`
-        : `${formatBytes(before)} → ${formatBytes(after)} · ${savedLabel(before, after)}`;
+        ? `${formatBytes(before)} to ${formatBytes(after)} · already this small, kept the original bytes`
+        : `${formatBytes(before)} to ${formatBytes(after)} · ${savedLabel(before, after)}`;
       entry.downloadBtn.disabled = false;
     } catch (err) {
       if (signal.aborted) {
@@ -172,7 +172,7 @@ if (root) {
       entry.status.className = 'field-error';
       entry.status.textContent =
         err instanceof Error && /not an image/i.test(err.message)
-          ? 'The browser could not decode this file as an image — it may be corrupt or mislabelled.'
+          ? 'The browser could not decode this file as an image. It may be corrupt or mislabelled.'
           : `Compression failed for this file${err instanceof Error && err.message ? ` (${err.message})` : ''}.`;
     }
   }
@@ -200,11 +200,11 @@ if (root) {
     errorEl.textContent = '';
     const room = MAX_BATCH - entries.length;
     if (room <= 0) {
-      errorEl.textContent = `This batch already holds ${MAX_BATCH} images — press Clear to start a new one.`;
+      errorEl.textContent = `This batch already holds ${MAX_BATCH} images. Press Clear to start a new one.`;
       return;
     }
     if (files.length > room) {
-      errorEl.textContent = `Batches are capped at ${MAX_BATCH} images — the first ${room} of ${files.length} files were added.`;
+      errorEl.textContent = `Batches are capped at ${MAX_BATCH} images, so only the first ${room} of ${files.length} files were added.`;
     }
     const s = readSettings();
     for (const file of files.slice(0, room)) {
@@ -212,9 +212,9 @@ if (root) {
       entries.push(entry);
       resultsList.appendChild(entry.li);
       if (!ACCEPTED_TYPES.has(file.type)) {
-        rejectRow(entry, `Unsupported type (${file.type || 'unknown'}) — this tool takes JPEG, PNG and WebP.`);
+        rejectRow(entry, `Unsupported type (${file.type || 'unknown'}); this tool takes JPEG, PNG and WebP.`);
       } else if (file.size === 0) {
-        rejectRow(entry, 'Empty file (0 bytes) — there is nothing to compress.');
+        rejectRow(entry, 'Empty file (0 bytes), so there is nothing to compress.');
       } else if (file.size > MAX_FILE_BYTES) {
         rejectRow(entry, `${formatBytes(file.size)} is over the ${formatBytes(MAX_FILE_BYTES)} per-file limit.`);
       } else {
@@ -250,7 +250,7 @@ if (root) {
   downloadAllBtn.addEventListener('click', async () => {
     const done = entries.filter((e): e is Entry & { result: File } => e.result !== null);
     if (done.length === 0) {
-      showToast('Nothing to download yet — compress some images first', 'error');
+      showToast('Nothing to download yet. Compress some images first', 'error');
       return;
     }
     downloadingAll = true;

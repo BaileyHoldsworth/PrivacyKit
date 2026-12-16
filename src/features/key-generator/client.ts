@@ -138,7 +138,7 @@ if (root) {
   generateBtn.addEventListener('click', generate);
   copyAllBtn.addEventListener('click', () => {
     if (currentKeys.length === 0) {
-      showToast('Nothing to copy yet — generate some keys first', 'error');
+      showToast('Nothing to copy until you generate some keys', 'error');
       return;
     }
     void copyText(currentKeys.join('\n'));

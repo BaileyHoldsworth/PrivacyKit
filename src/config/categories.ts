@@ -5,7 +5,7 @@ export const CATEGORIES = [
     name: 'Passwords & Secrets',
     shortName: 'Passwords',
     description:
-      'Generate and evaluate passwords, passphrases, PINs and other secrets — all created locally in your browser with cryptographically secure randomness.',
+      'Generate and evaluate passwords, passphrases, PINs and other secrets, all created locally in your browser with cryptographically secure randomness.',
     icon: 'key',
   },
   {
@@ -21,7 +21,7 @@ export const CATEGORIES = [
     name: 'Encoding & Decoding',
     shortName: 'Encoding',
     description:
-      'Convert between text encodings: Base64, URL encoding, HTML entities, JWTs and more — instantly and entirely offline.',
+      'Convert between text encodings: Base64, URL encoding, HTML entities, JWTs and more, instantly and entirely offline.',
     icon: 'binary',
   },
   {
@@ -53,7 +53,7 @@ export const CATEGORIES = [
     name: 'Images & Files',
     shortName: 'Images',
     description:
-      'QR codes, EXIF metadata, image compression and file conversions processed on your device — files never upload to a server.',
+      'QR codes, EXIF metadata, image compression and file conversions processed on your device. Files never upload to a server.',
     icon: 'photo',
   },
   {

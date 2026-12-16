@@ -211,7 +211,7 @@ if (root) {
     if (prefix === 31) {
       notes.push('RFC 3021 point-to-point link: both addresses are usable and there is no broadcast address.');
     } else if (prefix === 32) {
-      notes.push('A /32 is a single host route — network, host and broadcast are the same address.');
+      notes.push('A /32 is a single host route: network, host and broadcast are the same address.');
     }
     note.textContent = notes.join(' ');
 
@@ -270,7 +270,7 @@ if (root) {
       addrPart = slash[0]!.trim();
       maskPart = slash[1]!.trim();
     } else if (slash.length > 2) {
-      fail('Only one "/" is allowed — use address/prefix, e.g. 10.0.0.0/8.');
+      fail('Only one "/" is allowed. Use address/prefix, e.g. 10.0.0.0/8.');
       return;
     } else {
       const tokens = normalised.split(/\s+/);
@@ -307,7 +307,7 @@ if (root) {
 
     const ip = parseIPv4(addrPart);
     if (ip === null) {
-      fail(`"${addrPart}" is not a valid IPv4 address — four octets, each 0–255.`);
+      fail(`"${addrPart}" is not a valid IPv4 address (four octets, each 0–255).`);
       return;
     }
     let prefix: number;
@@ -322,8 +322,8 @@ if (root) {
         const flipped = prefixFromMask4(~mask >>> 0);
         fail(
           flipped !== null && mask !== 0
-            ? `"${maskPart}" looks like a wildcard mask — the netmask form is ${ipv4ToString(~mask >>> 0)} (/${flipped}).`
-            : `"${maskPart}" is not a contiguous netmask — its 1-bits must all sit at the left.`
+            ? `"${maskPart}" looks like a wildcard mask; the netmask form is ${ipv4ToString(~mask >>> 0)} (/${flipped}).`
+            : `"${maskPart}" is not a contiguous netmask. Its 1-bits must all sit at the left.`
         );
         return;
       }

@@ -19,8 +19,8 @@ if (root) {
   const noteEl = $('#uuid-note', root)!;
 
   const NOTES: Record<'4' | '7', string> = {
-    '4': 'v4 UUIDs are 122 bits of pure randomness — nothing in them reveals when or where they were made.',
-    '7': 'v7 UUIDs start with a 48-bit millisecond timestamp, so they sort by creation time — good for database keys, but anyone holding one can read off when it was generated.',
+    '4': 'v4 UUIDs are 122 bits of pure randomness, and nothing in them reveals when or where they were made.',
+    '7': 'v7 UUIDs start with a 48-bit millisecond timestamp, so they sort by creation time. That suits database keys, but anyone holding one can read off when it was generated.',
   };
   const LAYOUTS: Record<'4' | '7', { bits: string; layout: string }> = {
     '4': { bits: '122', layout: 'all random' },

@@ -66,7 +66,7 @@ function normaliseDomain(raw: string): { domain: string } | { error: string } {
   }
   host = host.replace(/\.$/, '').toLowerCase();
   if (host.startsWith('[') || IPV4_RE.test(host)) {
-    return { error: 'That is an IP address — DNS lookups need a domain name like example.com.' };
+    return { error: 'That is an IP address, but DNS lookups need a domain name like example.com.' };
   }
   if (host.length === 0 || host.length > 253) {
     return { error: 'Hostnames are limited to 253 characters in total.' };
@@ -116,7 +116,7 @@ if (root) {
   }));
 
   const PLACEHOLDER =
-    'Enter a domain, tick the record types you need, and press Look up — results appear here grouped by type. Nothing is queried until you do.';
+    'Enter a domain, tick the record types you need, and press Look up. Results appear here grouped by type. Nothing is queried until you do.';
 
   let inFlight: AbortController | null = null;
   let copyAllText = '';
@@ -194,7 +194,7 @@ if (root) {
         note.className = 'field-hint';
         note.textContent =
           outcome.kind === 'nxdomain'
-            ? 'NXDOMAIN — the domain does not exist.'
+            ? 'NXDOMAIN: the domain does not exist.'
             : `No ${typeName} records found (the domain exists, but has none of this type).`;
       }
       group.appendChild(note);
@@ -276,20 +276,20 @@ if (root) {
     if (outcomes.every((o) => o.outcome.kind === 'error')) {
       status.textContent = '';
       error.textContent = navigator.onLine
-        ? 'Could not reach Cloudflare’s DNS API (cloudflare-dns.com). It may be blocked by an extension or firewall — no records were retrieved.'
-        : 'You appear to be offline — DNS lookups need a network connection to reach Cloudflare’s resolver.';
+        ? 'Could not reach Cloudflare’s DNS API (cloudflare-dns.com), so no records were retrieved. It may be blocked by an extension or firewall.'
+        : 'You appear to be offline. DNS lookups need a network connection to reach Cloudflare’s resolver.';
       showPlaceholder(PLACEHOLDER);
       return;
     }
     if (outcomes.every((o) => o.outcome.kind === 'nxdomain')) {
       status.textContent = '';
-      error.textContent = `NXDOMAIN — ${normalised.domain} does not exist. Check the spelling; subdomains are looked up literally.`;
+      error.textContent = `NXDOMAIN: ${normalised.domain} does not exist. Check the spelling; subdomains are looked up literally.`;
       showPlaceholder(PLACEHOLDER);
       return;
     }
 
     results.textContent = '';
-    const copyLines: string[] = [`; ${normalised.domain} — via cloudflare-dns.com`];
+    const copyLines: string[] = [`; ${normalised.domain} (via cloudflare-dns.com)`];
     let recordCount = 0;
     for (const { name, outcome } of outcomes) {
       results.appendChild(renderGroup(name, outcome));

@@ -64,14 +64,14 @@ if (root) {
   function handleFiles(files: File[]): void {
     const file = files[0];
     if (!file) return;
-    if (files.length > 1) showToast('Multiple files received — encoded the first one only');
+    if (files.length > 1) showToast('Multiple files received, so only the first one was encoded');
     if (file.size === 0) {
-      showEncodeError(`"${file.name}" is empty (0 bytes) — there is nothing to encode.`);
+      showEncodeError(`"${file.name}" is empty (0 bytes), so there is nothing to encode.`);
       return;
     }
     if (file.size > MAX_FILE_BYTES) {
       showEncodeError(
-        `"${file.name}" is ${formatBytes(file.size)} — over the 10 MB limit. ` +
+        `"${file.name}" is ${formatBytes(file.size)}, which is over the 10 MB limit. ` +
           `Base64 adds about a third, so the output would be ~${formatBytes(Math.ceil((file.size * 4) / 3))} of text.`
       );
       return;
@@ -79,7 +79,7 @@ if (root) {
     const reader = new FileReader();
     reader.onload = () => renderEncoded(file, new Uint8Array(reader.result as ArrayBuffer));
     reader.onerror = () =>
-      showEncodeError(`Could not read "${file.name}" — the browser reported a read error. Try selecting it again.`);
+      showEncodeError(`Could not read "${file.name}" because the browser reported a read error. Try selecting it again.`);
     reader.readAsArrayBuffer(file);
   }
 
@@ -87,7 +87,7 @@ if (root) {
 
   downloadTxtBtn.addEventListener('click', () => {
     if (!b64Out.value) {
-      showToast('Nothing to download — encode a file first', 'error');
+      showToast('Nothing to download until you encode a file', 'error');
       return;
     }
     downloadText(b64Out.value, `${encodedFileName || 'file'}.base64.txt`);
@@ -147,7 +147,7 @@ if (root) {
     }
     if (raw.length > MAX_DECODE_CHARS) {
       decodeError.textContent =
-        'Input is longer than 15 million characters (about 10 MB decoded) — beyond what this tool handles in a browser tab.';
+        'Input is longer than 15 million characters (about 10 MB decoded), which is beyond what this tool handles in a browser tab.';
       return;
     }
 
@@ -158,7 +158,7 @@ if (root) {
         const comma = raw.indexOf(',');
         if (comma === -1) {
           decodeError.textContent =
-            'Malformed data URI — there is no comma separating the header from the payload.';
+            'Malformed data URI: there is no comma separating the header from the payload.';
           return;
         }
         const headerParts = raw.slice(5, comma).split(';');
@@ -174,12 +174,12 @@ if (root) {
       decodeError.textContent =
         e instanceof URIError
           ? 'This data URI has no ";base64" flag and its percent-encoding is malformed, so it cannot be decoded.'
-          : 'The Base64 payload is invalid — it contains characters outside A–Z, a–z, 0–9, + and /, or the length no longer lines up. Check nothing was cut off when copying.';
+          : 'The Base64 payload is invalid. It contains characters outside A–Z, a–z, 0–9, + and /, or the length no longer lines up. Check nothing was cut off when copying.';
       return;
     }
 
     if (bytes.length === 0) {
-      decodeError.textContent = 'The payload decoded to 0 bytes — the part after the comma appears to be missing.';
+      decodeError.textContent = 'The payload decoded to 0 bytes; the part after the comma appears to be missing.';
       return;
     }
 
@@ -189,6 +189,6 @@ if (root) {
     // Rebuild a normalised data URI so url-safe alphabets, stripped padding
     // and embedded whitespace in the input all still download correctly.
     downloadDataUrl(`data:${mime};base64,${bytesToBase64(bytes)}`, filename);
-    decodeInfo.textContent = `Decoded ${formatBytes(bytes.length)} of ${mime} → ${filename}`;
+    decodeInfo.textContent = `Decoded ${formatBytes(bytes.length)} of ${mime} as ${filename}`;
   });
 }

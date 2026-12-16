@@ -199,7 +199,7 @@ if (root) {
       [diffHours, plural(totalDays * 24, 'hour')],
     ]);
 
-    if (reversed) diffNote.textContent = 'The second date is earlier than the first — showing the span between them.';
+    if (reversed) diffNote.textContent = 'The second date is earlier than the first, so the span between them is shown.';
     else if (totalDays === 0) diffNote.textContent = 'Both dates fall on the same day.';
   }
 
@@ -247,7 +247,7 @@ if (root) {
     const today = todayLocal();
     if (ymdToMs(birth) > ymdToMs(today)) {
       setCells([[ageAge, '–'], [ageDays, '–'], [ageNext, '–']]);
-      ageError.textContent = 'That date is in the future — enter a past date of birth.';
+      ageError.textContent = 'That date is in the future. Enter a past date of birth.';
       return;
     }
 

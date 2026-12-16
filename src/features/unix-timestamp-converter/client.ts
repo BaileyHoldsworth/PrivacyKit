@@ -97,7 +97,7 @@ if (root) {
     if (raw.length > 32) {
       clearTimestampOutputs();
       errorEl.textContent =
-        'That is too long to be a timestamp — even microseconds only need 19 digits.';
+        'That is too long to be a timestamp, since even microseconds only need 19 digits.';
       return;
     }
     if (!NUMERIC.test(raw)) {
@@ -113,7 +113,7 @@ if (root) {
     const digits = raw.replace(/^[+-]/, '').split('.')[0]!.length;
     detectedEl.textContent =
       choice === 'auto'
-        ? `Interpreted as ${UNIT_LABELS[unit]} (${digits} digit${digits === 1 ? '' : 's'}) — use the unit selector to override.`
+        ? `Interpreted as ${UNIT_LABELS[unit]} (${digits} digit${digits === 1 ? '' : 's'}). Use the unit selector to override.`
         : `Reading the value as ${UNIT_LABELS[unit]}.`;
 
     const ms = unit === 's' ? n * 1000 : unit === 'ms' ? n : n / 1000;

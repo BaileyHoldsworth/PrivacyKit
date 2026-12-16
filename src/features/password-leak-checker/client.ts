@@ -176,7 +176,7 @@ if (root) {
         ? 'The request timed out after 10 seconds. Check your connection and try again.'
         : navigator.onLine
           ? 'Could not reach the Have I Been Pwned API (api.pwnedpasswords.com). It may be blocked by an extension or firewall.'
-          : 'You appear to be offline — checking a password against the breach database needs a network connection.';
+          : 'You appear to be offline, and checking a password against the breach database needs a network connection.';
     }
   }
 

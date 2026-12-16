@@ -23,10 +23,10 @@ if (root) {
 
   const HINTS = {
     component:
-      'encodeURIComponent escapes every reserved character, including / ? & = and # — ' +
-      'use it on a single value such as one query-string parameter.',
+      'encodeURIComponent escapes every reserved character, including / ? & = and #. ' +
+      'Use it on a single value such as one query-string parameter.',
     uri:
-      'encodeURI keeps URL structure intact (: / ? # & = + stay unescaped) — use it on a ' +
+      'encodeURI keeps URL structure intact (: / ? # & = + stay unescaped). Use it on a ' +
       'complete URL, never on a value that itself contains & or =.',
     decode:
       'Decoding uses decodeURIComponent, which reverses both encodeURIComponent and ' +
@@ -134,7 +134,7 @@ if (root) {
         encoded = perLine.checked ? raw.split(/\r\n|\r|\n/).map(encodeOne).join('\n') : encodeOne(raw);
       } catch {
         // Only unpaired surrogates (e.g. half an emoji from a bad paste) get here.
-        fail('The input contains an unpaired surrogate character that cannot be encoded — re-paste the text or remove the broken character.');
+        fail('The input contains an unpaired surrogate character that cannot be encoded. Re-paste the text or remove the broken character.');
         return;
       }
       output.value = encoded;
@@ -150,11 +150,11 @@ if (root) {
     } catch {
       const loc = locateDecodeError(text);
       if (!loc) {
-        fail('This input could not be decoded — check for broken % escapes.');
+        fail('This input could not be decoded. Check for broken % escapes.');
       } else if (loc.kind === 'escape') {
         const found = text.slice(loc.index + 1, loc.index + 3);
         fail(
-          `Broken escape at ${describePosition(text, loc.index)} — every “%” must be followed by two hex digits, ` +
+          `Broken escape at ${describePosition(text, loc.index)}: every “%” must be followed by two hex digits, ` +
             (found ? `but here it is followed by “${found}”. ` : 'but here the input ends. ') +
             'A literal percent sign must itself be encoded as %25.'
         );
@@ -162,7 +162,7 @@ if (root) {
         const snippet = text.slice(loc.index, loc.index + 12);
         fail(
           `The escape sequence at ${describePosition(text, loc.index)} (“${snippet}…”) is not valid UTF-8. ` +
-            'It was likely produced by a legacy encoder using Latin-1 — e.g. é as %E9 instead of %C3%A9.'
+            'It was likely produced by a legacy encoder using Latin-1, e.g. é as %E9 instead of %C3%A9.'
         );
       }
       return;

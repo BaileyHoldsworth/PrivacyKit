@@ -251,24 +251,24 @@ if (root) {
     errorEl.textContent = '';
 
     if (raw === '') {
-      showError('Enter a cron expression — for example */5 * * * * runs every five minutes.');
+      showError('Enter a cron expression. For example, */5 * * * * runs every five minutes.');
       return;
     }
     if (raw.length > 120) {
-      showError('That is far too long for a cron expression — expected 5 or 6 short fields separated by spaces.');
+      showError('That is far too long for a cron expression, which should be 5 or 6 short fields separated by spaces.');
       return;
     }
     if (raw.toLowerCase() === '@reboot') {
       englishEl.textContent = 'Runs once, at system start-up.';
       runDates = [];
-      setRunsMessage('@reboot has no calendar schedule — it fires when the machine boots, so there are no run times to predict.');
+      setRunsMessage('@reboot has no calendar schedule. It fires when the machine boots, so there are no run times to predict.');
       clearBreakdown();
       return;
     }
     const inputTokens = raw.split(/\s+/);
     if (!raw.startsWith('@') && (inputTokens.length < 5 || inputTokens.length > 6)) {
       showError(
-        `A cron expression has 5 space-separated fields (or 6 with a leading seconds field) — this one has ${inputTokens.length}.`
+        `A cron expression has 5 space-separated fields (or 6 with a leading seconds field), but this one has ${inputTokens.length}.`
       );
       return;
     }
@@ -277,7 +277,7 @@ if (root) {
     try {
       mods = await libs;
     } catch {
-      showError('The cron parsing code could not be loaded — check your connection and reload the page.');
+      showError('The cron parsing code could not be loaded. Check your connection and reload the page.');
       return;
     }
     if (my !== seq) return;

@@ -3,15 +3,15 @@
     <div class="field">
       <label for="url-direction">Direction</label>
       <select id="url-direction" class="select">
-        <option value="encode" selected>Encode — text to percent-encoding</option>
-        <option value="decode">Decode — percent-encoding to text</option>
+        <option value="encode" selected>Encode text to percent-encoding</option>
+        <option value="decode">Decode percent-encoding to text</option>
       </select>
     </div>
     <div class="field">
       <label for="url-style">Encoding function</label>
       <select id="url-style" class="select">
-        <option value="component" selected>encodeURIComponent — single value</option>
-        <option value="uri">encodeURI — whole URL</option>
+        <option value="component" selected>encodeURIComponent (single value)</option>
+        <option value="uri">encodeURI (whole URL)</option>
       </select>
     </div>
     <button
@@ -19,11 +19,11 @@
       class="btn"
       type="button"
       title="Move the output into the input and reverse direction"
-    >Swap ⇅</button>
+    >Swap</button>
   </div>
   <p class="field-hint" id="url-style-hint">
-    encodeURIComponent escapes every reserved character, including / ? &amp; = and # —
-    use it on a single value such as one query-string parameter.
+    encodeURIComponent escapes every reserved character, including / ? &amp; = and #.
+    Use it on a single value such as one query-string parameter.
   </p>
 
   <div class="field-row">

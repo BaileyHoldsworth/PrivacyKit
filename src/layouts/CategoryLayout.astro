@@ -18,7 +18,7 @@ const crumbs = [
   { name: 'Home', path: '/' },
   { name: cat.name, path },
 ];
-const title = `${cat.name} — Free Online Tools | PrivacyKit`;
+const title = `${cat.name}: Free Online Tools | PrivacyKit`;
 const num = String(CATEGORIES.findIndex((c) => c.slug === slug) + 1).padStart(2, '0');
 const sorted = [...tools].sort((a, b) => a.data.name.localeCompare(b.data.name));
 ---
@@ -32,7 +32,7 @@ const sorted = [...tools].sort((a, b) => a.data.name.localeCompare(b.data.name))
   <main class="container hub-page">
     <Breadcrumbs crumbs={crumbs} />
     <header class="page-head">
-      <p class="page-kicker"><span class="index-num">{num}</span> Category · {tools.length} tools</p>
+      <p class="page-kicker"><span class="index-num">{num}</span> {tools.length} tools in this category</p>
       <h1>{cat.name}</h1>
       <p class="tool-lede">{cat.description}</p>
     </header>

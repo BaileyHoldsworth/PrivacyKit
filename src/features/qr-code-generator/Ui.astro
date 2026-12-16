@@ -17,7 +17,7 @@
       class="pane pane-mono"
       rows="3"
       aria-label="Text or URL to encode"
-      placeholder="https://example.org/menu — or any text"
+      placeholder="https://example.org/menu (or any text)"
       spellcheck="false"></textarea>
   </div>
 
@@ -43,7 +43,7 @@
       </div>
       <label class="checkbox-row"><input type="checkbox" id="qr-wifi-hidden" /> Hidden network</label>
     </div>
-    <p class="field-hint">The password is stored in the code as readable text — share the code only with people who may know it.</p>
+    <p class="field-hint">The password is stored in the code as readable text, so share the code only with people who may know it.</p>
   </div>
 
   <div class="pane-group" id="qr-panel-vcard" style="display:none">
@@ -92,10 +92,10 @@
     <div class="field">
       <label for="qr-ec">Error correction</label>
       <select id="qr-ec" class="select">
-        <option value="L">L — ~7% recoverable, most capacity</option>
-        <option value="M" selected>M — ~15% recoverable</option>
-        <option value="Q">Q — ~25% recoverable</option>
-        <option value="H">H — ~30% recoverable, densest</option>
+        <option value="L">L: ~7% recoverable, most capacity</option>
+        <option value="M" selected>M: ~15% recoverable</option>
+        <option value="Q">Q: ~25% recoverable</option>
+        <option value="H">H: ~30% recoverable, densest</option>
       </select>
     </div>
     <div class="field">
@@ -128,7 +128,7 @@
         aria-label="Generated QR code preview"
         style="max-width:100%;height:auto"></canvas>
     </div>
-    <p id="qr-status" class="field-hint" aria-live="polite">Enter content above — the code renders as you type.</p>
+    <p id="qr-status" class="field-hint" aria-live="polite">Enter content above and the code renders as you type.</p>
   </div>
 
   <div class="pane-group">

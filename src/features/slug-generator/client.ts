@@ -58,7 +58,7 @@ if (root) {
     const li = document.createElement('li');
     const text = document.createElement('span');
     if (after) {
-      text.textContent = `${before} → ${after}`;
+      text.textContent = `${before} becomes ${after}`;
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'btn btn-ghost btn-sm';
@@ -68,7 +68,7 @@ if (root) {
       li.append(text, btn);
     } else {
       // Nothing survives stripping (e.g. a fully non-Latin or punctuation-only line).
-      text.textContent = `${before} → (no Latin letters or digits left after stripping)`;
+      text.textContent = `${before} gives no slug (no Latin letters or digits left after stripping)`;
       li.append(text);
     }
     return li;
@@ -80,13 +80,13 @@ if (root) {
     if (raw.length > MAX_INPUT_CHARS) {
       raw = raw.slice(0, MAX_INPUT_CHARS);
       messages.push(
-        `Input is longer than ${MAX_INPUT_CHARS.toLocaleString('en-AU')} characters — only the first ${MAX_INPUT_CHARS.toLocaleString('en-AU')} were converted.`
+        `Input is longer than ${MAX_INPUT_CHARS.toLocaleString('en-AU')} characters, so only the first ${MAX_INPUT_CHARS.toLocaleString('en-AU')} were converted.`
       );
     }
 
     const { max, valid } = readMaxLen();
     if (!valid) {
-      messages.push('Max length must be a whole number of 1 or more — the limit was ignored.');
+      messages.push('Max length must be a whole number of 1 or more. The limit was ignored.');
     }
 
     const sep = separatorSelect.value === '_' ? '_' : '-';
@@ -109,14 +109,14 @@ if (root) {
     list.appendChild(fragment);
 
     if (lines.length > MAX_RENDERED_ROWS) {
-      listHint.textContent = `Showing the first ${MAX_RENDERED_ROWS} of ${lines.length.toLocaleString('en-AU')} lines — “Copy all slugs” includes every one.`;
+      listHint.textContent = `Showing the first ${MAX_RENDERED_ROWS} of ${lines.length.toLocaleString('en-AU')} lines; “Copy all slugs” includes every one.`;
     } else if (lines.length === 0) {
       listHint.textContent = 'Converted slugs appear here as you type.';
     } else {
       listHint.textContent = '';
     }
 
-    countEl.textContent = `${lines.length.toLocaleString('en-AU')} ${lines.length === 1 ? 'line' : 'lines'} → ${allSlugs.length.toLocaleString('en-AU')} ${allSlugs.length === 1 ? 'slug' : 'slugs'}`;
+    countEl.textContent = `${lines.length.toLocaleString('en-AU')} ${lines.length === 1 ? 'line' : 'lines'} in, ${allSlugs.length.toLocaleString('en-AU')} ${allSlugs.length === 1 ? 'slug' : 'slugs'} out`;
     copyAllBtn.disabled = allSlugs.length === 0;
     error.textContent = messages.join(' ');
   }

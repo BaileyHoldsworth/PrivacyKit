@@ -50,7 +50,7 @@ const crumbs = [{ name: 'Home', path: '/' }, { name: 'Privacy policy', path }];
   </p>
   <ul>
     <li>
-      <strong>What Is My IP</strong> asks Cloudflare — with ipify as a fallback —
+      <strong>What Is My IP</strong> asks Cloudflare (with ipify as a fallback)
       which public IP address your connection is presenting. That request
       necessarily leaves your browser, because the point is to observe the
       address a remote server sees. Nothing else is sent, and the result is not
@@ -64,7 +64,7 @@ const crumbs = [{ name: 'Home', path: '/' }, { name: 'Privacy policy', path }];
     <li>
       <strong>Password Leak Checker</strong> hashes your password with SHA-1
       inside your browser and sends only the first five characters of that hash
-      to the Have I Been Pwned range API — a method called k-anonymity. Your
+      to the Have I Been Pwned range API, a method called k-anonymity. Your
       password, and the rest of its hash, never leave your browser.
     </li>
     <li>
@@ -129,8 +129,8 @@ const crumbs = [{ name: 'Home', path: '/' }, { name: 'Privacy policy', path }];
   <p>
     PrivacyKit uses <strong>Cloudflare Web Analytics</strong> to count visits.
     It sets no cookies, does not use local storage, and does not fingerprint
-    your browser. It records aggregate figures — pages viewed, the referring
-    site, country, and browser and device type — which PrivacyKit uses to see
+    your browser. It records aggregate figures (pages viewed, the referring
+    site, country, and browser and device type), which PrivacyKit uses to see
     which tools people find useful. It cannot be used to identify you, and it
     records nothing you enter into a tool.
   </p>
@@ -158,9 +158,9 @@ const crumbs = [{ name: 'Home', path: '/' }, { name: 'Privacy policy', path }];
   <p>
     PrivacyKit is hosted and served through Cloudflare, which acts as the site's
     host and content delivery network. Like any web host, Cloudflare processes
-    the standard information that every request carries — your IP address, the
+    the standard information that every request carries: your IP address, the
     time of the request, the page requested, and your browser's user-agent
-    string — in order to deliver the page and protect the site from abuse. This
+    string. It uses them to deliver the page and protect the site from abuse. This
     is ordinary request logging, handled under Cloudflare's own privacy terms;
     PrivacyKit does not combine it with anything else or use it to identify you.
   </p>

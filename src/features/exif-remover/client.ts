@@ -153,12 +153,12 @@ if (root) {
 
     try {
       if (file.size === 0) {
-        fail('Empty file (0 bytes) — there is nothing to clean.');
+        fail('Empty file (0 bytes), so there is nothing to clean.');
         return;
       }
       const type = detectType(file);
       if (!type) {
-        fail(`Unsupported format${file.type ? ` (${file.type})` : ''} — this tool cleans JPEG, PNG and WebP only.`);
+        fail(`Unsupported format${file.type ? ` (${file.type})` : ''}. This tool cleans JPEG, PNG and WebP only.`);
         return;
       }
       if (file.size > MAX_FILE_BYTES) {
@@ -170,14 +170,14 @@ if (root) {
       try {
         bitmap = await createImageBitmap(file);
       } catch {
-        fail('Could not decode this file — it may be corrupt, truncated, or not really a JPEG/PNG/WebP.');
+        fail('Could not decode this file. It may be corrupt, truncated, or not really a JPEG/PNG/WebP.');
         return;
       }
 
       if (bitmap.width > MAX_SIDE || bitmap.height > MAX_SIDE) {
         const dims = `${bitmap.width} × ${bitmap.height}`;
         bitmap.close();
-        fail(`${dims}px exceeds the browser's ${MAX_SIDE}px canvas limit — resize the image first.`);
+        fail(`${dims}px exceeds the browser's ${MAX_SIDE}px canvas limit, so resize the image first.`);
         return;
       }
 
@@ -196,8 +196,8 @@ if (root) {
       const delta = ((blob.size - file.size) / file.size) * 100;
       const deltaText = `${delta >= 0 ? '+' : '−'}${Math.abs(delta).toFixed(1)}%`;
       detail.textContent =
-        `${formatBytes(file.size)} → ${formatBytes(blob.size)} (${deltaText})` +
-        (fellBack ? ' · saved as PNG — this browser cannot encode WebP' : '');
+        `${formatBytes(file.size)} to ${formatBytes(blob.size)} (${deltaText})` +
+        (fellBack ? ' · saved as PNG because this browser cannot encode WebP' : '');
       detail.className = 'field-hint';
 
       // Prove it worked: parse the output with exifr and show the result.
@@ -216,13 +216,13 @@ if (root) {
           badgeRow.append(badge('No metadata found in original', ''));
         }
         if (after.count === 0) {
-          badgeRow.append(badge('Output verified — no metadata found', 'ok'));
+          badgeRow.append(badge('Output verified: no metadata found', 'ok'));
         } else {
           // Should be unreachable with a canvas re-encode; surface it honestly.
-          badgeRow.append(badge(`${after.count} field${after.count === 1 ? '' : 's'} still present — do not rely on this file`, 'danger'));
+          badgeRow.append(badge(`${after.count} field${after.count === 1 ? '' : 's'} still present; do not rely on this file`, 'danger'));
         }
       } else {
-        badgeRow.append(badge('Verification unavailable — metadata still stripped by the re-encode', 'warn'));
+        badgeRow.append(badge('Verification unavailable (metadata still stripped by the re-encode)', 'warn'));
       }
 
       const downloadBtn = document.createElement('button');

@@ -12,18 +12,18 @@
       autocapitalize="off"
       aria-describedby="rx-pattern-hint"
     />
-    <p class="field-hint" id="rx-pattern-hint">Write the pattern without surrounding slashes — pick flags below instead.</p>
+    <p class="field-hint" id="rx-pattern-hint">Write the pattern without surrounding slashes, and pick flags below instead.</p>
   </div>
 
   <fieldset class="field" style="border:none;padding:0">
     <legend class="field-hint" style="padding:0 0 var(--s-1)">Flags</legend>
     <div class="field-row">
-      <label class="checkbox-row"><input type="checkbox" id="rx-flag-g" checked /> g — global</label>
-      <label class="checkbox-row"><input type="checkbox" id="rx-flag-i" checked /> i — ignore case</label>
-      <label class="checkbox-row"><input type="checkbox" id="rx-flag-m" /> m — multiline ^ $</label>
-      <label class="checkbox-row"><input type="checkbox" id="rx-flag-s" /> s — dot matches newline</label>
-      <label class="checkbox-row"><input type="checkbox" id="rx-flag-u" /> u — unicode</label>
-      <label class="checkbox-row"><input type="checkbox" id="rx-flag-y" /> y — sticky</label>
+      <label class="checkbox-row"><input type="checkbox" id="rx-flag-g" checked /> g (global)</label>
+      <label class="checkbox-row"><input type="checkbox" id="rx-flag-i" checked /> i (ignore case)</label>
+      <label class="checkbox-row"><input type="checkbox" id="rx-flag-m" /> m (multiline ^ $)</label>
+      <label class="checkbox-row"><input type="checkbox" id="rx-flag-s" /> s (dot matches newline)</label>
+      <label class="checkbox-row"><input type="checkbox" id="rx-flag-u" /> u (unicode)</label>
+      <label class="checkbox-row"><input type="checkbox" id="rx-flag-y" /> y (sticky)</label>
     </div>
   </fieldset>
 
@@ -42,7 +42,7 @@
       autocomplete="off"
       placeholder="Paste the text to match against"
     >Send reports to alice.nguyen@dev.example.io by Friday.
-CC ops-team@example.co.nz — skip malformed entries like bob@@nowhere.</textarea>
+CC ops-team@example.co.nz; skip malformed entries like bob@@nowhere.</textarea>
   </div>
 
   <div class="field">
@@ -51,7 +51,7 @@ CC ops-team@example.co.nz — skip malformed entries like bob@@nowhere.</textare
       id="rx-replacement"
       class="pane pane-mono"
       type="text"
-      placeholder="$1, $<name>, $& — leave empty to skip the preview"
+      placeholder="$1, $<name>, $& (leave empty to skip the preview)"
       spellcheck="false"
       autocomplete="off"
       autocapitalize="off"
@@ -76,7 +76,7 @@ CC ops-team@example.co.nz — skip malformed entries like bob@@nowhere.</textare
       <span class="pane-label">Matches highlighted</span>
     </div>
     <div id="rx-highlight" class="pane pane-mono rx-highlight">Send reports to alice.nguyen@dev.example.io by Friday.
-CC ops-team@example.co.nz — skip malformed entries like bob@@nowhere.</div>
+CC ops-team@example.co.nz; skip malformed entries like bob@@nowhere.</div>
     <p class="field-hint" id="rx-status" aria-live="polite"></p>
   </div>
 

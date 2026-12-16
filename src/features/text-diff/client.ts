@@ -105,7 +105,7 @@ if (root) {
   function resetOutput(): void {
     const ph = document.createElement('span');
     ph.className = 'diff-placeholder';
-    ph.textContent = 'Differences appear here — removed text in red, added text in green.';
+    ph.textContent = 'Differences appear here, with removed text in red and added text in green.';
     output.replaceChildren(ph);
     statAdded.textContent = '–';
     statRemoved.textContent = '–';
@@ -123,7 +123,7 @@ if (root) {
     const total = original.value.length + changed.value.length;
     hint.textContent =
       total > LIVE_LIMIT
-        ? `Inputs total ${total.toLocaleString()} characters — live comparison is paused above ${LIVE_LIMIT.toLocaleString()}; press Compare to run it.`
+        ? `Inputs total ${total.toLocaleString()} characters. Live comparison is paused above ${LIVE_LIMIT.toLocaleString()}; press Compare to run it.`
         : DEFAULT_HINT;
   }
 
@@ -165,7 +165,7 @@ if (root) {
     if (truncated) {
       const note = document.createElement('p');
       note.className = 'field-hint';
-      note.textContent = `Preview truncated at ${RENDER_CAP.toLocaleString()} characters — Copy or Download for the complete diff.`;
+      note.textContent = `Preview truncated at ${RENDER_CAP.toLocaleString()} characters. Use Copy or Download for the complete diff.`;
       frag.appendChild(note);
     }
     output.replaceChildren(frag);
@@ -194,7 +194,7 @@ if (root) {
     }
     if (mode !== 'lines' && a.length + b.length > TOKEN_MODE_LIMIT) {
       fail(
-        `${mode === 'words' ? 'Word' : 'Character'} mode is capped at ${TOKEN_MODE_LIMIT.toLocaleString()} combined characters — switch to line mode for texts this size.`
+        `${mode === 'words' ? 'Word' : 'Character'} mode is capped at ${TOKEN_MODE_LIMIT.toLocaleString()} combined characters; switch to line mode for texts this size.`
       );
       return;
     }
@@ -202,7 +202,7 @@ if (root) {
     const mod = await loadDiff();
     if (id !== runId) return; // superseded while the engine loaded
     if (!mod) {
-      fail('Could not load the diff engine — it downloads from this site once on first use. Check your connection and try again.');
+      fail('Could not load the diff engine, which downloads from this site once on first use. Check your connection and try again.');
       return;
     }
 
@@ -221,7 +221,7 @@ if (root) {
     if (id !== runId) return;
     if (!parts) {
       fail(
-        `Comparison gave up after ${DIFF_TIMEOUT_MS / 1000} seconds — the texts are too large or too different for ${mode === 'lines' ? 'this' : mode === 'words' ? 'word' : 'character'} mode. Line mode handles big inputs best.`
+        `Comparison gave up after ${DIFF_TIMEOUT_MS / 1000} seconds because the texts are too large or too different for ${mode === 'lines' ? 'this' : mode === 'words' ? 'word' : 'character'} mode. Line mode handles big inputs best.`
       );
       return;
     }
@@ -271,7 +271,7 @@ if (root) {
 
   copyBtn.addEventListener('click', () => {
     if (!lastMarked) {
-      showToast('Nothing to copy yet — run a comparison first', 'error');
+      showToast('Nothing to copy yet. Run a comparison first', 'error');
       return;
     }
     void copyText(lastMarked);
@@ -279,7 +279,7 @@ if (root) {
 
   downloadBtn.addEventListener('click', () => {
     if (!lastMarked) {
-      showToast('Nothing to download yet — run a comparison first', 'error');
+      showToast('Nothing to download yet. Run a comparison first', 'error');
       return;
     }
     downloadText(lastMarked, 'text-diff.txt');

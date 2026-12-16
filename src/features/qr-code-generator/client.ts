@@ -93,10 +93,10 @@ if (root) {
         if (ssid.trim() === '') {
           return password === ''
             ? { prompt: 'Enter the network name (SSID) to build a Wi-Fi joining code.' }
-            : { error: 'Enter the network name (SSID) — phones need it to find the network.' };
+            : { error: 'Enter the network name (SSID). Phones need it to find the network.' };
         }
         if (security !== 'nopass' && password === '') {
-          return { error: `A ${security} network needs its password — or choose "Open (no password)".` };
+          return { error: `A ${security} network needs its password. Enter one, or choose "Open (no password)".` };
         }
         let out = `WIFI:T:${security};S:${wifiEsc(ssid)};`;
         if (security !== 'nopass') out += `P:${wifiEsc(password)};`;
@@ -112,7 +112,7 @@ if (root) {
         if (first === '' && last === '') {
           return phone === '' && email === '' && org === ''
             ? { prompt: 'Fill in the contact details to build a scannable vCard.' }
-            : { error: 'Add at least a first or last name — a vCard without a name field is invalid.' };
+            : { error: 'Add at least a first or last name, because a vCard without a name field is invalid.' };
         }
         const lines = [
           'BEGIN:VCARD',
@@ -129,7 +129,7 @@ if (root) {
       default: {
         const raw = textInput.value;
         if (raw.trim() === '') {
-          return { prompt: 'Enter content above — the code renders as you type.' };
+          return { prompt: 'Enter content above and the code renders as you type.' };
         }
         return { payload: raw };
       }
@@ -151,11 +151,11 @@ if (root) {
     const ll = luminance(lightInput.value);
     let msg = '';
     if (ld > ll) {
-      msg = 'Inverted colours — most scanners only read dark modules on a light background. Swap the two if scans fail.';
+      msg = 'Inverted colours: most scanners only read dark modules on a light background. Swap the two if scans fail.';
     } else {
       const ratio = (ll + 0.05) / (ld + 0.05);
       if (ratio < 3) {
-        msg = `Low contrast (${ratio.toFixed(1)}:1) — scanners need roughly 3:1 or better between code and background.`;
+        msg = `Low contrast (${ratio.toFixed(1)}:1). Scanners need roughly 3:1 or better between code and background.`;
       }
     }
     warnEl.textContent = msg;
@@ -218,7 +218,7 @@ if (root) {
           clearPreview();
           statusEl.textContent = '';
           errorEl.textContent =
-            'Could not load the QR encoder (a one-off static file) — you may be offline. Check your connection and type again to retry.';
+            'Could not load the QR encoder (a one-off static file); you may be offline. Check your connection and type again to retry.';
         }
         return;
       }
@@ -232,7 +232,7 @@ if (root) {
         currentPayload = null;
         clearPreview();
         statusEl.textContent = '';
-        errorEl.textContent = 'Could not render this content as a QR code — remove unusual characters and try again.';
+        errorEl.textContent = 'Could not render this content as a QR code. Remove unusual characters and try again.';
       }
       return;
     }
@@ -297,7 +297,7 @@ if (root) {
         const svg = await lib.toString(payload, { ...renderOptions(), type: 'svg' });
         downloadText(svg, 'qr-code.svg', 'image/svg+xml');
       } catch {
-        showToast('Could not build the SVG — check your connection and try again', 'error');
+        showToast('Could not build the SVG; check your connection and try again', 'error');
       }
     })();
   });

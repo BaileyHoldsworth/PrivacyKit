@@ -98,7 +98,7 @@ if (root) {
     // Information we collect
     const collect: string[] = [];
     if (cfg.accounts)
-      collect.push('Account details you provide when you register — such as your name, email address, and a password (stored only as a secure hash).');
+      collect.push('Account details you provide when you register, such as your name, email address, and a password (stored only as a secure hash).');
     if (cfg.contact)
       collect.push('Information you submit through contact or enquiry forms, including your name, email address, and the content of your message.');
     if (cfg.newsletter)
@@ -106,13 +106,13 @@ if (root) {
     if (cfg.payments)
       collect.push('Order and billing details needed to process a purchase. Card payments are handled by a third-party payment processor (such as Stripe or PayPal); we do not see or store full card numbers.');
     if (cfg.logs)
-      collect.push('Standard server log data your browser sends automatically — your IP address, browser type, referring page, and the date and time of each request.');
+      collect.push('Standard server log data your browser sends automatically: your IP address, browser type, referring page, and the date and time of each request.');
     if (cfg.cookies)
       collect.push('Information stored in cookies and similar technologies on your device (see the Cookies section below).');
     if (cfg.analytics)
       collect.push(
         cfg.provider === 'plausible' || cfg.provider === 'fathom'
-          ? `Aggregated, anonymous usage data collected by ${pName} — such as pages viewed and general device type — with no cookies or personal identifiers.`
+          ? `Aggregated, anonymous usage data collected by ${pName} (such as pages viewed and general device type) with no cookies or personal identifiers.`
           : `Usage data collected by ${pName} to understand how visitors use the site, such as pages viewed, approximate location, and device and browser type.`
       );
     if (collect.length === 0)
@@ -137,7 +137,7 @@ if (root) {
     // Cookies
     if (cfg.cookies) {
       b.push({ tag: 'h2', text: 'Cookies' });
-      b.push({ tag: 'p', text: 'We use cookies — small text files stored by your browser — to keep the site working and to remember your preferences.' });
+      b.push({ tag: 'p', text: 'We use cookies (small text files stored by your browser) to keep the site working and to remember your preferences.' });
       const ck = [`Essential cookies required for core features such as ${cfg.accounts ? 'signing in and ' : ''}security.`];
       if (cookieAnalytics) ck.push(`Analytics cookies set by ${pName} that count visits and measure usage.`);
       if (cfg.ads) ck.push('Advertising cookies set by our ad partners to show and measure ads.');
@@ -149,7 +149,7 @@ if (root) {
     if (cfg.analytics) {
       b.push({ tag: 'h2', text: 'Analytics' });
       const map: Record<string, string> = {
-        google: "We use Google Analytics to see how visitors use the site. It sets cookies and sends usage data — including a shortened version of your IP address — to Google, which processes it under its own privacy policy. You can opt out by installing Google's browser add-on.",
+        google: "We use Google Analytics to see how visitors use the site. It sets cookies and sends usage data to Google, including a shortened version of your IP address, and Google processes it under its own privacy policy. You can opt out by installing Google's browser add-on.",
         plausible: 'We use Plausible, a privacy-focused analytics service. It does not use cookies, does not collect personal data, and does not track you across other websites.',
         fathom: 'We use Fathom Analytics, a privacy-focused service that does not use cookies or collect personal data, and does not track you across other sites.',
         matomo: 'We use Matomo for analytics, configured to anonymise IP addresses. Aggregated usage data is stored on our behalf and is not shared with third parties for advertising.',
@@ -187,7 +187,7 @@ if (root) {
     const ret: string[] = [];
     if (cfg.accounts) ret.push('Account data for as long as your account is active, and for a reasonable period afterwards.');
     if (cfg.contact) ret.push('Enquiry messages for as long as needed to resolve them and keep a support record.');
-    if (cfg.logs) ret.push('Server logs for a limited period — typically weeks to a few months — before deletion or anonymisation.');
+    if (cfg.logs) ret.push('Server logs for a limited period (typically weeks to a few months) before deletion or anonymisation.');
     b.push({ tag: 'h2', text: 'How long we keep it' });
     if (ret.length) {
       b.push({ tag: 'p', text: 'We keep personal information only as long as we need it:' });
@@ -229,7 +229,7 @@ if (root) {
       });
       b.push({ tag: 'p', text: `Contact us at ${email}. If you are not satisfied with our response, you can complain to the Office of the Australian Information Commissioner (OAIC).` });
     } else if (cfg.country === 'us') {
-      b.push({ tag: 'p', text: 'If you are a California resident, the CCPA/CPRA gives you the right to know what personal information we collect, to request its deletion or correction, and to opt out of its sale or sharing — we do not sell your personal information. Several other US states now have similar laws. We will not discriminate against you for exercising these rights.' });
+      b.push({ tag: 'p', text: 'If you are a California resident, the CCPA/CPRA gives you the right to know what personal information we collect, to request its deletion or correction, and to opt out of its sale or sharing. We do not sell your personal information. Several other US states now have similar laws. We will not discriminate against you for exercising these rights.' });
       b.push({ tag: 'p', text: `To make a request, contact us at ${email}.` });
     } else if (cfg.country === 'ca') {
       b.push({ tag: 'p', text: "Under Canada's Personal Information Protection and Electronic Documents Act (PIPEDA), you can ask to access the personal information we hold about you and request corrections." });
@@ -363,14 +363,14 @@ if (root) {
     const problems: string[] = [];
 
     if (name.length > MAX_NAME) {
-      errorEl.textContent = `Site name is ${name.length} characters — keep it under ${MAX_NAME}.`;
+      errorEl.textContent = `Site name is ${name.length} characters; keep it under ${MAX_NAME}.`;
       setPlaceholder('Shorten the site name to generate a policy.');
       setOutputsEnabled(false);
       return;
     }
     if (!name) {
       errorEl.textContent = '';
-      setPlaceholder('Enter your site name above and tick what applies — your draft policy appears here.');
+      setPlaceholder('Enter your site name above and tick what applies. Your draft policy appears here.');
       setOutputsEnabled(false);
       return;
     }
@@ -378,12 +378,12 @@ if (root) {
     let email = '';
     if (rawEmail) {
       if (rawEmail.length > MAX_EMAIL || !EMAIL_RE.test(rawEmail)) {
-        problems.push('That contact email does not look valid — the policy uses a placeholder until it is fixed.');
+        problems.push('That contact email does not look valid, so the policy uses a placeholder until it is fixed.');
       } else {
         email = rawEmail;
       }
     } else {
-      problems.push('Add a contact email so visitors can reach you — a placeholder is used meanwhile.');
+      problems.push('Add a contact email so visitors can reach you. A placeholder is used meanwhile.');
     }
 
     let url: string | null = null;
@@ -392,7 +392,7 @@ if (root) {
         problems.push('The URL is unusually long and was ignored.');
       } else {
         url = normaliseUrl(rawUrl);
-        if (!url) problems.push('That URL does not look valid — use something like https://example.com.');
+        if (!url) problems.push('That URL does not look valid. Use something like https://example.com.');
       }
     }
 

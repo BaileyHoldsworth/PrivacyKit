@@ -1,6 +1,6 @@
 ---
 name: Date Calculator
-title: Date Calculator — Days Between Dates & Age | PrivacyKit
+title: Date Calculator for Days Between Dates & Age | PrivacyKit
 description: Find the days, weeks and months between two dates, add or subtract a duration from any date, or work out an exact age and the days until the next birthday.
 category: datetime
 keywords:
@@ -29,7 +29,7 @@ faqs:
   - q: Are both the start and end dates included in the "days between" total?
     a: >-
       The total-days figure is the gap between the two dates, so it counts the
-      steps rather than the dates themselves — 6 July to 9 July is 3 days. The
+      steps rather than the dates themselves: 6 July to 9 July is 3 days. The
       weekday figure counts dates instead, and includes both ends, so it can
       read one higher than you might expect. Each line says which it is where it
       appears.
@@ -44,7 +44,7 @@ faqs:
       Age uses the same year/month/day breakdown, measured from the birth date
       to today's local date, plus the total days lived. For a 29 February
       birthday in a non-leap year the "next birthday" countdown falls back to
-      28 February — so from mid-2026, a 29 February birthday next comes due on
+      28 February. From mid-2026, for example, a 29 February birthday next comes due on
       28 February 2027.
   - q: Why might another date calculator show a slightly different month count?
     a: >-
@@ -55,7 +55,7 @@ faqs:
       a different order, can differ by a day or a month at the boundaries.
   - q: Can I count only working days between two dates?
     a: >-
-      Yes — the weekdays line counts Monday-to-Friday dates in the range and
+      Yes. The weekdays line counts Monday-to-Friday dates in the range and
       leaves out every Saturday and Sunday. It has no calendar of public
       holidays, which differ by country and state, so subtract those yourself if
       you need an exact working-day figure for leave or delivery estimates.
@@ -64,7 +64,7 @@ faqs:
 ## How to use
 
 1. Choose a mode with the three buttons at the top: **Difference** measures the gap between two dates, **Add / subtract** shifts a date by a duration, and **Age** reads a birth date.
-2. In Difference, set a **From date** and a **To date** — both start on today. The result list fills in as you type, giving the span as years/months/days alongside total days, weeks, weekdays and hours.
+2. In Difference, set a **From date** and a **To date** (both start on today). The result list fills in as you type, giving the span as years/months/days alongside total days, weeks, weekdays and hours.
 3. In Add / subtract, enter a **Start date**, pick **Add** or **Subtract**, then type any mix of years, months, weeks and days. Blank fields count as zero.
 4. In Age, enter a **Date of birth**; the picker refuses future dates. You get an exact age, the number of days lived, and the date of the next birthday.
 5. Use the **Copy** button beside any line to lift a single figure without selecting text by hand.
@@ -73,7 +73,7 @@ faqs:
 
 Every figure comes from plain calendar arithmetic run in UTC, so each day is a clean 24 hours and no daylight-saving shift can nudge a count. The days-between total counts the steps from one date to the other, while the weekday line instead tallies the Monday-to-Friday dates in the range and includes both ends. Month spans use a clamp-to-month-end rule: the tool advances whole months from the start, and when a target month is too short for the start day, it settles on that month's final day.
 
-Adding a duration follows a fixed order — years and months first, under the same clamp, then weeks and days as a flat run of 24-hour steps. Worked example: begin on **31 August 2025**, choose **Add**, and enter **6 months** and **2 weeks**. Six months on from 31 August reaches February 2026, which holds only 28 days in this non-leap year, so the day clamps back to **28 February 2026**. The 14 days of the two weeks then roll it forward to **14 March 2026** — a Saturday, written **2026-03-14** in ISO form. Apply those days before the months and the answer would drift; fixing the order keeps it repeatable.
+Adding a duration follows a fixed order: years and months first, under the same clamp, then weeks and days as a flat run of 24-hour steps. Worked example: begin on **31 August 2025**, choose **Add**, and enter **6 months** and **2 weeks**. Six months on from 31 August reaches February 2026, which holds only 28 days in this non-leap year, so the day clamps back to **28 February 2026**. The 14 days of the two weeks then roll it forward to **14 March 2026**, a Saturday, written **2026-03-14** in ISO form. Apply those days before the months and the answer would drift; fixing the order keeps it repeatable.
 
 ## Use cases & limitations
 

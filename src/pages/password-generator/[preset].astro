@@ -43,7 +43,7 @@ const crumbs = [
     <h1>{titleCap} generator</h1>
     <p class="tool-lede">{description}</p>
     <p class="privacy-badge privacy-badge-local">
-      Runs 100% in your browser — nothing you generate leaves your device.
+      Runs 100% in your browser. Nothing you generate leaves your device.
     </p>
 
     <Ui length={preset.length} sets={preset.sets} />
@@ -53,7 +53,7 @@ const crumbs = [
       <p>{preset.note}</p>
       <p>
         With the character sets shown above, each position is drawn from a pool of {poolSize}
-        possibilities, so this password carries roughly <strong>{bits} bits of entropy</strong> —
+        possibilities, so this password carries roughly <strong>{bits} bits of entropy</strong>, or
         about 10<sup>{Math.round(combos)}</sup> equally likely combinations. Every character comes
         from <code>crypto.getRandomValues()</code> using rejection sampling, so there is no
         modulo bias skewing the result. Press the button above to generate a fresh one; the

@@ -105,7 +105,7 @@ if (root) {
     const keyword = raw.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 24);
     error.textContent =
       raw && !keyword
-        ? 'Keyword needs at least one letter or number — generating without it.'
+        ? 'Keyword needs at least one letter or number. Generating without it.'
         : '';
 
     const style = currentStyle();
@@ -159,7 +159,7 @@ if (root) {
   });
   copyAllBtn.addEventListener('click', () => {
     if (currentNames.length === 0) {
-      showToast('Nothing to copy yet — generate some names first', 'error');
+      showToast('Nothing to copy yet: generate some names first', 'error');
       return;
     }
     void copyText(currentNames.join('\n'));

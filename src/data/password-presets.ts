@@ -20,7 +20,7 @@ export const PASSWORD_PRESETS: PasswordPreset[] = [
     length: 8,
     sets: { lower: true, upper: true, numbers: true, symbols: true },
     label: '8-character password',
-    note: 'Eight characters is the old minimum many sites still enforce — fine for a throwaway account behind a rate-limited login, but short enough that you should not reuse it anywhere that matters.',
+    note: 'Eight characters is the old minimum many sites still enforce. It is fine for a throwaway account behind a rate-limited login, but short enough that you should not reuse it anywhere that matters.',
   },
   {
     slug: '12-characters',
@@ -41,7 +41,7 @@ export const PASSWORD_PRESETS: PasswordPreset[] = [
     length: 20,
     sets: { lower: true, upper: true, numbers: true, symbols: true },
     label: '20-character password',
-    note: 'Twenty characters is a sensible default when a password manager does the remembering — there is no memorability cost, so you may as well take the extra margin.',
+    note: 'Twenty characters is a sensible default when a password manager does the remembering; there is no memorability cost, so you may as well take the extra margin.',
   },
   {
     slug: '24-characters',
@@ -55,7 +55,7 @@ export const PASSWORD_PRESETS: PasswordPreset[] = [
     length: 32,
     sets: { lower: true, upper: true, numbers: true, symbols: true },
     label: '32-character password',
-    note: 'Thirty-two characters is effectively a passphrase-strength secret in symbol form — useful as an API secret or a key you paste once and store in a manager.',
+    note: 'Thirty-two characters is effectively a passphrase-strength secret in symbol form, useful as an API secret or a key you paste once and store in a manager.',
   },
   {
     slug: '64-characters',

@@ -41,7 +41,7 @@ it security is like locking a door and taping the key to the front of it.
 Base64 was never meant to protect anything. It solves a transport problem.
 Plenty of channels only reliably carry printable text: the body of an email,
 a value inside JSON, an XML attribute, a URL, an SVG `data:` URI. Push raw
-binary — an image, a compiled key, a gzip blob — through one of those and a
+binary (an image, a compiled key, a gzip blob) through one of those and a
 stray control byte or a `<` can corrupt the payload or break the parser.
 
 The fix is to re-express arbitrary bytes using only a safe 64-character set:
@@ -49,13 +49,13 @@ The fix is to re-express arbitrary bytes using only a safe 64-character set:
 URL-safe variant). Every byte value survives the round trip. That is the whole
 job. The [Base64 encoder / decoder](/tools/base64-encoder-decoder/) does exactly
 this in the browser, and its decode direction will happily turn any Base64 back
-into text — which is the point being made here.
+into text, which is the point being made here.
 
 ## The ⁴⁄₃ size tax
 
 Base64 takes input three bytes at a time. Those 24 bits get carved into four
-chunks of six bits each, and every chunk — a number somewhere between 0 and 63 —
-selects one entry from the table. So **3 bytes in, 4 characters out** — the
+chunks of six bits each, and every chunk, a number somewhere between 0 and 63,
+selects one entry from the table. So **3 bytes in, 4 characters out**, and the
 output is always about 4/3, or 33%, larger than the input.
 
 When the input length is not a clean multiple of 3, the last group is padded
@@ -72,8 +72,8 @@ text.
 
 ## A worked example: "encoding" a credential
 
-Say an app stores an HTTP Basic Auth credential — username `admin`, password
-`hunter2` — as the 13-byte string `admin:hunter2`, and Base64s it before dropping
+Say an app stores an HTTP Basic Auth credential (username `admin`, password
+`hunter2`) as the 13-byte string `admin:hunter2`, and Base64s it before dropping
 it into an `Authorization` header. Watch the first three bytes.
 
 The characters `adm` are the byte values `[97, 100, 109]`. In binary:
@@ -110,16 +110,16 @@ This is the recurring incident pattern, and it is generic rather than exotic:
 credentials Base64ed into config files, API keys "obfuscated" in mobile apps,
 tokens tucked into cookies. Reviewers who see `YWRtaW46aHVudGVyMg==` and assume
 it is safe are the reason the pattern persists. The [JWT security mistakes
-guide](/guides/jwt-security-mistakes/) covers a close cousin — a JWT's header and
+guide](/guides/jwt-security-mistakes/) covers a close cousin: a JWT's header and
 payload are just URL-safe Base64, fully readable, and the signature is the only
 part doing security work.
 
-## Encryption and hashing — and when each is right
+## Encryption, hashing and when each is right
 
 If the goal is genuine secrecy, you need **encryption**: a keyed, reversible
 transform. Feed `admin:hunter2` and a secret key into AES-256-GCM and you get
 ciphertext plus an authentication tag. Without the key, recovering the plaintext
-means brute-forcing a 256-bit space — 2²⁵⁶ possibilities, more than the atoms in
+means brute-forcing a 256-bit space of 2²⁵⁶ possibilities, more than the atoms in
 the observable universe. With the key, decryption is instant. The secret lives
 in the key, not the algorithm.
 
@@ -130,7 +130,7 @@ one-way transform. Run `letmein` through SHA-256 and you always get:
 1c8bfe8f801d79745c4631d09fff36c82aa37fc4cce4fc946683d7b336b63032
 ```
 
-That is 256 bits — 64 hex characters — no matter how long the input was. Add a
+That is 256 bits (64 hex characters) no matter how long the input was. Add a
 single trailing space and the digest changes completely:
 
 ```
@@ -142,22 +142,22 @@ confirm all of this in the [hash generator](/tools/hash-generator/) by hashing
 the same input twice and then nudging one character. One honest caveat: a bare
 hash is fine for detecting whether bytes changed, but it is the wrong tool for
 storing passwords. Short or common inputs get cracked by hashing every dictionary
-word and comparing — which is why password storage uses slow, salted functions
+word and comparing. That is why password storage uses slow, salted functions
 like bcrypt or Argon2, and why real leak checks lean on clever protocols instead
 of naked hashes (see [how a leak check works without seeing your
 password](/guides/hibp-k-anonymity/)).
 
 ## What to do next
 
-- If you see a scrambled string and want to know what it holds, **decode it** —
-  do not assume it is protected. The [Base64
+- If you see a scrambled string and want to know what it holds, **decode it**
+  rather than assuming it is protected. The [Base64
   decoder](/tools/base64-encoder-decoder/) reverses it in the browser, with
   nothing uploaded.
 - If you need something to stay **secret in transit or at rest**, encrypt it with
-  a vetted library (AES-GCM, libsodium, age) and manage the key properly — the
+  a vetted library (AES-GCM, libsodium, age) and manage the key properly. The
   key is the security, so guard it accordingly.
-- If you need to **verify integrity** — that a download or a record has not been
-  tampered with — hash it and compare digests in the [hash
+- If you need to **verify integrity** (that a download or a record has not been
+  tampered with), hash it and compare digests in the [hash
   generator](/tools/hash-generator/).
 
 Base64 earns its place as plumbing: reliable, reversible, everywhere. Just never

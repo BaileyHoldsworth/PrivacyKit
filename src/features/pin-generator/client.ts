@@ -20,7 +20,7 @@ if (root) {
   const noteEl = $('#pin-note', root)!;
 
   const DIGITS = '0123456789';
-  const LOCKOUT_NOTE = "A PIN's main protection is the device's lockout policy, not its entropy — see the FAQ below.";
+  const LOCKOUT_NOTE = "A PIN's main protection is the device's lockout policy, not its entropy (see the FAQ below).";
 
   let selectedLength: number | 'custom' = 6;
   let currentPins: string[] = [];
@@ -143,7 +143,7 @@ if (root) {
         // Practically unreachable (filters keep >90% of the keyspace), but the
         // rejection loop is capped so a logic bug can never hang the page.
         error.textContent =
-          'No PIN passed the filters after 1,000 attempts — try relaxing a filter.';
+          'No PIN passed the filters after 1,000 attempts. Try relaxing a filter.';
         return;
       }
       pins.push(pin);

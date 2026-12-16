@@ -29,8 +29,8 @@ if (root) {
   const SAMPLE_YAML =
     'job: TT-1042\ntrade: electrician\nonsite: true\nhours: 6.5\n' +
     'parts:\n  - RCD switch\n  - 2.5mm cable\nclient:\n  name: Marlow\n  suburb: Fremantle\n';
-  const PLACEHOLDER_JSON = 'Paste JSON — e.g. {"service": "api", "replicas": 3}';
-  const PLACEHOLDER_YAML = 'Paste YAML — e.g. {service: api, replicas: 3}';
+  const PLACEHOLDER_JSON = 'Paste JSON, e.g. {"service": "api", "replicas": 3}';
+  const PLACEHOLDER_YAML = 'Paste YAML, e.g. {service: api, replicas: 3}';
 
   let direction: 'j2y' | 'y2j' = 'j2y';
 
@@ -98,8 +98,8 @@ if (root) {
     const j2y = direction === 'j2y';
     inputLabel.textContent = j2y ? 'JSON input' : 'YAML input';
     outputLabel.textContent = j2y ? 'YAML output' : 'JSON output';
-    directionBadge.textContent = j2y ? 'JSON → YAML' : 'YAML → JSON';
-    swapBtn.textContent = j2y ? '⇄ Swap to YAML → JSON' : '⇄ Swap to JSON → YAML';
+    directionBadge.textContent = j2y ? 'JSON to YAML' : 'YAML to JSON';
+    swapBtn.textContent = j2y ? 'Swap (YAML to JSON)' : 'Swap (JSON to YAML)';
     input.setAttribute('placeholder', j2y ? PLACEHOLDER_JSON : PLACEHOLDER_YAML);
     output.setAttribute('placeholder', j2y ? 'YAML appears here as you type' : 'JSON appears here as you type');
     // Minify only shapes JSON output, so it is inert while producing YAML.
@@ -125,7 +125,7 @@ if (root) {
       lib = await ensureYaml();
     } catch {
       if (token !== runToken) return;
-      error.textContent = 'Could not load the YAML engine — check your connection and reload the page.';
+      error.textContent = 'Could not load the YAML engine. Check your connection and reload the page.';
       return;
     }
     if (token !== runToken || !lib) return; // a newer keystroke already superseded this run
@@ -202,7 +202,7 @@ if (root) {
 
   downloadBtn.addEventListener('click', () => {
     if (!output.value) {
-      showToast('Nothing to download yet — enter a document to convert first', 'error');
+      showToast('Nothing to download yet; enter a document to convert first', 'error');
       return;
     }
     const yaml = direction === 'j2y';

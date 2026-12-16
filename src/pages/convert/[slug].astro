@@ -26,7 +26,7 @@ const targetValue =
   : targetName === 'hex' ? n.toString(16).toUpperCase()
   : targetName === 'octal' ? n.toString(8)
   : n.toString(10);
-const title = `${preset.value} in ${targetName} — Number Base Converter`;
+const title = `${preset.value} in ${targetName}: Number Base Converter`;
 const description = `${preset.value} in ${targetName} is ${targetValue}. Full conversion of ${preset.value} (${fromName}) to binary ${n.toString(2)}, decimal ${n.toString(10)} and hex ${n.toString(16).toUpperCase()}.`;
 const crumbs = [
   { name: 'Home', path: '/' },
@@ -68,8 +68,8 @@ const crumbs = [
         Each base just uses a different set of digits for the same quantity. Reading
         <code>{preset.value}</code> as a {fromName} number gives the decimal value
         <strong>{n.toString(10)}</strong>; expressing that same value in base two, eight or sixteen
-        produces the rows above. To convert any number between bases — including custom bases from 2
-        to 36 — use the <a href="/tools/number-base-converter/">number base converter</a>.
+        produces the rows above. To convert any number between bases, including custom bases from 2
+        to 36, use the <a href="/tools/number-base-converter/">number base converter</a>.
       </p>
     </article>
   </main>

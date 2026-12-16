@@ -8,7 +8,7 @@ export async function copyText(text: string): Promise<boolean> {
     showToast('Copied to clipboard');
     return true;
   } catch {
-    showToast('Copy failed — select and copy manually', 'error');
+    showToast('Copy failed. Select the text and copy it manually.', 'error');
     return false;
   }
 }

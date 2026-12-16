@@ -97,8 +97,8 @@ if (root) {
       typeBadge.className = 'badge badge-warn';
       urlNote.hidden = false;
       urlNote.textContent = host
-        ? `Caution: this link points to ${host}. Check it before opening — this reader will not open it for you.`
-        : 'Caution: this looks like a link. Check it before opening — this reader will not open it for you.';
+        ? `Caution: this link points to ${host}. Check it before opening; this reader will not open it for you.`
+        : 'Caution: this looks like a link. Check it before opening; this reader will not open it for you.';
     } else {
       typeBadge.className = 'badge';
       urlNote.hidden = true;
@@ -176,7 +176,7 @@ if (root) {
     setError('');
 
     if (file.size === 0) {
-      setError(`"${file.name}" is empty (0 bytes) — there's no image to read.`);
+      setError(`"${file.name}" is empty (0 bytes), so there's no image to read.`);
       return;
     }
     if (file.type && !file.type.startsWith('image/')) {
@@ -192,7 +192,7 @@ if (root) {
     } catch {
       if (token !== runId) return;
       setStatus('');
-      setError(`Couldn't read "${file.name}" as an image — the file may be corrupt or an unsupported format.`);
+      setError(`Couldn't read "${file.name}" as an image. The file may be corrupt or an unsupported format.`);
       return;
     }
     if (token !== runId) {
@@ -207,7 +207,7 @@ if (root) {
       releaseSource(source);
       if (token !== runId) return;
       setStatus('');
-      setError('Could not load the QR decoder (a one-off script) — you may be offline. Reconnect and try again.');
+      setError('Could not load the QR decoder (a one-off script). You may be offline; reconnect and try again.');
       return;
     }
     if (token !== runId) {
@@ -222,7 +222,7 @@ if (root) {
 
     if (!imageData) {
       setStatus('');
-      setError('This image could not be processed in the browser — try a smaller or re-exported file.');
+      setError('This image could not be processed in the browser. Try a smaller or re-exported file.');
       return;
     }
 
@@ -234,7 +234,7 @@ if (root) {
     } else {
       setStatus('');
       setError(
-        'No QR code found in this image. Make sure the whole code is visible, in focus, and not too small — then upload it again.'
+        'No QR code found in this image. Make sure the whole code is visible, in focus, and not too small, then upload it again.'
       );
     }
   }
@@ -293,7 +293,7 @@ if (root) {
     } catch {
       cameraBtn.disabled = false;
       setStatus('');
-      setError('Could not load the QR decoder — you may be offline. Reconnect and try again.');
+      setError('Could not load the QR decoder. You may be offline, so reconnect and try again.');
       return;
     }
 

@@ -1,6 +1,6 @@
 ---
 name: SQL Formatter
-title: SQL Formatter — Beautify & Format SQL Queries | PrivacyKit
+title: "SQL Formatter: Beautify & Format SQL Queries | PrivacyKit"
 description: Beautify messy SQL entirely in your browser. Pick the dialect (PostgreSQL, MySQL, SQLite and more), set keyword case and indent width, then copy or download.
 category: text
 keywords:
@@ -24,7 +24,7 @@ faqs:
     a: >-
       No. The formatter is the `sql-formatter` library running inside your
       browser tab; the query never leaves your device and nothing is stored.
-      Open your browser's network tab and format away — your query never
+      Open your browser's network tab and format away; your query never
       appears in a request. Because everything is local, the tool also keeps working offline
       once the page has loaded.
   - q: Why does it show a parse error on valid-looking SQL?
@@ -38,14 +38,14 @@ faqs:
   - q: Does formatting change what my query does?
     a: >-
       It only rewrites whitespace and, if you ask it to, the case of keywords.
-      Table names, column names, string literals and numbers are left intact —
-      set keyword case to UPPERCASE and `WHERE city = 'São Paulo'` keeps its
+      Table names, column names, string literals and numbers are left intact.
+      Set keyword case to UPPERCASE and `WHERE city = 'São Paulo'` keeps its
       exact value, only `WHERE` and `AND` change. The logic and results of the
       query are never altered.
   - q: Which dialect should I pick?
     a: >-
       Choose the database you actually run. The dialect controls the keyword
-      list and the syntax the parser will accept — PostgreSQL understands `$1`
+      list and the syntax the parser will accept: PostgreSQL understands `$1`
       and `ILIKE`, MySQL and MariaDB use backtick-quoted identifiers, SQL Server
       has `TOP` and square-bracket identifiers. If you are writing portable ANSI
       SQL, "Standard SQL" is the strictest check.
@@ -57,7 +57,7 @@ faqs:
   - q: Is there a size limit?
     a: >-
       Formatting runs on the page's main thread, so live formatting pauses above
-      50,000 characters — past that, keep editing and press Format (or
+      50,000 characters. Past that, keep editing and press Format (or
       Ctrl+Enter in the editor) when you are ready. Input beyond about 2,000,000
       characters is refused with a message instead of freezing the tab; split a
       very large dump and format it in parts.
@@ -66,14 +66,14 @@ faqs:
 ## How to use
 
 1. Paste or type your query into the **SQL input** box. As long as it stays under 50,000 characters, the formatted version updates while you type.
-2. Set **Dialect** to the database you actually run — PostgreSQL, MySQL, SQL Server and a dozen others — so the parser accepts that vendor's syntax.
+2. Set **Dialect** to the database you actually run (PostgreSQL, MySQL, SQL Server and a dozen others) so the parser accepts that vendor's syntax.
 3. Choose a **Keyword case**: UPPERCASE, lowercase, or Preserve to leave `Select` and `select` exactly as you wrote them.
-4. Pick an **Indent** unit — two spaces, four spaces, or tabs — to match your project's house style.
+4. Pick an **Indent** unit of two spaces, four spaces or tabs to match your project's house style.
 5. Read the result in **Formatted SQL**, then **Copy** it or **Download** it as a `.sql` file. For a query over the live limit, press **Format** (or Ctrl+Enter) to run it on demand.
 
 ## How it works
 
-Behind the box is the open-source `sql-formatter` library, running in the page. It doesn't nudge your whitespace around; it tokenises the query against the grammar for the dialect you picked, builds a structured list of clauses, keywords, identifiers and literals, then re-prints that structure with consistent spacing and line breaks. Only two things in the output are yours to steer — the case of reserved keywords and the indent unit. Identifiers, string literals and numbers pass through untouched, which is why switching to UPPERCASE never rewrites a table name or a value inside quotes.
+Behind the box is the open-source `sql-formatter` library, running in the page. It doesn't nudge your whitespace around; it tokenises the query against the grammar for the dialect you picked, builds a structured list of clauses, keywords, identifiers and literals, then re-prints that structure with consistent spacing and line breaks. Only two things in the output are yours to steer: the case of reserved keywords and the indent unit. Identifiers, string literals and numbers pass through untouched, which is why switching to UPPERCASE never rewrites a table name or a value inside quotes.
 
 Take this one-liner, pasted with lowercase keywords into the Standard SQL dialect:
 
@@ -105,4 +105,4 @@ Each clause keyword lands on its own line, list items are indented one level, op
 
 Turn to this when you're staring at a wall of SQL someone else wrote: a query pulled from an ORM's debug log, a one-line statement copied out of a stack trace, or a pull request where the indentation went to war with the diff. Laying the clauses out consistently makes the structure jump out, so a missing join condition or a mis-scoped `OR` is far easier to spot. It's also useful for un-minifying generated SQL before you drop two versions into the [text diff](/tools/text-diff/) tool to see what genuinely changed.
 
-The honest catch here: this is a parser, not a linter. It rewrites layout; it does not check your query against a real schema, and it won't rescue broken syntax — if the chosen dialect can't make sense of the tokens, you get a parse error pointing at a line and column rather than a best-effort guess. Parsing also runs on the page's main thread, so very large scripts stop formatting live and wait for a manual Format. And the work is purely cosmetic: it will happily pretty-print an inefficient query without a word about performance. If what you have is actually JSON returned by a query rather than SQL itself, the [JSON formatter](/tools/json-formatter/) is the tool you want; for pulling fields out of raw log lines, try the [regex tester](/tools/regex-tester/).
+The honest catch here: this is a parser, not a linter. It rewrites layout; it does not check your query against a real schema, and it won't rescue broken syntax. If the chosen dialect can't make sense of the tokens, you get a parse error pointing at a line and column rather than a best-effort guess. Parsing also runs on the page's main thread, so very large scripts stop formatting live and wait for a manual Format. And the work is purely cosmetic: it will happily pretty-print an inefficient query without a word about performance. If what you have is actually JSON returned by a query rather than SQL itself, the [JSON formatter](/tools/json-formatter/) is the tool you want; for pulling fields out of raw log lines, try the [regex tester](/tools/regex-tester/).

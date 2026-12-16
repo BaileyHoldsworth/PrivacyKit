@@ -82,9 +82,10 @@ export async function openPdf(bytes: Uint8Array): Promise<PDFDocumentProxy> {
   try {
     return await task.promise;
   } catch (err) {
+    void task.destroy(); // a failed open would otherwise leave its worker running
     const name = (err as { name?: string })?.name;
     if (name === 'PasswordException') throw new PdfPasswordError();
-    if (name === 'InvalidPDFException') throw new Error('This file isn’t a readable PDF — it may be damaged or not a PDF at all.');
+    if (name === 'InvalidPDFException') throw new Error('This file isn’t a readable PDF. It may be damaged, or not a PDF at all.');
     throw new Error('The PDF could not be opened. It may be damaged or use features this browser can’t read.');
   }
 }
@@ -145,7 +146,7 @@ export function parsePageRanges(input: string, pageCount: number): { pages: numb
     const to = m[2] ? (m[3] ? Number(m[3]) : pageCount) : from;
     if (from < 1 || to < 1) return { error: 'Page numbers start at 1.' };
     if (from > pageCount || to > pageCount)
-      return { error: `“${part}” goes past the last page — this PDF has ${pageCount} page${pageCount === 1 ? '' : 's'}.` };
+      return { error: `“${part}” goes past the last page: this PDF has ${pageCount} page${pageCount === 1 ? '' : 's'}.` };
     const step = from <= to ? 1 : -1;
     for (let p = from; step > 0 ? p <= to : p >= to; p += step) {
       if (!seen.has(p)) {

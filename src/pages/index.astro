@@ -35,7 +35,7 @@ const latestGuides = [...guides]
 ---
 
 <BaseLayout
-  title={`${SITE.name} — ${SITE.tagline}`}
+  title={`${SITE.tagline} | ${SITE.name}`}
   description={SITE.description}
   path="/"
   jsonLd={[webSiteLd(), organizationLd()]}
@@ -63,7 +63,7 @@ const latestGuides = [...guides]
         <aside class="specimen fade-up" style="--i:4" aria-label="Live example: password generator">
           <div class="specimen-head">
             <strong>Password generator</strong>
-            <a href="/tools/password-generator/">More options →</a>
+            <a href="/tools/password-generator/">More options</a>
           </div>
           <output class="specimen-out" id="specimen-out" data-specimen-out aria-live="polite">&nbsp;</output>
           <dl class="specimen-meta">
@@ -88,7 +88,7 @@ const latestGuides = [...guides]
       <section class="home-section hide-when-searching" aria-labelledby="most-used-h">
         <div class="section-head">
           <h2 id="most-used-h">Most used</h2>
-          <a href="/tools/">All {tools.length} tools →</a>
+          <a href="/tools/">All {tools.length} tools</a>
         </div>
         <ol class="most-used">
           {mostUsed.map((t) => (
@@ -117,7 +117,7 @@ const latestGuides = [...guides]
             see. PrivacyKit is built the other way around: password generators, hashers, formatters,
             image tools and metadata cleaners run as plain JavaScript inside your own browser, so the
             data you work with stays on your device. The handful of tools that genuinely need a
-            network — an IP lookup, a DNS query, a breach check — say so plainly at the top of the
+            network (an IP lookup, a DNS query, a breach check) say so plainly at the top of the
             page and send only the minimum required.
           </p>
           <p>
@@ -136,7 +136,7 @@ const latestGuides = [...guides]
       <section class="home-section hide-when-searching" aria-labelledby="guides-h">
         <div class="section-head">
           <h2 id="guides-h">From the guides</h2>
-          <a href="/guides/">All {guides.length} guides →</a>
+          <a href="/guides/">All {guides.length} guides</a>
         </div>
         <ul class="guide-list guide-list-compact">
           {latestGuides.map((g) => (

@@ -28,7 +28,7 @@ if (root) {
 
   const HINTS = {
     special:
-      'Encodes only the five characters HTML treats specially — & < > " \' — and leaves ' +
+      'Encodes only the five characters HTML treats specially (& < > " \') and leaves ' +
       'accents, dashes and emoji untouched.',
     all:
       'Also converts every non-ASCII character (é, —, emoji) to an entity, so the output ' +
@@ -143,7 +143,7 @@ if (root) {
       } catch {
         if (id === runId) {
           fail(
-            'Could not load the entity tables (a one-off static file) — you may be offline. ' +
+            'Could not load the entity tables (a one-off static file). You may be offline. ' +
               'Check your connection and type again to retry.'
           );
         }
@@ -168,7 +168,7 @@ if (root) {
       }
     } catch {
       if (id === runId) {
-        fail('Conversion failed — the input contains a character sequence that could not be processed. Re-paste the text and try again.');
+        fail('Conversion failed because the input contains a character sequence that could not be processed. Re-paste the text and try again.');
       }
       return;
     }

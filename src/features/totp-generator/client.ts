@@ -34,7 +34,7 @@ if (root) {
   const qrStatus = $('#totp-qr-status', root)!;
   const downloadQrBtn = $<HTMLButtonElement>('#totp-download-qr', root)!;
 
-  const QR_SAFE_NOTE = 'The QR carries the secret in plain text — treat it like the password itself.';
+  const QR_SAFE_NOTE = 'The QR carries the secret in plain text, so treat it like the password itself.';
 
   // ---- qrcode: heavy renderer, loaded on first valid secret via dynamic import ----
   let qr: QRCodeModule | null = null;
@@ -95,7 +95,7 @@ if (root) {
         if (id === qrRunId) {
           downloadQrBtn.disabled = true;
           qrStatus.textContent =
-            'Could not load the QR renderer (a one-off static file) — you may be offline. The codes above still work.';
+            'Could not load the QR renderer (a one-off static file). You may be offline, but the codes above still work.';
         }
         return;
       }
@@ -154,7 +154,7 @@ if (root) {
       try {
         parsed = OTPAuth.URI.parse(secretRaw);
       } catch {
-        errorEl.textContent = 'That does not look like a complete otpauth:// link — check you copied all of it.';
+        errorEl.textContent = 'That does not look like a complete otpauth:// link. Check you copied all of it.';
         clearOutput('Enter a secret to start');
         return;
       }
@@ -183,12 +183,12 @@ if (root) {
     try {
       secret = OTPAuth.Secret.fromBase32(secretRaw);
     } catch {
-      errorEl.textContent = 'Not a valid Base32 secret — use only the letters A–Z and the digits 2–7.';
+      errorEl.textContent = 'Not a valid Base32 secret: use only the letters A–Z and the digits 2–7.';
       clearOutput('Fix the secret to continue');
       return;
     }
     if (secret.bytes.length === 0) {
-      errorEl.textContent = 'That secret is empty once decoded — check you pasted the whole key.';
+      errorEl.textContent = 'That secret is empty once decoded; check you pasted the whole key.';
       clearOutput('Fix the secret to continue');
       return;
     }

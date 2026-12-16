@@ -25,7 +25,7 @@ if (root) {
   // stays cheap, and refuse pathological input rather than freeze the tab.
   const LIVE_LIMIT = 50_000;
   const HARD_LIMIT = 2_000_000;
-  const EMPTY_MESSAGE = 'Nothing to format yet — paste a query above.';
+  const EMPTY_MESSAGE = 'Nothing to format yet. Paste a query above.';
 
   // sql-formatter ships a full tokenizer + grammar per dialect. Load it on the
   // first format and cache the module; reset the promise on failure so a later
@@ -49,7 +49,7 @@ if (root) {
     const n = input.value.length;
     inputCount.textContent =
       n > LIVE_LIMIT
-        ? `${n.toLocaleString()} characters — live formatting pauses above ${LIVE_LIMIT.toLocaleString()}. Press Format (or Ctrl+Enter).`
+        ? `${n.toLocaleString()} characters. Live formatting pauses above ${LIVE_LIMIT.toLocaleString()}, so press Format (or Ctrl+Enter).`
         : `${n.toLocaleString()} characters`;
   }
 
@@ -70,7 +70,7 @@ if (root) {
 
     if (text.length > HARD_LIMIT) {
       status.hidden = true;
-      error.textContent = `Input is ${text.length.toLocaleString()} characters — formatting is capped at ${HARD_LIMIT.toLocaleString()} to keep this page responsive. Split it and format in parts.`;
+      error.textContent = `Input is ${text.length.toLocaleString()} characters, but formatting is capped at ${HARD_LIMIT.toLocaleString()} to keep this page responsive. Split it and format in parts.`;
       return;
     }
 
@@ -78,7 +78,7 @@ if (root) {
     if (id !== runId) return; // superseded while the module loaded
     if (!lib) {
       error.textContent =
-        'Could not load the SQL formatter — it downloads from this site once on first use. Check your connection and try again.';
+        'Could not load the SQL formatter, which downloads from this site once on first use. Check your connection and try again.';
       return;
     }
 
@@ -136,7 +136,7 @@ if (root) {
 
   downloadBtn.addEventListener('click', () => {
     if (!output.value) {
-      showToast('Nothing to download yet — format a query first', 'error');
+      showToast('Nothing to download until a query is formatted', 'error');
       return;
     }
     downloadText(output.value, 'formatted.sql', 'application/sql');

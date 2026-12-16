@@ -165,7 +165,7 @@ if (root) {
       result.removed.length === 0
         ? [makeChip('Already clean', 'ok')]
         : result.removed.map((r) =>
-            makeChip(r.key, 'warn', `${r.key}=${r.value} — ${r.label}`)
+            makeChip(r.key, 'warn', `${r.key}=${r.value} (${r.label})`)
           );
     li.append(top, chipsRow(chips));
     return li;
@@ -184,7 +184,7 @@ if (root) {
     if (raw.length > MAX_INPUT_CHARS) {
       raw = raw.slice(0, MAX_INPUT_CHARS);
       messages.push(
-        `Input is longer than ${MAX_INPUT_CHARS.toLocaleString('en-AU')} characters — only the first ${MAX_INPUT_CHARS.toLocaleString('en-AU')} were processed.`
+        `Input is longer than ${MAX_INPUT_CHARS.toLocaleString('en-AU')} characters, so only the first ${MAX_INPUT_CHARS.toLocaleString('en-AU')} were processed.`
       );
     }
 
@@ -233,7 +233,7 @@ if (root) {
     if (total === 0) {
       listHint.textContent = 'Paste a link above to see which parameters get stripped and who set them.';
     } else if (lines.length > MAX_RENDERED_ROWS) {
-      listHint.textContent = `Showing the first ${MAX_RENDERED_ROWS} of ${lines.length.toLocaleString('en-AU')} lines — “Copy all” still returns every cleaned link.`;
+      listHint.textContent = `Showing the first ${MAX_RENDERED_ROWS} of ${lines.length.toLocaleString('en-AU')} lines. “Copy all” still returns every cleaned link.`;
     } else {
       listHint.textContent = '';
     }

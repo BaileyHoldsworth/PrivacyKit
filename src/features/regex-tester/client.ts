@@ -158,7 +158,7 @@ if (root) {
     worker.onerror = (e: ErrorEvent) => {
       e.preventDefault();
       clearTimeout(watchdog);
-      showFailure('The matching worker hit an unexpected error — adjust the pattern and try again.');
+      showFailure('The matching worker hit an unexpected error. Adjust the pattern and try again.');
     };
     return worker;
   }
@@ -178,7 +178,7 @@ if (root) {
   function renderHighlight(source: string, matches: MatchInfo[]): string {
     if (source.length > HIGHLIGHT_LIMIT) {
       highlightEl.textContent = '';
-      return `Text over ${HIGHLIGHT_LIMIT.toLocaleString()} characters — highlighting is skipped, but the stats and match details below still cover it.`;
+      return `Text is over ${HIGHLIGHT_LIMIT.toLocaleString()} characters, so highlighting is skipped, but the stats and match details below still cover it.`;
     }
     let html = '';
     let pos = 0;
@@ -228,7 +228,7 @@ if (root) {
       const note = document.createElement('span');
       note.className = 'field-hint';
       note.textContent = truncated
-        ? `Stopped collecting at ${MAX_MATCHES.toLocaleString()} matches — showing details for the first ${LIST_LIMIT}.`
+        ? `Stopped collecting at ${MAX_MATCHES.toLocaleString()} matches. Showing details for the first ${LIST_LIMIT}.`
         : `…and ${(matches.length - LIST_LIMIT).toLocaleString()} more matches (details shown for the first ${LIST_LIMIT}).`;
       li.append(note);
       frag.append(li);
@@ -309,7 +309,7 @@ if (root) {
       worker?.terminate();
       worker = null;
       showFailure(
-        `Stopped after ${WATCHDOG_MS / 1000} seconds — this pattern backtracks catastrophically on this text. Make quantified parts more specific (e.g. [^"]* instead of .*) and avoid nesting quantifiers like (a+)+.`
+        `Stopped after ${WATCHDOG_MS / 1000} seconds because this pattern backtracks catastrophically on this text. Make quantified parts more specific (e.g. [^"]* instead of .*) and avoid nesting quantifiers like (a+)+.`
       );
     }, WATCHDOG_MS);
   }

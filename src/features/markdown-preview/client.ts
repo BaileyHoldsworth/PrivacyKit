@@ -21,7 +21,7 @@ if (root) {
   const HARD_LIMIT = 5_000_000;
 
   const DEFAULT_HINT = hint.textContent ?? '';
-  const EMPTY_MESSAGE = 'Nothing to preview yet — type some Markdown on the left.';
+  const EMPTY_MESSAGE = 'Nothing to preview yet. Type some Markdown on the left.';
 
   // Lazy-load parser + sanitiser together on first render. On failure
   // (offline before the chunks were cached) reset so a later attempt retries.
@@ -77,7 +77,7 @@ if (root) {
       return;
     }
     if (src.length > HARD_LIMIT) {
-      error.textContent = `Input is ${src.length.toLocaleString()} characters — the preview is capped at ${HARD_LIMIT.toLocaleString()} to keep this page responsive. Split the document and render it in parts.`;
+      error.textContent = `Input is ${src.length.toLocaleString()} characters, but the preview is capped at ${HARD_LIMIT.toLocaleString()} to keep this page responsive. Split the document and render it in parts.`;
       return;
     }
 
@@ -85,7 +85,7 @@ if (root) {
     if (id !== runId) return; // superseded while the engine loaded
     if (!engine) {
       error.textContent =
-        'Could not load the Markdown renderer — it downloads from this site once on first use. Check your connection and try again.';
+        'Could not load the Markdown renderer, which downloads from this site once on first use. Check your connection and try again.';
       return;
     }
 
@@ -93,13 +93,13 @@ if (root) {
       const clean = engine.toHtml(src);
       if (id !== runId) return;
       if (!clean.trim()) {
-        setPlaceholder('That input produced no visible output — script tags and other unsafe HTML are removed by sanitisation.');
+        setPlaceholder('That input produced no visible output, because script tags and other unsafe HTML are removed by sanitisation.');
         return;
       }
       preview.innerHTML = clean;
       lastHtml = clean;
     } catch {
-      error.textContent = 'Rendering failed on this input — trim the document down and try again.';
+      error.textContent = 'Rendering failed on this input. Trim the document down and try again.';
     }
   }
 
@@ -107,7 +107,7 @@ if (root) {
     const n = input.value.length;
     hint.textContent =
       n > LIVE_LIMIT
-        ? `${n.toLocaleString()} characters — live preview pauses above ${LIVE_LIMIT.toLocaleString()}. Press Render preview (or Ctrl+Enter in the editor).`
+        ? `${n.toLocaleString()} characters; live preview pauses above ${LIVE_LIMIT.toLocaleString()}. Press Render preview (or Ctrl+Enter in the editor).`
         : DEFAULT_HINT;
   }
 
@@ -136,7 +136,7 @@ if (root) {
 
   copyBtn.addEventListener('click', () => {
     if (!lastHtml) {
-      showToast('Nothing to copy — the preview is empty', 'error');
+      showToast('The preview is empty, so there is nothing to copy', 'error');
       return;
     }
     void copyText(lastHtml);
@@ -144,7 +144,7 @@ if (root) {
 
   downloadBtn.addEventListener('click', () => {
     if (!lastHtml) {
-      showToast('Nothing to download — the preview is empty', 'error');
+      showToast('The preview is empty, so there is nothing to download', 'error');
       return;
     }
     downloadText(lastHtml, 'markdown.html', 'text/html');

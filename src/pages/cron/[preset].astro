@@ -21,7 +21,7 @@ const fields = preset.expr.split(/\s+/);
 const fieldNames = ['Minute', 'Hour', 'Day of month', 'Month', 'Day of week'];
 const path = `/cron/${preset.slug}/`;
 const heading = preset.slug.replace(/-/g, ' ').replace(/^\w/, (c) => c.toUpperCase());
-const title = `Cron: ${preset.expr} — ${explanation} | PrivacyKit`;
+const title = `Cron ${preset.expr}: ${explanation} | PrivacyKit`;
 const description = `The cron expression ${preset.expr} means "${explanation}". See the field-by-field breakdown and the next scheduled run times.`;
 const crumbs = [
   { name: 'Home', path: '/' },
@@ -31,7 +31,7 @@ const crumbs = [
 ---
 
 <BaseLayout
-  title={title.length > 60 ? `Cron ${preset.expr} — ${heading} | PrivacyKit` : title}
+  title={title.length > 60 ? `Cron ${preset.expr}: ${heading} | PrivacyKit` : title}
   description={description.slice(0, 160)}
   path={path}
   jsonLd={[
@@ -82,7 +82,7 @@ const crumbs = [
       <h2>Editing this schedule</h2>
       <p>
         To adjust this expression or explain a different one, open the full
-        <a href="/tools/cron-parser/"> cron expression parser</a> — it explains any crontab line,
+        <a href="/tools/cron-parser/"> cron expression parser</a>, which explains any crontab line,
         lists upcoming runs and breaks down each field as you type. New to the syntax? The
         <a href="/guides/cron-expressions-guide/">practical guide to cron expressions</a> walks
         through every field with worked examples.

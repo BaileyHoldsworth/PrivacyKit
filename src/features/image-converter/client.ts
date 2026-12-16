@@ -181,7 +181,7 @@ if (root) {
       if (signal.aborted) return;
       entry.status.className = 'field-error';
       entry.status.textContent =
-        'Could not decode this file — it may be corrupt, truncated, or not really an image.';
+        'Could not decode this file. It may be corrupt, truncated, or not really an image.';
       return;
     }
     if (signal.aborted) {
@@ -192,7 +192,7 @@ if (root) {
       const dims = `${bitmap.width} × ${bitmap.height}`;
       bitmap.close();
       entry.status.className = 'field-error';
-      entry.status.textContent = `${dims}px exceeds the browser's ${MAX_SIDE}px canvas limit — resize it first.`;
+      entry.status.textContent = `${dims}px exceeds the browser's ${MAX_SIDE}px canvas limit. Resize it first.`;
       return;
     }
 
@@ -223,7 +223,7 @@ if (root) {
     const delta = deltaLabel(before, blob.size);
     entry.status.className = 'field-hint';
     entry.status.textContent =
-      `${entry.fromLabel} → ${meta.label} · ${formatBytes(before)} → ${formatBytes(blob.size)}` +
+      `${entry.fromLabel} to ${meta.label} · ${formatBytes(before)} to ${formatBytes(blob.size)}` +
       (delta ? ` · ${delta}` : '') +
       (fellBack ? ` · your browser can't encode ${OUTPUT[s.format]!.label}, saved as ${meta.label}` : '');
   }
@@ -274,11 +274,11 @@ if (root) {
     errorEl.textContent = '';
     const room = MAX_BATCH - entries.length;
     if (room <= 0) {
-      errorEl.textContent = `This batch already holds ${MAX_BATCH} images — press Clear to start a new one.`;
+      errorEl.textContent = `This batch already holds ${MAX_BATCH} images. Press Clear to start a new one.`;
       return;
     }
     if (files.length > room) {
-      errorEl.textContent = `Batches are capped at ${MAX_BATCH} images — the first ${room} of ${files.length} were added.`;
+      errorEl.textContent = `Batches are capped at ${MAX_BATCH} images, so only the first ${room} of ${files.length} were added.`;
     }
     const s = readSettings();
     for (const file of files.slice(0, room)) {
@@ -287,11 +287,11 @@ if (root) {
       resultsList.appendChild(entry.li);
 
       if (file.size === 0) {
-        rejectRow(entry, 'Empty file (0 bytes) — there is nothing to convert.');
+        rejectRow(entry, 'Empty file (0 bytes), so there is nothing to convert.');
       } else if (HEIC_RE.test(file.name) || file.type === 'image/heic' || file.type === 'image/heif') {
         rejectRow(
           entry,
-          'HEIC/HEIF is not supported — its decoder (libheif) is LGPL-licensed and browsers can’t decode it. Export to JPEG on your device first.'
+          'HEIC/HEIF is not supported because its decoder (libheif) is LGPL-licensed and browsers can’t decode it. Export to JPEG on your device first.'
         );
       } else if (file.size > MAX_FILE_BYTES) {
         rejectRow(entry, `${formatBytes(file.size)} is over the ${formatBytes(MAX_FILE_BYTES)} per-file limit.`);
@@ -347,7 +347,7 @@ if (root) {
   downloadAllBtn.addEventListener('click', async () => {
     const done = entries.filter((e): e is Entry & { result: Blob } => e.result !== null);
     if (done.length === 0) {
-      showToast('Nothing to download yet — convert some images first', 'error');
+      showToast('Nothing to download yet. Convert some images first', 'error');
       return;
     }
     downloadingAll = true;

@@ -128,7 +128,7 @@ if (root) {
         );
         // A space inside a field would silently change the field count.
         if (fields.some((f) => /\s/.test(f))) {
-          return { expr: '', error: 'Each field is a single token — remove any spaces inside a field.' };
+          return { expr: '', error: 'Each field is a single token, so remove any spaces inside a field.' };
         }
         return { expr: fields.join(' '), error: '' };
       }
@@ -235,7 +235,7 @@ if (root) {
     try {
       mods = await libs;
     } catch {
-      showError('The cron libraries could not be loaded — check your connection and reload the page.');
+      showError('The cron libraries could not be loaded. Check your connection and reload the page.');
       return;
     }
     if (my !== seq) return;
@@ -249,7 +249,7 @@ if (root) {
     try {
       const tokens = expr.split(' ');
       if (tokens.length !== 5) {
-        throw new Error(`A cron line has 5 fields — this one has ${tokens.length}.`);
+        throw new Error(`A cron line has 5 fields, but this one has ${tokens.length}.`);
       }
       parsed = CronExpressionParser.parse(expr);
     } catch (err) {

@@ -13,12 +13,12 @@ const crumbs = [
   { name: 'Home', path: '/' },
   { name: 'All tools', path },
 ];
-const description = `Browse all ${tools.length} free PrivacyKit tools by category — password generators, encoders, hashing, JSON and text utilities, image and privacy tools. All run in your browser.`;
+const description = `Browse all ${tools.length} free PrivacyKit tools by category: password generators, encoders, hashing, JSON and text utilities, image and privacy tools. All run in your browser.`;
 const present = CATEGORIES.filter((c) => tools.some((t) => t.data.category === c.slug));
 ---
 
 <BaseLayout
-  title="All Tools — Free Privacy & Developer Utilities | PrivacyKit"
+  title="All Tools: Free Privacy & Developer Utilities | PrivacyKit"
   description={description}
   path={path}
   jsonLd={[collectionPageLd({ name: 'All tools', description, path }), breadcrumbLd(crumbs)]}

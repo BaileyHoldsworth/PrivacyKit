@@ -123,7 +123,7 @@ if (root) {
         const pct = Math.floor((done / file.size) * 100);
         if (pct !== lastPct) {
           lastPct = pct;
-          fileInfo.textContent = `Hashing ${file.name} — ${pct}% of ${formatBytes(file.size)}`;
+          fileInfo.textContent = `Hashing ${file.name}: ${pct}% of ${formatBytes(file.size)}`;
         }
       }
     }
@@ -132,7 +132,7 @@ if (root) {
       renderRow(algo.key);
     });
     fileInfo.textContent =
-      file.size === 0 ? `${baseInfo} — the file is empty; these are the digests of zero bytes` : baseInfo;
+      file.size === 0 ? `${baseInfo} (the file is empty; these are the digests of zero bytes)` : baseInfo;
   }
 
   /** Compute any checked algorithms that don't have a cached result yet. */
@@ -159,8 +159,8 @@ if (root) {
       if (id !== runId) return;
       error.textContent =
         mode === 'text'
-          ? 'Hashing failed — the hashing library could not be loaded. Check your connection and try again.'
-          : `Could not read "${currentFile?.name ?? 'the file'}" — it may have moved or changed since you selected it. Re-select it and try again.`;
+          ? 'Hashing failed because the hashing library could not be loaded. Check your connection and try again.'
+          : `Could not read "${currentFile?.name ?? 'the file'}". It may have moved or changed since you selected it. Re-select it and try again.`;
     });
   }
 
@@ -193,7 +193,7 @@ if (root) {
   wireDropzone(dropzone, (files) => {
     const file = files[0];
     if (!file) return;
-    if (files.length > 1) showToast('Multiple files received — hashing the first one only');
+    if (files.length > 1) showToast('Multiple files received; hashing the first one only');
     currentFile = file;
     inputChanged();
   });

@@ -71,7 +71,7 @@ if (root) {
     const n = utf8Length(hashInput.value);
     hashWarn.textContent =
       n > MAX_BYTES
-        ? `Only the first ${MAX_BYTES} bytes are hashed — this input is ${fmt(n)} bytes, so the rest is ignored.`
+        ? `Only the first ${MAX_BYTES} bytes are hashed. This input is ${fmt(n)} bytes, so the rest is ignored.`
         : '';
   }
 
@@ -136,7 +136,7 @@ if (root) {
       hashStatus.textContent = `Hashed at cost ${cost} in ${fmt(ms)} ms`;
     } catch {
       hashError.textContent =
-        'Could not compute the hash — the bcrypt library failed to load. Check your connection and try again.';
+        'Could not compute the hash because the bcrypt library failed to load. Check your connection and try again.';
       hashStatus.textContent = '';
     } finally {
       hashing = false;
@@ -198,7 +198,7 @@ if (root) {
     }
     if (!BCRYPT_RE.test(hash)) {
       verifyError.textContent =
-        'That does not look like a bcrypt hash — it should start with $2a$, $2b$ or $2y$ and be 60 characters long.';
+        'That does not look like a bcrypt hash. It should start with $2a$, $2b$ or $2y$ and be 60 characters long.';
       showHint('Enter a string and a bcrypt hash, then press Verify.');
       return;
     }
@@ -213,7 +213,7 @@ if (root) {
       renderResult(match, bcrypt.getRounds(hash));
     } catch {
       verifyError.textContent =
-        'Could not run the check — the bcrypt library failed to load. Check your connection and try again.';
+        'Could not run the check because the bcrypt library failed to load. Check your connection and try again.';
       showHint('Enter a string and a bcrypt hash, then press Verify.');
     } finally {
       verifying = false;

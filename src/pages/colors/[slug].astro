@@ -22,8 +22,8 @@ const formats = [
 const { white, black } = contrastRatios(rgb);
 const shades = [-0.6, -0.3, 0, 0.3, 0.6].map((amt) => rgbToHex(shade(rgb, amt)));
 const path = `/colors/${color.slug}/`;
-const title = `${color.name} Color — ${rgbToHex(rgb)} in HEX, RGB, HSL, OKLCH`;
-const description = `${color.name} is ${rgbToHex(rgb)} — ${rgbToCss(rgb)}, ${rgbToHsl(rgb)}. Copy the HEX, RGB, HSL and OKLCH values, with shades and contrast ratios.`;
+const title = `${color.name} Color: ${rgbToHex(rgb)} in HEX, RGB, HSL, OKLCH`;
+const description = `${color.name} is ${rgbToHex(rgb)}, or ${rgbToCss(rgb)} and ${rgbToHsl(rgb)}. Copy the HEX, RGB, HSL and OKLCH values, with shades and contrast ratios.`;
 const crumbs = [
   { name: 'Home', path: '/' },
   { name: 'Color Converter', path: '/tools/color-converter/' },
@@ -32,7 +32,7 @@ const crumbs = [
 ---
 
 <BaseLayout
-  title={title.length > 60 ? `${color.name} Color — ${rgbToHex(rgb)} | PrivacyKit` : `${title} | PrivacyKit`}
+  title={title.length > 60 ? `${color.name} Color: ${rgbToHex(rgb)} | PrivacyKit` : `${title} | PrivacyKit`}
   description={description.slice(0, 160)}
   path={path}
   jsonLd={[
@@ -42,7 +42,7 @@ const crumbs = [
 >
   <main class="container tool-page">
     <Breadcrumbs crumbs={crumbs} />
-    <h1>{color.name} — {rgbToHex(rgb)}</h1>
+    <h1>{color.name} <span class="page-count">{rgbToHex(rgb)}</span></h1>
     <p class="tool-lede">{description}</p>
 
     <div class="tool">
@@ -78,8 +78,8 @@ const crumbs = [
       </p>
       <p>
         Accessibility note: text needs a contrast ratio of at least 4.5:1 for normal body copy
-        under WCAG AA. Against white this colour scores {white}:1 and against black {black}:1 —
-        use whichever clears the bar for the text you place on it.
+        under WCAG AA. Against white this colour scores {white}:1 and against black {black}:1,
+        so use whichever clears the bar for the text you place on it.
       </p>
     </article>
   </main>

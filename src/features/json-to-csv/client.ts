@@ -98,7 +98,7 @@ if (root) {
       return {
         output: '',
         error:
-          'The JSON is valid but has no rows or columns to convert — this tool expects an array of objects, or a single object.',
+          'The JSON is valid but has no rows or columns to convert. This tool expects an array of objects, or a single object.',
         rows: 0,
         cols: 0,
       };
@@ -136,7 +136,7 @@ if (root) {
     if (data.length === 0) {
       return {
         output: '',
-        error: "No rows found — check the delimiter and that the CSV isn't empty.",
+        error: "No rows found. Check the delimiter and that the CSV isn't empty.",
         rows: 0,
         cols: 0,
       };
@@ -152,7 +152,7 @@ if (root) {
     if (res.errors.length) {
       const first = res.errors[0]!;
       const rowNo = typeof first.row === 'number' ? first.row + 1 : '?';
-      warn = `${res.errors.length} row issue${res.errors.length > 1 ? 's' : ''} — e.g. row ${rowNo}: ${first.message}. Output below covers the rows that parsed.`;
+      warn = `${res.errors.length} row issue${res.errors.length > 1 ? 's' : ''}, e.g. row ${rowNo}: ${first.message}. Output below covers the rows that parsed.`;
     }
     return { output: json, error: warn, rows: data.length, cols };
   }
@@ -175,7 +175,7 @@ if (root) {
       return;
     }
     if (text.length > HARD_LIMIT) {
-      error.textContent = `Input is ${text.length.toLocaleString('en-AU')} characters — over the ${HARD_LIMIT / 1_000_000} MB limit for in-browser conversion. Split the file and convert it in parts.`;
+      error.textContent = `Input is ${text.length.toLocaleString('en-AU')} characters, which is over the ${HARD_LIMIT / 1_000_000} MB limit for in-browser conversion. Split the file and convert it in parts.`;
       output.value = '';
       clearStats();
       return;
@@ -209,17 +209,17 @@ if (root) {
 
   function updateDirectionUi(): void {
     if (dir === 'json2csv') {
-      directionBadge.textContent = 'JSON → CSV';
+      directionBadge.textContent = 'JSON to CSV';
       inputLabel.textContent = 'JSON input';
       outputLabel.textContent = 'CSV output';
-      input.setAttribute('placeholder', 'Paste JSON — an array of objects, or a single object');
+      input.setAttribute('placeholder', 'Paste JSON: an array of objects, or a single object');
       headerLabel.textContent = 'Include header row';
       typesBox.disabled = true; // type inference only applies when parsing CSV
     } else {
-      directionBadge.textContent = 'CSV → JSON';
+      directionBadge.textContent = 'CSV to JSON';
       inputLabel.textContent = 'CSV input';
       outputLabel.textContent = 'JSON output';
-      input.setAttribute('placeholder', 'Paste CSV — first row treated as the header');
+      input.setAttribute('placeholder', 'Paste CSV (first row treated as the header)');
       headerLabel.textContent = 'First row is a header';
       typesBox.disabled = false;
     }
@@ -244,7 +244,7 @@ if (root) {
 
   downloadBtn.addEventListener('click', () => {
     if (!output.value) {
-      showToast('Nothing to download yet — convert something first', 'error');
+      showToast('Nothing to download yet: convert something first', 'error');
       return;
     }
     if (dir === 'json2csv') downloadText(output.value, 'data.csv', 'text/csv');

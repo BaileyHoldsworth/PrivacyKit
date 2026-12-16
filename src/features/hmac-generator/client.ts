@@ -29,11 +29,11 @@ if (root) {
       try {
         bytes = hexToBytes(keyInput.value);
       } catch {
-        show('', '', 'The key is not valid hex — use pairs of 0-9 a-f characters, e.g. 4a656665.');
+        show('', '', 'The key is not valid hex. Use pairs of 0-9 a-f characters, e.g. 4a656665.');
         return null;
       }
       if (bytes.length === 0) {
-        show('', '', 'The hex key is empty once whitespace is removed — enter at least one byte.');
+        show('', '', 'The hex key is empty once whitespace is removed; enter at least one byte.');
         return null;
       }
       return bytes;
@@ -47,7 +47,7 @@ if (root) {
     if (keyInput.value === '') {
       // HMAC of an empty message is defined, but an empty key is not usable —
       // WebCrypto rejects zero-length HMAC keys.
-      show('', '', message.value === '' ? '' : 'Enter a secret key — HMAC needs one even for a short message.');
+      show('', '', message.value === '' ? '' : 'Enter a secret key: HMAC needs one even for a short message.');
       return;
     }
 
@@ -55,7 +55,7 @@ if (root) {
     if (key === null) return;
 
     if (!globalThis.crypto?.subtle) {
-      show('', '', 'WebCrypto is unavailable — this tool needs a secure (HTTPS) context to sign.');
+      show('', '', 'WebCrypto is unavailable. This tool needs a secure (HTTPS) context to sign.');
       return;
     }
 
@@ -77,7 +77,7 @@ if (root) {
       show(bytesToHex(bytes), bytesToBase64(bytes));
     } catch {
       if (run !== seq) return;
-      show('', '', 'Signing failed — your browser rejected this key or algorithm. Try HMAC-SHA-256 with a non-empty key.');
+      show('', '', 'Signing failed because your browser rejected this key or algorithm. Try HMAC-SHA-256 with a non-empty key.');
     }
   }
 

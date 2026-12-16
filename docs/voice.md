@@ -21,6 +21,17 @@ the first one; the other two follow.
   **-ise** consistently — organise, customise — matching the owner's locale),
   no "gotten".
 
+## Banned punctuation (owner rule, 2026-12-17)
+
+- **No em-dashes (—)** anywhere a visitor can read: titles, descriptions,
+  FAQs, body copy, UI labels, toasts. Rewrite with a comma, colon, semicolon,
+  full stop, parentheses or a joining word. Never substitute " - " or "–".
+- **No arrow glyphs** (→ ← ↑ ↓ ⇅ ⇄ and friends) in copy or UI. Write
+  "Settings > Privacy", "JSON to YAML", "Move up".
+- Allowed: en-dashes in number ranges ("0–4", "pages 1–3"), the "–"
+  empty-value placeholder in stats, and either character where it is the
+  subject itself (e.g. explaining that `&mdash;` encodes "—").
+
 ## Banned phrases (mechanical check may enforce some of these)
 
 "in today's digital age/world" · "look no further" · "our powerful tool" ·

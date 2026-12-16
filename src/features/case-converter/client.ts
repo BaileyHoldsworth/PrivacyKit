@@ -118,7 +118,7 @@ if (root) {
   function updateNotice(): void {
     const shortened = [...results.values()].some((v) => v.length > DISPLAY_LIMIT);
     notice.textContent = shortened
-      ? 'Long results are shortened on screen — Copy still copies the full text.'
+      ? 'Long results are shortened on screen, but Copy still copies the full text.'
       : '';
   }
 
@@ -129,7 +129,7 @@ if (root) {
       renderRow(spec.key, value);
       return true;
     } catch {
-      error.textContent = 'Conversion failed — this input is too large for your browser. Try a smaller chunk.';
+      error.textContent = 'Conversion failed because this input is too large for your browser. Try a smaller chunk.';
       renderRow(spec.key, '');
       return false;
     }
@@ -161,7 +161,7 @@ if (root) {
     let text = raw;
     if (raw.length > MAX_CHARS) {
       text = raw.slice(0, MAX_CHARS);
-      error.textContent = `Input is ${raw.length.toLocaleString('en-AU')} characters — only the first ${MAX_CHARS.toLocaleString('en-AU')} are converted to keep the page responsive.`;
+      error.textContent = `Input is ${raw.length.toLocaleString('en-AU')} characters; only the first ${MAX_CHARS.toLocaleString('en-AU')} are converted to keep the page responsive.`;
     }
 
     const words = splitWords(text);
@@ -169,7 +169,7 @@ if (root) {
 
     if (words.length === 0) {
       error.textContent =
-        'No letters or digits found — camelCase, snake_case and the other joined formats need at least one word.';
+        'No letters or digits found, and camelCase, snake_case and the other joined formats need at least one word.';
     }
 
     if (text.length > ASYNC_THRESHOLD) {
@@ -189,7 +189,7 @@ if (root) {
       if (value) {
         void copyText(value);
       } else {
-        showToast('Nothing to copy yet — type some text first', 'error');
+        showToast('Nothing to copy yet. Type some text first', 'error');
       }
     });
   }

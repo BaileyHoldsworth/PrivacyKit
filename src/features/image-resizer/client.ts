@@ -260,7 +260,7 @@ if (root) {
     } catch {
       entry.status.className = 'field-error';
       entry.status.textContent =
-        'Could not decode this file as an image — it may be corrupt or an unsupported format.';
+        'Could not decode this file as an image. It may be corrupt or an unsupported format.';
       return;
     }
     if (signal.aborted) {
@@ -279,7 +279,7 @@ if (root) {
       const { w, h } = targetDims(decoded.width, decoded.height, s);
       if (w * h > MAX_OUT_PIXELS) {
         entry.status.className = 'field-error';
-        entry.status.textContent = `Target ${w}×${h} is over the ${MAX_OUT_PIXELS / 1_000_000}-megapixel output limit — choose a smaller size.`;
+        entry.status.textContent = `Target ${w}×${h} is over the ${MAX_OUT_PIXELS / 1_000_000}-megapixel output limit. Choose a smaller size.`;
         return;
       }
 
@@ -305,7 +305,7 @@ if (root) {
       const saved = savedLabel(before, after);
       entry.status.className = 'field-hint';
       entry.status.textContent =
-        `${decoded.width}×${decoded.height} → ${w}×${h} · ${formatBytes(before)} → ${formatBytes(after)}` +
+        `${decoded.width}×${decoded.height} to ${w}×${h} · ${formatBytes(before)} to ${formatBytes(after)}` +
         (saved ? ` · ${saved}` : '');
       entry.downloadBtn.disabled = false;
     } catch (err) {
@@ -345,11 +345,11 @@ if (root) {
     errorEl.textContent = '';
     const room = MAX_BATCH - entries.length;
     if (room <= 0) {
-      errorEl.textContent = `This batch already holds ${MAX_BATCH} images — press Clear to start a new one.`;
+      errorEl.textContent = `This batch already holds ${MAX_BATCH} images. Press Clear to start a new one.`;
       return;
     }
     if (files.length > room) {
-      errorEl.textContent = `Batches are capped at ${MAX_BATCH} images — the first ${room} of ${files.length} files were added.`;
+      errorEl.textContent = `Batches are capped at ${MAX_BATCH} images, so only the first ${room} of ${files.length} files were added.`;
     }
 
     const s = readSettings();
@@ -361,11 +361,11 @@ if (root) {
       resultsList.appendChild(entry.li);
       const type = file.type;
       if (type === 'image/svg+xml') {
-        rejectRow(entry, 'SVG is a vector format — open it at any size instead, or convert it to PNG first.');
+        rejectRow(entry, 'SVG is a vector format: open it at any size instead, or convert it to PNG first.');
       } else if (type !== '' && !type.startsWith('image/')) {
-        rejectRow(entry, `Unsupported type (${type}) — this tool takes raster images (JPEG, PNG, WebP, GIF, BMP).`);
+        rejectRow(entry, `Unsupported type (${type}). This tool takes raster images (JPEG, PNG, WebP, GIF, BMP).`);
       } else if (file.size === 0) {
-        rejectRow(entry, 'Empty file (0 bytes) — there is nothing to resize.');
+        rejectRow(entry, 'Empty file (0 bytes), so there is nothing to resize.');
       } else if (file.size > MAX_FILE_BYTES) {
         rejectRow(entry, `${formatBytes(file.size)} is over the ${formatBytes(MAX_FILE_BYTES)} per-file limit.`);
       } else {
@@ -377,7 +377,7 @@ if (root) {
       if (!errorEl.textContent) errorEl.textContent = `${invalid} Then press Resize with current settings.`;
       for (const entry of added) {
         entry.status.className = 'field-hint';
-        entry.status.textContent = 'Waiting for a valid size — set one above, then press Resize.';
+        entry.status.textContent = 'Waiting for a valid size. Set one above, then press Resize.';
       }
     } else {
       for (const entry of added) enqueue(entry, s);
@@ -452,7 +452,7 @@ if (root) {
   downloadAllBtn.addEventListener('click', async () => {
     const done = entries.filter((e): e is Entry & { result: File } => e.result !== null);
     if (done.length === 0) {
-      showToast('Nothing to download yet — resize some images first', 'error');
+      showToast('Nothing to download yet: resize some images first', 'error');
       return;
     }
     downloadingAll = true;

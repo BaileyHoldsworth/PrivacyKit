@@ -82,7 +82,7 @@ export const AFFILIATES: Record<'passwords' | 'vpn' | 'dev', AffiliateOffer[]> =
     {
       name: 'DigitalOcean',
       url: '',
-      blurb: 'Developer-friendly cloud hosting with predictable pricing — good first home for side projects.',
+      blurb: 'Developer-friendly cloud hosting with predictable pricing; a good first home for side projects.',
       cta: 'Get started',
     },
   ],

@@ -58,13 +58,13 @@ if (root) {
     try {
       bytes = base64ToBytes(seg);
     } catch {
-      return { ok: false, error: `The ${name} is not valid Base64URL — the token may be truncated.` };
+      return { ok: false, error: `The ${name} is not valid Base64URL, so the token may be truncated.` };
     }
     let text: string;
     try {
       text = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
     } catch {
-      return { ok: false, error: `The ${name} decodes, but not to UTF-8 text — this is not a standard JWS segment.` };
+      return { ok: false, error: `The ${name} decodes, but not to UTF-8 text, so this is not a standard JWS segment.` };
     }
     try {
       const value: unknown = JSON.parse(text);
@@ -182,7 +182,7 @@ if (root) {
       const date = new Date(value * 1000);
       if (Number.isNaN(date.getTime()) || value >= LIKELY_MILLISECONDS) {
         label.textContent = `${claim} · ${value}`;
-        setBadge(badge, 'warn', 'Looks like milliseconds — NumericDate is seconds');
+        setBadge(badge, 'warn', 'Looks like milliseconds (NumericDate is seconds)');
         continue;
       }
       label.textContent = `${claim} · ${dateFmt.format(date)}`;
@@ -229,7 +229,7 @@ if (root) {
     }
     if (raw.length > MAX_INPUT) {
       reset(
-        `That is ${raw.length.toLocaleString()} characters — no JWT is anywhere near this large. Paste a single token (three dot-separated Base64URL segments).`
+        `That is ${raw.length.toLocaleString()} characters, and no JWT is anywhere near this large. Paste a single token (three dot-separated Base64URL segments).`
       );
       return;
     }
@@ -238,7 +238,7 @@ if (root) {
     const parts = token.split('.');
     if (parts.length === 5) {
       reset(
-        'This token has five segments, which makes it a JWE (encrypted token). Its payload cannot be read without the decryption key — this tool decodes signed JWS tokens only.'
+        'This token has five segments, which makes it a JWE (encrypted token). Its payload cannot be read without the decryption key, and this tool decodes signed JWS tokens only.'
       );
       return;
     }
@@ -271,7 +271,7 @@ if (root) {
       try {
         sigBytes = base64ToBytes(sig);
       } catch {
-        reset('The signature (segment 3) is not valid Base64URL — the token may be truncated.');
+        reset('The signature (segment 3) is not valid Base64URL, so the token may be truncated.');
         return;
       }
     }
@@ -284,9 +284,9 @@ if (root) {
     const alg = header.value['alg'];
     algEl.textContent = typeof alg === 'string' && alg ? alg : '(missing)';
     if (sigBytes === null) {
-      sigInfoEl.textContent = alg === 'none' ? 'empty (unsecured JWT)' : 'empty — but alg is not "none"';
+      sigInfoEl.textContent = alg === 'none' ? 'empty (unsecured JWT)' : 'empty, but alg is not "none"';
     } else {
-      sigInfoEl.textContent = `${formatBytes(sigBytes.length)} — not verified`;
+      sigInfoEl.textContent = `${formatBytes(sigBytes.length)} (not verified)`;
     }
 
     buildClaimsList(payload.value);

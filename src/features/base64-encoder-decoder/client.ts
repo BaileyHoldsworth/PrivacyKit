@@ -48,15 +48,15 @@ if (root) {
   function validateBase64(raw: string): string | null {
     const bad = raw.match(/[^A-Za-z0-9+/=\-_\s]/);
     if (bad && bad.index !== undefined) {
-      return `Invalid character “${bad[0]}” at ${describePosition(raw, bad.index)} — Base64 uses only A–Z, a–z, 0–9, +, / (or -, _) and = padding.`;
+      return `Invalid character “${bad[0]}” at ${describePosition(raw, bad.index)}. Base64 uses only A–Z, a–z, 0–9, +, / (or -, _) and = padding.`;
     }
     const cleaned = raw.replace(/\s+/g, '');
     const eq = cleaned.indexOf('=');
     if (eq !== -1 && !/^={1,2}$/.test(cleaned.slice(eq))) {
-      return `Unexpected “=” at ${describePosition(raw, raw.indexOf('='))} — padding can only appear as the last one or two characters.`;
+      return `Unexpected “=” at ${describePosition(raw, raw.indexOf('='))}; padding can only appear as the last one or two characters.`;
     }
     if (cleaned.replace(/=+$/, '').length % 4 === 1) {
-      return `Length is off — Base64 comes in blocks of 4 characters, so ${cleaned.length} characters (ignoring whitespace) cannot be a complete value. A character may be missing.`;
+      return `Length is off: Base64 comes in blocks of 4 characters, so ${cleaned.length} characters (ignoring whitespace) cannot be a complete value. A character may be missing.`;
     }
     return null;
   }
@@ -114,7 +114,7 @@ if (root) {
         }
       }
     } catch {
-      fail('This input could not be decoded as Base64 — check for missing or stray characters.');
+      fail('This input could not be decoded as Base64. Check for missing or stray characters.');
       return;
     }
     const bytes = new Uint8Array(total);
@@ -128,7 +128,7 @@ if (root) {
       text = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
     } catch {
       fail(
-        `Valid Base64, but the ${formatBytes(total)} it decodes to are not UTF-8 text — this looks like binary data. Use the Base64 file converter to decode it to a downloadable file.`
+        `Valid Base64, but the ${formatBytes(total)} it decodes to are not UTF-8 text and look like binary data. Use the Base64 file converter to decode it to a downloadable file.`
       );
       return;
     }

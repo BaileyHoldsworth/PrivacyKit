@@ -164,7 +164,7 @@ if (root) {
       publicEl.appendChild(placeholder('No public address was returned by the STUN server.'));
     } else {
       publicEl.appendChild(
-        placeholder('No reflexive candidate — the STUN server was not reached (offline, blocked or UDP filtered).')
+        placeholder('No reflexive candidate. The STUN server was not reached (offline, blocked or UDP filtered).')
       );
     }
 
@@ -184,12 +184,12 @@ if (root) {
     const totalUsable = externals.size + locals.size + mdnsCount;
     if (totalUsable === 0) {
       setVerdict('No candidates', 'badge-ok', [
-        'WebRTC gathered no ICE candidates on this run. That usually means WebRTC is disabled, blocked by an extension, or filtered by a firewall — in which case it cannot leak your IP address here.',
+        'WebRTC gathered no ICE candidates on this run. That usually means WebRTC is disabled, blocked by an extension, or filtered by a firewall, in which case it cannot leak your IP address here.',
       ]);
     } else if (externals.size > 0 && locals.size > 0) {
       setVerdict('IP addresses exposed', 'badge-danger', [
         `WebRTC exposed both a publicly-visible address (${[...externals.keys()].join(', ')}) and a local network address (${[...locals.keys()].join(', ')}).`,
-        'The public address is what any site running WebRTC can read; on a VPN it should match your VPN exit, not your ISP. The local address should normally be masked behind an mDNS hostname — seeing a real one means that leak is open too.',
+        'The public address is what any site running WebRTC can read; on a VPN it should match your VPN exit, not your ISP. The local address should normally be masked behind an mDNS hostname; seeing a real one means that leak is open too.',
       ]);
     } else if (externals.size > 0) {
       setVerdict('Public IP visible via WebRTC', 'badge-warn', [
@@ -203,12 +203,12 @@ if (root) {
       ];
       if (!reflexiveSeen)
         notes.push(
-          'No reflexive candidate came back, so this run could not test what public address WebRTC would expose — the STUN server was likely unreachable.'
+          'No reflexive candidate came back, so this run could not test what public address WebRTC would expose. The STUN server was likely unreachable.'
         );
       setVerdict('Local IP exposed', 'badge-danger', notes);
     } else {
       // Only mDNS-masked host candidates.
-      const notes = ['No local IP address leaked — your browser masked its host candidates with mDNS hostnames.'];
+      const notes = ['No local IP address leaked: your browser masked its host candidates with mDNS hostnames.'];
       if (!reflexiveSeen)
         notes.push(
           'No reflexive candidate came back either, which usually means the STUN server was unreachable, so the public-exposure part of the test could not complete. Try again on a normal connection to confirm.'
@@ -223,8 +223,8 @@ if (root) {
   function buildReport(externals: Map<string, Address>, locals: Map<string, Address>, mdnsCount: number): void {
     const badge = verdictEl.querySelector('.badge');
     const lines: string[] = [
-      'WebRTC Leak Test — result',
-      `Verdict: ${badge ? badge.textContent : '—'}`,
+      'WebRTC Leak Test result',
+      `Verdict: ${badge ? badge.textContent : 'unknown'}`,
       '',
       'Public / externally-visible addresses:',
     ];
@@ -244,7 +244,7 @@ if (root) {
     publicEl.replaceChildren(placeholder('Not tested'));
     localEl.replaceChildren(placeholder('Not tested'));
     setVerdict('WebRTC unavailable', 'badge-ok', [message]);
-    reportEl.textContent = `WebRTC Leak Test — result\nVerdict: WebRTC unavailable\n${message}`;
+    reportEl.textContent = `WebRTC Leak Test result\nVerdict: WebRTC unavailable\n${message}`;
     copyBtn.disabled = false;
   }
 
@@ -263,7 +263,7 @@ if (root) {
 
     verdictEl.replaceChildren();
     const running = document.createElement('p');
-    running.textContent = 'Running the test — opening a WebRTC connection and collecting candidates…';
+    running.textContent = 'Running the test: opening a WebRTC connection and collecting candidates…';
     verdictEl.appendChild(running);
     publicEl.replaceChildren(placeholder('Gathering…'));
     localEl.replaceChildren(placeholder('Gathering…'));

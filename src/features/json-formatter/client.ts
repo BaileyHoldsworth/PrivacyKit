@@ -162,7 +162,7 @@ if (root) {
   function run(mode: 'format' | 'minify' | 'validate'): void {
     const text = input.value;
     if (!text.trim()) {
-      showError('Nothing to process yet — paste JSON above.');
+      showError('Nothing to process yet. Paste JSON above.');
       output.value = '';
       clearStats();
       return;
@@ -182,7 +182,7 @@ if (root) {
         value = sortKeysDeep(value);
       } catch {
         // Deeper than the call stack allows — keep original order.
-        showToast('Too deeply nested to sort keys — output left unsorted', 'error');
+        showToast('Too deeply nested to sort keys, so output is left unsorted', 'error');
       }
     }
 
@@ -232,7 +232,7 @@ if (root) {
 
   downloadBtn.addEventListener('click', () => {
     if (!output.value) {
-      showToast('Nothing to download yet — format or minify first', 'error');
+      showToast('Nothing to download yet: format or minify first', 'error');
       return;
     }
     downloadText(output.value, downloadName, 'application/json');

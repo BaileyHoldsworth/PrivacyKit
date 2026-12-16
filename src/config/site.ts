@@ -4,7 +4,7 @@ export const SITE = {
   url: 'https://privacykit.dev',
   tagline: 'Free privacy & developer tools that run in your browser',
   description:
-    'Free online privacy and developer tools that run entirely in your browser. Generate passwords, decode JWTs, format JSON, strip EXIF data and more — no signup, no uploads.',
+    'Free online privacy and developer tools that run entirely in your browser. Generate passwords, decode JWTs, format JSON, strip EXIF data and more, with no signup and no uploads.',
   /**
    * Contact address shown on /contact/ and /about/.
    * TODO(owner): confirm — recommended: create the free Cloudflare Email

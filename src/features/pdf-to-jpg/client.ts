@@ -169,7 +169,7 @@ if (root) {
     const n = doc.numPages;
     if (allRadio.checked) return { pages: Array.from({ length: n }, (_, i) => i + 1) };
     const text = rangeInput.value.trim();
-    if (!text) return { error: `Type the pages you want, e.g. 1-3 or 2, 5 — this PDF has ${n} page${n === 1 ? '' : 's'}.` };
+    if (!text) return { error: `Type the pages you want, e.g. 1-3 or 2, 5. This PDF has ${n} page${n === 1 ? '' : 's'}.` };
     const parsed = parsePageRanges(text, n);
     if ('pages' in parsed && parsed.pages.length === 0) return { error: 'That selection contains no pages.' };
     return parsed;
@@ -248,7 +248,7 @@ if (root) {
       setStatus(
         settingsKey(s) === resultKey
           ? lastSummary
-          : 'Settings changed since these images were made — press Convert to render them again with the new settings.'
+          : 'Settings changed since these images were made. Press Convert to render them again with the new settings.'
       );
     }
   }
@@ -420,7 +420,7 @@ if (root) {
         const msg =
           err instanceof Error && err.message.startsWith('This ')
             ? err.message
-            : 'This page could not be drawn — its content may be damaged.';
+            : 'This page could not be drawn; its content may be damaged.';
         addFailedItem(n, msg);
       } finally {
         if (canvas) {
@@ -446,7 +446,7 @@ if (root) {
     let summary = cancelled
       ? `Cancelled after ${done} of ${pages.length} page${pages.length === 1 ? '' : 's'}.` +
         (done ? ` The finished page${done === 1 ? ' is' : 's are'} below.` : '')
-      : `Done — ${done} page${done === 1 ? '' : 's'} rendered as ${kind} at ${s.dpi} dpi, ${formatBytes(bytes)} in total.`;
+      : `Rendered ${done} page${done === 1 ? '' : 's'} as ${kind} at ${s.dpi} dpi, ${formatBytes(bytes)} in total.`;
     if (reduced.length) {
       summary += ` ${listPages(reduced)} ${reduced.length === 1 ? 'was' : 'were'} too large for the ${
         MAX_PIXELS / 1_000_000 >= 20 ? '40' : '16.7'
@@ -454,7 +454,7 @@ if (root) {
     }
     if (failed.length) {
       summary += ` ${listPages(failed)} could not be rendered.`;
-      errorEl.textContent = `${listPages(failed)} failed to render — the rest converted normally.`;
+      errorEl.textContent = `${listPages(failed)} failed to render, but the rest converted normally.`;
     }
     lastSummary = summary;
     setStatus(summary);
@@ -465,7 +465,7 @@ if (root) {
 
   async function downloadAll(): Promise<void> {
     if (results.length === 0) {
-      showToast('Nothing to download yet — convert some pages first', 'error');
+      showToast('Nothing to download until you convert some pages', 'error');
       return;
     }
     if (results.length === 1) {
@@ -501,7 +501,7 @@ if (root) {
       setStatus(previous);
     } catch {
       setStatus(previous);
-      errorEl.textContent = 'The ZIP could not be built — the browser may be out of memory. Download the pages one at a time instead.';
+      errorEl.textContent = 'The ZIP could not be built. The browser may be out of memory, so download the pages one at a time instead.';
     } finally {
       zipping = false;
       updateButtons();
@@ -547,7 +547,7 @@ if (root) {
       }
     }
     const name = file.name || 'document.pdf';
-    const note = files.length > 1 ? ` Only one PDF at a time — the other ${files.length - 1} file${files.length === 2 ? ' was' : 's were'} set aside.` : '';
+    const note = files.length > 1 ? ` Only one PDF at a time, so the other ${files.length - 1} file${files.length === 2 ? ' was' : 's were'} set aside.` : '';
 
     const fail = (message: string) => {
       if (token !== loadToken) return;
@@ -559,7 +559,7 @@ if (root) {
 
     if (file.size === 0) return fail(`“${name}” is empty (0 bytes), so there are no pages to render.`);
     if (!(await isPdfFile(file))) {
-      return fail(`“${name}” isn’t a PDF. This tool reads PDF files only — export or print the document to PDF first.`);
+      return fail(`“${name}” isn’t a PDF. This tool reads PDF files only, so export or print the document to PDF first.`);
     }
 
     fileEl.textContent = `Opening ${name}…`;

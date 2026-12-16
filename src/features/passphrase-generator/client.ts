@@ -86,7 +86,7 @@ if (root) {
       entropyEl.textContent = '–';
       crackTimeEl.textContent = '–';
       error.textContent =
-        'Could not load the word list — check your connection, then press Generate to retry.';
+        'Could not load the word list. Check your connection, then press Generate to retry.';
       return;
     }
     if (ticket !== run) return;

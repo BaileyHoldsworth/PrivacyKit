@@ -126,7 +126,7 @@ if (root) {
     const lon = num(data['longitude']);
 
     if (lat === null || lon === null) {
-      ul.appendChild(hint("No GPS tags found — this photo doesn't reveal a location. That's a good thing."));
+      ul.appendChild(hint("No GPS tags found, so this photo doesn't reveal a location. That's a good thing."));
       gpsBadge.hidden = false;
       gpsBadge.className = 'badge badge-ok';
       gpsBadge.textContent = 'No location';
@@ -218,11 +218,11 @@ if (root) {
     error.textContent = '';
 
     if (file.size === 0) {
-      error.textContent = `"${file.name}" is empty (0 bytes) — there is no metadata to read.`;
+      error.textContent = `"${file.name}" is empty (0 bytes). There is no metadata to read.`;
       return;
     }
 
-    fileInfo.textContent = `${file.name} — ${formatBytes(file.size)}${file.type ? ` — ${file.type}` : ''}`;
+    fileInfo.textContent = `${file.name} · ${formatBytes(file.size)}${file.type ? ` · ${file.type}` : ''}`;
     setPreview(file);
     resetSections('Reading…');
 
@@ -238,8 +238,8 @@ if (root) {
       })) as ExifData | undefined;
     } catch {
       if (token !== loadToken) return;
-      resetSections('Nothing to show — the file could not be parsed.');
-      error.textContent = `Couldn't read "${file.name}" — it doesn't look like a supported image (JPEG, TIFF, PNG, HEIC or AVIF).`;
+      resetSections('Nothing to show because the file could not be parsed.');
+      error.textContent = `Couldn't read "${file.name}": it doesn't look like a supported image (JPEG, TIFF, PNG, HEIC or AVIF).`;
       copyBtn.disabled = true;
       downloadBtn.disabled = true;
       clearBtn.disabled = false;
@@ -264,7 +264,7 @@ if (root) {
     );
 
     if (!data || Object.keys(data).length === 0) {
-      fileInfo.textContent += ' — no EXIF metadata at all, which is good news for privacy.';
+      fileInfo.textContent += '. No EXIF metadata at all, which is good news for privacy.';
     }
 
     copyDump = dump.join('\n');

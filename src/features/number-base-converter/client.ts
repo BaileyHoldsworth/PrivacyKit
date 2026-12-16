@@ -63,7 +63,7 @@ if (root) {
   function parse(raw: string, base: number): { value?: bigint; error?: string; empty?: boolean } {
     let s = raw.trim();
     if (s === '') return { empty: true };
-    if (s.length > MAX_LEN) return { error: `Too long — keep it under ${MAX_LEN.toLocaleString()} characters.` };
+    if (s.length > MAX_LEN) return { error: `Too long. Keep it under ${MAX_LEN.toLocaleString()} characters.` };
 
     let negative = false;
     if (s[0] === '-') { negative = true; s = s.slice(1); }

@@ -89,7 +89,7 @@ if (root) {
     suggestionsEl.textContent = '';
     const suggestions = result.feedback.suggestions.slice();
     if (!result.feedback.warning && suggestions.length === 0 && score === 4) {
-      suggestions.push('No weak patterns found — length and unpredictability are doing the work.');
+      suggestions.push('No weak patterns found. Length and unpredictability are doing the work.');
     }
     for (const suggestion of suggestions) {
       const li = document.createElement('li');
@@ -114,7 +114,7 @@ if (root) {
       } catch {
         status.textContent = '';
         error.textContent =
-          'Could not load the analysis engine — check your connection, then type again to retry.';
+          'Could not load the analysis engine. Check your connection, then type again to retry.';
         return;
       }
     }
@@ -127,7 +127,7 @@ if (root) {
     }
     status.textContent =
       value.length > ANALYSE_CAP
-        ? `Long input — only the first ${ANALYSE_CAP} characters are analysed.`
+        ? `Long input: only the first ${ANALYSE_CAP} characters are analysed.`
         : '';
     render(engine.check(value.slice(0, ANALYSE_CAP)));
   }

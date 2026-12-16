@@ -258,7 +258,7 @@ if (root) {
     }
     if (targetZones.length === 0) {
       const li = document.createElement('li');
-      li.textContent = 'No zones yet — add one above.';
+      li.textContent = 'No zones yet. Add one above.';
       results.appendChild(li);
     }
   }
@@ -301,7 +301,7 @@ if (root) {
     const roundTrip = wallParts(epoch, zone);
     if (partsToUTC(roundTrip) !== wallUTC) {
       timeHint.textContent =
-        `Daylight saving skips that local time in ${zone} — ` +
+        `Daylight saving skips that local time in ${zone}, so it was ` +
         `converted from the moment the clock actually reaches, ${displayFormatter(zone).format(epoch)}.`;
     }
 
@@ -328,18 +328,18 @@ if (root) {
     if (partial.length === 0) {
       return { error: `No IANA timezone matches "${query}". Try a region or city, like Europe/Berlin.` };
     }
-    return { error: `"${query}" matches ${partial.length} zones — pick one from the suggestions.` };
+    return { error: `"${query}" matches ${partial.length} zones. Pick one from the suggestions.` };
   }
 
   function addZone(): void {
     addError.textContent = '';
     const query = searchInput.value.trim();
     if (query === '') {
-      addError.textContent = 'Type a zone name — suggestions appear as you type.';
+      addError.textContent = 'Type a zone name; suggestions appear as you type.';
       return;
     }
     if (query.length > 64) {
-      addError.textContent = 'Timezone names are short — the longest is under 40 characters.';
+      addError.textContent = 'Timezone names are short: the longest is under 40 characters.';
       return;
     }
     const resolved = resolveZoneQuery(query);
@@ -352,7 +352,7 @@ if (root) {
       return;
     }
     if (targetZones.length >= MAX_ZONES) {
-      addError.textContent = `The list is capped at ${MAX_ZONES} zones — remove one first.`;
+      addError.textContent = `The list is capped at ${MAX_ZONES} zones, so remove one first.`;
       return;
     }
     targetZones = [...targetZones, resolved];
