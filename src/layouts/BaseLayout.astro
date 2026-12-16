@@ -26,6 +26,9 @@ interface Props {
 
 const { title, description, path, jsonLd = [], ogImage = '/og/default.png', noindex = false, ads = true } = Astro.props;
 const canonical = `${SITE.url}${path}`;
+// Icons are cached for a week (public/_headers), so bump this whenever
+// scripts/generate-icons.mjs output changes; the new query string forces a refetch.
+const ICON_V = 2;
 ---
 
 <!doctype html>
@@ -46,9 +49,12 @@ const canonical = `${SITE.url}${path}`;
     <meta name="twitter:card" content="summary_large_image" />
     {noindex && <meta name="robots" content="noindex" />}
 
-    <link rel="icon" href="/icons/favicon.svg" type="image/svg+xml" />
-    <link rel="icon" href="/icons/favicon-32.png" type="image/png" sizes="32x32" />
-    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+    {/* sizes="32x32" on the .ico keeps Chrome on the SVG; Safari uses the .ico. */}
+    <link rel="icon" href={`/favicon.ico?v=${ICON_V}`} sizes="32x32" />
+    <link rel="icon" href={`/icons/favicon.svg?v=${ICON_V}`} type="image/svg+xml" />
+    <link rel="apple-touch-icon" href={`/icons/apple-touch-icon.png?v=${ICON_V}`} />
+    <link rel="manifest" href="/site.webmanifest" />
+    <meta name="apple-mobile-web-app-title" content={SITE.name} />
 
     <link
       rel="preload"

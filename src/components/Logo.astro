@@ -1,5 +1,6 @@
 ---
-/** The PrivacyKit mark: an ink tile with a keyhole cut out. */
+/** The PrivacyKit mark: an ink tile with a keyhole cut out. Keyhole geometry
+ * matches the favicons (scripts/generate-icons.mjs) and OG cards. */
 interface Props {
   size?: number;
 }
@@ -8,6 +9,6 @@ const { size = 22 } = Astro.props;
 
 <svg class="logo-mark" width={size} height={size} viewBox="0 0 24 24" aria-hidden="true">
   <rect x="1" y="1" width="22" height="22" rx="6" fill="currentColor" />
-  <circle class="logo-cut" cx="12" cy="9.6" r="3.3" />
-  <path class="logo-cut" d="M10.35 11.4h3.3l1.05 7.1h-5.4z" />
+  <circle class="logo-cut" cx="12" cy="9.6" r="3.8" />
+  <path class="logo-cut" d="M10.45 11.6h3.1l1.3 7h-5.7z" />
 </svg>

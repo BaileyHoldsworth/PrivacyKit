@@ -96,8 +96,8 @@ function cardSvg(title) {
   // The logo mark, drawn at 44px: ink tile with a paper keyhole.
   const mark = `<g transform="translate(${MARGIN} 62) scale(1.84)">
     <rect x="1" y="1" width="22" height="22" rx="6" fill="${INK}"/>
-    <circle cx="12" cy="9.6" r="3.3" fill="${BG}"/>
-    <path d="M10.35 11.4h3.3l1.05 7.1h-5.4z" fill="${BG}"/>
+    <circle cx="12" cy="9.6" r="3.8" fill="${BG}"/>
+    <path d="M10.45 11.6h3.1l1.3 7h-5.7z" fill="${BG}"/>
   </g>`;
 
   return `<svg width="${WIDTH}" height="${HEIGHT}" viewBox="0 0 ${WIDTH} ${HEIGHT}" xmlns="http://www.w3.org/2000/svg">
