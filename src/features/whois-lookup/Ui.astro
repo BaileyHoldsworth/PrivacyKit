@@ -1,0 +1,165 @@
+<div class="tool" data-tool="whois-lookup">
+  <div class="field">
+    <label for="who-query">Domain, IP address or AS number</label>
+    <input
+      id="who-query"
+      class="pane pane-mono"
+      type="text"
+      placeholder="example.com, 1.1.1.1 or AS13335"
+      autocomplete="off"
+      autocapitalize="off"
+      spellcheck="false"
+      inputmode="url"
+      enterkeyhint="search"
+      aria-describedby="who-hint"
+    />
+    <p id="who-hint" class="field-hint">
+      Pasting a full link is fine: the scheme, path and a leading www. are removed, and an
+      internationalised name is converted to punycode first. IPv6 addresses and CIDR blocks such as
+      1.1.1.0/24 work too.
+    </p>
+    <div class="action-row who-samples" role="group" aria-label="Example lookups">
+      <span class="field-hint" aria-hidden="true">Try</span>
+      <button class="btn btn-ghost btn-sm" type="button" data-who-sample="example.com" disabled>example.com</button>
+      <button class="btn btn-ghost btn-sm" type="button" data-who-sample="abc.net.au" disabled>abc.net.au</button>
+      <button class="btn btn-ghost btn-sm" type="button" data-who-sample="1.1.1.1" disabled>1.1.1.1</button>
+      <button class="btn btn-ghost btn-sm" type="button" data-who-sample="AS13335" disabled>AS13335</button>
+    </div>
+  </div>
+
+  <p id="who-error" class="field-error" role="alert"></p>
+
+  <div class="action-row who-actions">
+    <button id="who-go" class="btn btn-primary" type="button" disabled>Look up</button>
+    <button id="who-clear" class="btn btn-ghost" type="button" disabled>Clear</button>
+    <span id="who-status" class="field-hint" aria-live="polite"></span>
+  </div>
+
+  <div id="who-output" aria-live="polite">
+    <p class="field-hint">
+      Results appear here. A domain shows its registrar, registration and expiry dates, status
+      codes in plain English, nameservers, DNSSEC and whatever contact data the registry makes
+      public. An IP address or AS number shows the holding organisation, its block and its abuse
+      contact. No request is made until you press Look up.
+    </p>
+  </div>
+
+  <details id="who-raw-wrap" class="who-raw" hidden>
+    <summary>Raw RDAP response (JSON)</summary>
+    <div class="pane-group">
+      <div class="pane-toolbar">
+        <span class="pane-label" id="who-raw-label">Raw response</span>
+        <div class="pane-actions">
+          <button class="btn btn-ghost btn-sm" type="button" data-copy-target="#who-raw">Copy</button>
+        </div>
+      </div>
+      <pre id="who-raw" class="pane pane-mono" tabindex="0" aria-labelledby="who-raw-label"></pre>
+    </div>
+  </details>
+</div>
+
+<style is:global>
+  /* Result rows are built in client.ts, so these rules are global but scoped
+     by the tool root. Tokens only. */
+  .tool[data-tool='whois-lookup'] #who-output {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s-5);
+  }
+
+  .tool[data-tool='whois-lookup'] .who-actions,
+  .tool[data-tool='whois-lookup'] .who-samples {
+    align-items: center;
+  }
+
+  .tool[data-tool='whois-lookup'] .who-samples {
+    gap: var(--s-1);
+  }
+
+  .tool[data-tool='whois-lookup'] .who-head {
+    flex-wrap: wrap;
+  }
+
+  .tool[data-tool='whois-lookup'] .who-title {
+    font-size: 1rem;
+    overflow-wrap: anywhere;
+  }
+
+  .tool[data-tool='whois-lookup'] .who-stat-hint {
+    margin-top: 0.2rem;
+  }
+
+  .tool[data-tool='whois-lookup'] .who-rows li {
+    display: grid;
+    grid-template-columns: minmax(7rem, 13rem) minmax(0, 1fr);
+    justify-content: normal;
+    align-items: baseline;
+    gap: var(--s-1) var(--s-4);
+    font-family: var(--font-ui);
+    font-size: 0.9rem;
+    color: var(--text-body);
+  }
+
+  .tool[data-tool='whois-lookup'] .who-k {
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--text-faint);
+    overflow-wrap: normal;
+  }
+
+  .tool[data-tool='whois-lookup'] .who-k code {
+    font-size: 0.78rem;
+  }
+
+  .tool[data-tool='whois-lookup'] .who-role {
+    text-transform: capitalize;
+  }
+
+  .tool[data-tool='whois-lookup'] .who-v {
+    min-width: 0;
+    line-height: 1.5;
+  }
+
+  .tool[data-tool='whois-lookup'] .who-v code {
+    font-size: 0.86rem;
+    color: var(--text);
+  }
+
+  .tool[data-tool='whois-lookup'] .who-sub {
+    display: block;
+  }
+
+  .tool[data-tool='whois-lookup'] .who-faint {
+    color: var(--text-faint);
+  }
+
+  .tool[data-tool='whois-lookup'] .who-err-extra .btn {
+    margin-top: var(--s-1);
+  }
+
+  .tool[data-tool='whois-lookup'] .who-raw summary {
+    cursor: pointer;
+    font-size: 0.84rem;
+    font-weight: 600;
+    color: var(--text);
+    padding: var(--s-1) 0;
+    margin-bottom: var(--s-2);
+  }
+
+  .tool[data-tool='whois-lookup'] #who-raw {
+    max-height: 28rem;
+    overflow: auto;
+    white-space: pre;
+    margin: 0;
+    resize: none;
+  }
+
+  @media (max-width: 560px) {
+    .tool[data-tool='whois-lookup'] .who-rows li {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 0.1rem;
+    }
+  }
+</style>
+
+<script src="./client.ts"></script>
