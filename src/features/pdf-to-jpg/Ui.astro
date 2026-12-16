@@ -1,0 +1,206 @@
+<div class="tool" data-tool="pdf-to-jpg">
+  <div
+    id="p2j-dropzone"
+    class="dropzone"
+    tabindex="0"
+    role="button"
+    aria-label="Choose a PDF to turn into images. Press Enter to browse, or drag and drop a PDF file onto this area."
+  >
+    <strong>Drop a PDF here or click to browse</strong><br />
+    <span class="field-hint">One PDF at a time · each page is drawn to an image inside this tab, nothing is uploaded</span>
+  </div>
+
+  <p id="p2j-file" class="field-hint" aria-live="polite">No PDF open yet. Choose the format, resolution and pages below, then open a file.</p>
+
+  <div class="field-row">
+    <div class="field">
+      <label for="p2j-format">Image format</label>
+      <select id="p2j-format" class="select">
+        <option value="jpg" selected>JPG — smaller files</option>
+        <option value="png">PNG — lossless</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="p2j-dpi">Resolution</label>
+      <select id="p2j-dpi" class="select">
+        <option value="72">72 dpi — quick preview</option>
+        <option value="150" selected>150 dpi — screen and email</option>
+        <option value="300">300 dpi — print and OCR</option>
+      </select>
+    </div>
+    <div class="field p2j-quality" id="p2j-quality-field">
+      <label for="p2j-quality">JPEG quality: <span id="p2j-quality-value" class="range-value">0.90</span></label>
+      <div class="range-row">
+        <input id="p2j-quality" type="range" min="0.5" max="1" step="0.05" value="0.9" aria-describedby="p2j-quality-hint" />
+      </div>
+    </div>
+  </div>
+
+  <span id="p2j-quality-hint" class="field-hint">
+    JPG suits scanned pages and photos; PNG keeps text and line art crisp with no compression artefacts. Quality applies to JPG only.
+  </span>
+
+  <label class="checkbox-row" id="p2j-transparent-row" hidden>
+    <input type="checkbox" id="p2j-transparent" />
+    Transparent background (PNG only — blank areas stay see-through instead of white)
+  </label>
+
+  <fieldset class="field p2j-pages">
+    <legend>Pages</legend>
+    <div class="p2j-pages-row">
+      <label class="checkbox-row"><input type="radio" name="p2j-pages" id="p2j-pages-all" value="all" checked /> All pages</label>
+      <label class="checkbox-row"><input type="radio" name="p2j-pages" id="p2j-pages-some" value="some" /> Only these</label>
+      <input
+        id="p2j-range"
+        class="pane"
+        type="text"
+        placeholder="e.g. 1-3, 6, 9-"
+        aria-label="Pages to convert"
+        aria-describedby="p2j-range-hint p2j-range-error"
+        autocomplete="off"
+        spellcheck="false"
+      />
+    </div>
+    <span id="p2j-range-hint" class="field-hint">Commas separate pages, a dash makes a range, and “9-” runs from page 9 to the end.</span>
+    <p id="p2j-range-error" class="field-error"></p>
+  </fieldset>
+
+  <div class="stat-row p2j-stats" aria-live="polite">
+    <div class="stat">
+      <div class="stat-label" id="p2j-src-label">PDF page size</div>
+      <div class="stat-value" id="p2j-src-size">–</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label" id="p2j-out-label">Page 1 at 150 dpi</div>
+      <div class="stat-value" id="p2j-out-size">–</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Pages to render</div>
+      <div class="stat-value" id="p2j-count">–</div>
+    </div>
+  </div>
+
+  <span id="p2j-size-hint" class="field-hint">
+    Pixels = page size in points × dpi ÷ 72. An A4 page is 595.28 × 841.89 pt, so at 150 dpi it becomes 1240 × 1753 px.
+  </span>
+
+  <p id="p2j-error" class="field-error" role="alert"></p>
+
+  <div class="action-row">
+    <button id="p2j-convert" class="btn btn-primary" type="button" disabled>Convert to JPG</button>
+    <button id="p2j-cancel" class="btn" type="button" hidden>Cancel</button>
+    <button id="p2j-download-all" class="btn" type="button" disabled>Download all (ZIP)</button>
+    <button id="p2j-clear" class="btn btn-ghost" type="button" disabled>Clear</button>
+  </div>
+
+  <div class="p2j-progress-wrap">
+    <p id="p2j-status" class="field-hint" aria-live="polite">Rendered pages appear here with a preview and their own download button.</p>
+    <progress id="p2j-progress" max="1" value="0" aria-label="Rendering progress" hidden></progress>
+  </div>
+
+  <ul id="p2j-results" class="p2j-grid" aria-label="Rendered pages"></ul>
+</div>
+
+<style>
+  /* No shared class covers a page-preview grid or a radio row with an inline
+     text field; tokens only. Grid items are created by client.ts, so their
+     selectors are :global() under the scoped grid. */
+  .p2j-pages {
+    border: none;
+    padding: 0;
+    margin: 0;
+    min-width: 0;
+  }
+  .p2j-pages legend {
+    font-size: 0.84rem;
+    font-weight: 600;
+    color: var(--text);
+    padding: 0 0 0.35rem;
+  }
+  .p2j-pages-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--s-2) var(--s-4);
+  }
+  #p2j-range-error:empty {
+    display: none;
+  }
+  /* Three readouts: one row on wide screens, stacked on phones rather than
+     2 + 1 with an empty cell. */
+  .p2j-stats {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  }
+  #p2j-range {
+    flex: 1 1 12rem;
+    max-width: 20rem;
+    min-width: 0;
+  }
+  .p2j-quality {
+    flex: 1 1 12rem;
+    max-width: 18rem;
+  }
+  .p2j-progress-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s-2);
+  }
+  #p2j-progress {
+    width: 100%;
+    height: 0.5rem;
+    accent-color: var(--text);
+  }
+  .p2j-grid {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
+    gap: var(--s-3);
+  }
+  .p2j-grid:empty {
+    display: none;
+  }
+  .p2j-grid :global(.p2j-item) {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s-2);
+    min-width: 0;
+    padding: var(--s-2);
+    border: 1px solid var(--border);
+    border-radius: var(--r-m);
+    background: var(--bg-inset);
+  }
+  .p2j-grid :global(.p2j-thumb) {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    aspect-ratio: 3 / 4;
+    border-radius: var(--r-s);
+    background: var(--bg-raised);
+    overflow: hidden;
+  }
+  .p2j-grid :global(.p2j-thumb img) {
+    max-width: 100%;
+    max-height: 100%;
+    width: auto;
+    height: auto;
+    border: 1px solid var(--border);
+  }
+  .p2j-grid :global(.p2j-meta) {
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+    font-size: 0.84rem;
+    overflow-wrap: anywhere;
+  }
+  .p2j-grid :global(.p2j-meta .badge) {
+    align-self: flex-start;
+    white-space: normal;
+  }
+  .p2j-grid :global(.p2j-item .btn) {
+    margin-top: auto;
+  }
+</style>
+
+<script src="./client.ts"></script>
