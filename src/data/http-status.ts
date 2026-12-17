@@ -2969,6 +2969,929 @@ Connection: close
     ],
     tools: ['what-is-my-ip', 'dns-lookup', 'unix-timestamp-converter'],
   },
+  {
+    code: 500,
+    name: 'Internal Server Error',
+    kind: 'official',
+    source: 'RFC 9110 §15.6.1',
+    sourceUrl: 'https://www.rfc-editor.org/rfc/rfc9110#section-15.6.1',
+    short: 'The server hit an unexpected error and could not complete the request',
+    answer:
+      'A 500 means something went wrong on the server while it handled your request, typically an unhandled error in the site\'s code or configuration, and it has no more specific code to give.',
+    title: '500 Internal Server Error: Causes and How to Fix It',
+    description:
+      'A 500 Internal Server Error means the server failed unexpectedly. Common causes in PHP, Node.js, .htaccess and databases, where to find the real error, and fixes.',
+    meaning: [
+      'RFC 9110 §15.6.1 defines 500 Internal Server Error in a single sentence: the server encountered an unexpected condition that prevented it from fulfilling the request. It is the generic server-side failure, the 5xx counterpart of 400, used whenever nothing more specific applies. Production error pages are deliberately vague, because stack traces leak file paths, library versions and sometimes secrets.',
+      'Behind it there is almost always an exception nobody caught: a null reference in application code, a failed database query, an environment variable missing after a deployment, or a file the code expected to write but could not. On Apache, a typo in `.htaccess` is a classic cause, since every request under that directory then fails before it reaches the application. On WordPress, a faulty plugin or theme update and an exhausted PHP `memory_limit` account for most cases.',
+      'A 500 tells you where to look rather than what broke. The only place that holds the actual error is the server\'s own log, which is why every fix below starts there.',
+    ],
+    cache: 'No. It is not heuristically cacheable, and caching a transient failure would keep it alive after the fix.',
+    retry: 'Sometimes. A one-off failure such as a dropped database connection may succeed on a retry; a bug fails every time until it is fixed. Retry idempotent requests only, with backoff.',
+    headers: [
+      {
+        name: 'Content-Type',
+        note: 'Production error responses should be generic HTML or `application/problem+json` with a correlation ID, never a stack trace.',
+      },
+      {
+        name: 'X-Request-Id',
+        note: 'Not standard, but common. Quoting the ID from this header or the error page lets the site owner find the exact failure in their logs.',
+      },
+    ],
+    visitor: [
+      'Reload once after a few seconds. Brief 500s during a deployment or a database failover often clear by themselves.',
+      'If it happens on one action only, such as checkout or a particular search, the bug is in that code path. Try another route to the same goal, and report the time it happened.',
+      'Clear the site\'s cookies if every page fails while you are signed in. A corrupted session value can make the server fail on each request.',
+    ],
+    owner: [
+      'Read the error log first: `/var/log/nginx/error.log` and the PHP-FPM log for PHP behind nginx, `/var/log/apache2/error.log` on Debian and Ubuntu or `/var/log/httpd/error_log` on RHEL, or your platform\'s log stream for Node.js. The stack trace there names the file and line.',
+      'On Apache, test `.htaccess` changes by commenting out recent lines or renaming the file and seeing whether the 500 goes away. The error log reports `Invalid command` for a directive whose module is not loaded.',
+      'For PHP and WordPress, log errors rather than display them: set `WP_DEBUG` and `WP_DEBUG_LOG` to true and `WP_DEBUG_DISPLAY` to false to write `wp-content/debug.log`. Raise `memory_limit` if the log says the allowed memory size was exhausted, and rename the `wp-content/plugins` folder to rule plugins in or out.',
+      'In Express, an error thrown inside a route reaches the default handler, which logs it and returns 500. Add your own four-argument error middleware to log with context and send a clean body. Express 4 does not catch rejected promises from async handlers, which can hang the request; Express 5 forwards them to the error handler.',
+      'After a deployment, compare environment variables, file permissions and database migrations with the previous release. Most post-deploy 500s are configuration drift, not code.',
+      'Return narrower codes where you can: 503 for planned maintenance, 502 or 504 when a dependency failed, and 4xx when the client sent something invalid. Monitoring can then tell failures apart.',
+    ],
+    example: `HTTP/1.1 500 Internal Server Error
+Date: Wed, 02 Dec 2026 20:14:56 GMT
+Content-Type: application/problem+json
+X-Request-Id: 4f1c9a7e-2b8d-4c35-9e61-0d7a3f5b8c22
+
+{"type":"about:blank","title":"Internal Server Error","status":500,"detail":"Something went wrong on our side. Quote request ID 4f1c9a7e when contacting support."}`,
+    related: [502, 503, 504, 501],
+    compare: [
+      '500 vs 502: a 500 comes from the server that ran your request and failed; a [502](/http-status/502/) comes from a proxy or gateway whose upstream sent back something invalid, or nothing. With nginx in front of an app, a crash mid-request usually shows as 502, while an app that catches its own crash and reports it shows 500.',
+      '500 vs 503: a [503](/http-status/503/) signals a planned or capacity-related pause, such as maintenance or overload, and can say when to come back. A 500 says something broke that nobody planned for.',
+    ],
+    tools: ['json-formatter', 'regex-tester', 'unix-timestamp-converter'],
+  },
+  {
+    code: 501,
+    name: 'Not Implemented',
+    kind: 'official',
+    source: 'RFC 9110 §15.6.2',
+    sourceUrl: 'https://www.rfc-editor.org/rfc/rfc9110#section-15.6.2',
+    short: 'The server does not support the functionality, usually the method, the request needs',
+    answer:
+      'A 501 means the server does not support what the request asks for, most often an HTTP method it does not recognise for any resource at all.',
+    description:
+      'HTTP 501 Not Implemented means the server does not support the request method or feature at all. How it differs from 405, why it is cacheable, and when to use it.',
+    meaning: [
+      'RFC 9110 §15.6.2 defines 501 Not Implemented as the server not supporting the functionality required to fulfil the request. It is the right response when the server does not recognise the request method and cannot support it for any resource. Unusually for an error, it is heuristically cacheable.',
+      'It is rare in practice. Apache answers unknown methods with 501 and the message "Method Not Implemented", for example when a client sends a misspelt or lower-case method, since method names are case-sensitive. Some APIs also use 501 as a placeholder for endpoints that are documented but not built yet, which stretches its meaning but is common.',
+    ],
+    cache: 'Yes, heuristically (RFC 9110 §15.1). The absence of a feature is not expected to change from one request to the next.',
+    retry: 'Not against the same server. Use a supported method or a different endpoint.',
+    headers: [
+      {
+        name: 'Allow',
+        note: 'Not required with 501, but listing the methods the server does handle saves the client a guess.',
+      },
+    ],
+    fixHeading: 'Dealing with a 501',
+    owner: [
+      'Check the method the client really sends: a typo such as `PSOT`, or a lower-case `post`, is an unknown method to the server.',
+      'For unbuilt API endpoints, remember that 501 is cacheable by default. Add `Cache-Control: no-store`, so the endpoint starts working everywhere the moment it ships.',
+      'If a CDN or proxy rejects a method such as `PURGE` with 501, the purge has to be done through that provider\'s API instead.',
+    ],
+    example: `HTTP/1.1 501 Not Implemented
+Date: Sat, 28 Nov 2026 11:11:11 GMT
+Allow: GET, POST, OPTIONS, HEAD
+Content-Type: text/html; charset=iso-8859-1
+
+<h1>Method Not Implemented</h1>
+<p>BREW to /index.html not supported.</p>`,
+    related: [405, 418, 505],
+    compare: [
+      '501 vs 405: a [405](/http-status/405/) says this resource does not accept the method but other resources might; a 501 says the server does not support it anywhere. The joke code [418](/http-status/418/) plays on the same idea with a teapot that cannot brew coffee.',
+    ],
+    tools: ['url-encoder-decoder', 'json-formatter', 'dns-lookup'],
+  },
+  {
+    code: 502,
+    name: 'Bad Gateway',
+    kind: 'official',
+    source: 'RFC 9110 §15.6.3',
+    sourceUrl: 'https://www.rfc-editor.org/rfc/rfc9110#section-15.6.3',
+    short: 'A proxy or gateway got an invalid response, or none, from the server behind it',
+    answer:
+      'A 502 means a server acting as a gateway or proxy, such as nginx, a load balancer or a CDN, could not get a valid response from the server behind it.',
+    title: '502 Bad Gateway: What It Means and How to Fix It',
+    description:
+      'A 502 Bad Gateway means a proxy got no valid answer from the server behind it. Fixes for crashed apps, PHP-FPM sockets, nginx upstream errors and AWS load balancers.',
+    meaning: [
+      'RFC 9110 §15.6.3 defines 502 Bad Gateway as a server, acting as a gateway or proxy, receiving an invalid response from an inbound server it contacted while trying to fulfil the request. The key word is gateway: a 502 is generated by a proxy or load balancer about the server behind it, never by the application that failed.',
+      'In a typical stack, nginx or a load balancer forwards requests to an application server such as Node.js, Gunicorn, PHP-FPM or a container. If that process has crashed, is restarting, listens on a different port or socket, or closes the connection mid-response, the proxy has nothing valid to forward. nginx\'s error log says which: `connect() failed (111: Connection refused) while connecting to upstream` means nothing is listening, `upstream prematurely closed connection` means the app died mid-request, and `upstream sent too big header while reading response header from upstream` means the app\'s headers overflowed nginx\'s buffer.',
+      'A keep-alive race causes intermittent 502s that are hard to reproduce: the load balancer reuses an idle connection at the very moment the application closes it. It happens when the application\'s keep-alive timeout is shorter than the load balancer\'s idle timeout, a mismatch Node.js invites, because `server.keepAliveTimeout` defaults to 5 seconds while an AWS Application Load Balancer keeps idle connections for 60.',
+    ],
+    cache: 'No. It reports a transient failure between two servers.',
+    retry: 'Often yes for idempotent requests, after a short pause, since a restarting backend is usually back within seconds. Do not blindly repeat a POST; the backend may have processed it before the connection broke.',
+    headers: [
+      {
+        name: 'Server',
+        note: 'Shows which layer produced the error page: `nginx`, `cloudflare` or `awselb/2.0` each point to a different hop in the chain.',
+      },
+    ],
+    visitor: [
+      'Reload after 30 seconds or so. Many 502s last only as long as an application restart or deployment.',
+      'If the error page carries a provider\'s branding, such as a hosting company or CDN, the fault lies between their servers and the site; nothing on your network will fix it.',
+      'Check the site\'s status page or an outage tracker before troubleshooting your own connection.',
+    ],
+    owner: [
+      'Read the proxy\'s error log at the time of the 502, then check whether the backend is running with `systemctl status`, `docker ps` or your platform\'s process list. A crash loop or an out-of-memory kill (`dmesg | grep -i oom`) explains most sustained 502s.',
+      'Confirm nginx points where the app actually listens. The `proxy_pass` address or `fastcgi_pass` socket must match, for example `unix:/run/php/php8.3-fpm.sock` after a PHP upgrade renamed the socket.',
+      'For `upstream sent too big header`, raise `proxy_buffer_size` and `proxy_buffers`, or `fastcgi_buffer_size` for PHP. Large `Set-Cookie` headers from the application are the usual reason.',
+      'Fix keep-alive races by making the backend\'s keep-alive timeout longer than the load balancer\'s idle timeout. Behind a 60-second ALB, set `server.keepAliveTimeout = 65000` in Node.js, with `headersTimeout` a little higher.',
+      'Behind Cloudflare, check whether the error page carries Cloudflare\'s branding. Cloudflare\'s documentation treats a branded 502 as a problem in its network and an unbranded one as passed through from your origin; origin failures it can classify get the more specific [520](/http-status/520/) to 526 codes instead.',
+    ],
+    example: `HTTP/1.1 502 Bad Gateway
+Server: nginx/1.26.2
+Date: Thu, 03 Dec 2026 02:41:19 GMT
+Content-Type: text/html
+Connection: keep-alive
+
+<html>
+<head><title>502 Bad Gateway</title></head>
+<body>
+<center><h1>502 Bad Gateway</h1></center>
+<hr><center>nginx/1.26.2</center>
+</body>
+</html>`,
+    related: [503, 504, 500, 520],
+    compare: [
+      '502 vs 504: both come from a gateway. A 502 means the upstream answered badly or hung up, a [504](/http-status/504/) that it never answered in time. A refused connection is a 502; a backend still working after 60 seconds is a 504.',
+      '502 vs 503: a [503](/http-status/503/) is a deliberate "not now" from a server that knows it is overloaded or in maintenance, while a 502 is an accident between two servers. Load balancers blur the line: an AWS ALB with no healthy targets answers 503, not 502.',
+    ],
+    tools: ['dns-lookup', 'what-is-my-ip', 'subnet-calculator'],
+  },
+  {
+    code: 503,
+    name: 'Service Unavailable',
+    kind: 'official',
+    source: 'RFC 9110 §15.6.4',
+    sourceUrl: 'https://www.rfc-editor.org/rfc/rfc9110#section-15.6.4',
+    short: 'The server is temporarily overloaded or down for maintenance; try again later',
+    answer:
+      'A 503 means the server is temporarily unable to handle requests, because it is overloaded or down for maintenance, and expects to recover.',
+    title: '503 Service Unavailable: Causes and How to Fix It',
+    description:
+      'A 503 Service Unavailable means the server is overloaded or in maintenance. How Retry-After works, why 503 protects SEO during downtime, and fixes for common setups.',
+    meaning: [
+      'RFC 9110 §15.6.4 defines 503 Service Unavailable as the server being currently unable to handle the request because of a temporary overload or scheduled maintenance, likely to be alleviated after some delay. The server may send `Retry-After` to suggest how long to wait. The RFC also notes that an overloaded server is not obliged to use 503; some just refuse connections.',
+      'It is the code to use on purpose. A maintenance page served as 503 tells browsers, crawlers and monitoring that the outage is temporary, whereas the same page served as 200 gets cached and indexed as if it were the site\'s real content. Google recommends 503 for planned downtime and slows its crawling in response, although URLs that stay unavailable for more than a few days can start dropping out of results.',
+      'Unplanned 503s come from capacity limits. Load balancers send 503 when no healthy targets remain, such as an AWS Application Load Balancer whose targets all fail health checks or a Kubernetes ingress with no ready pods behind its Service. nginx also sends 503 by default for requests rejected by `limit_req` and `limit_conn`.',
+    ],
+    cache: 'No, not heuristically; and a maintenance page should say `no-store` so CDNs drop it the moment you are back.',
+    retry: 'Yes; it is meant to be temporary. Wait for `Retry-After` if present, otherwise back off exponentially.',
+    headers: [
+      {
+        name: 'Retry-After',
+        note: 'Seconds or a date, for example `Retry-After: 3600` for an hour of maintenance. Googlebot and many HTTP clients read it.',
+      },
+      {
+        name: 'Cache-Control',
+        note: '`no-store` on maintenance and overload pages stops a CDN from serving the outage after the site has recovered.',
+      },
+    ],
+    visitor: [
+      'Wait and retry. Most 503s are deliberate and short, such as a maintenance window or a traffic surge after a launch.',
+      'Look for a maintenance notice and an expected return time on the site\'s status page or social accounts.',
+    ],
+    owner: [
+      'For planned maintenance in nginx, serve a static page with the right code: `return 503;` together with `error_page 503 /maintenance.html;` and a `location = /maintenance.html` block that serves the file. Add `add_header Retry-After 3600 always;`, because without `always` nginx omits headers from error responses.',
+      'On a load balancer, a 503 usually means no healthy targets. Check health-check results first: a wrong health-check path or a slow application start can mark every instance unhealthy while the app works fine.',
+      'If nginx rate limiting is the source, set `limit_req_status 429;` so that rate-limited and overloaded traffic can be told apart; see [429 Too Many Requests](/http-status/429/).',
+      'Under real overload, shed load early: return 503 with `Retry-After` from a cheap layer instead of letting requests queue until everything times out.',
+      'Keep maintenance windows short for crawlers\' sake, and never serve a maintenance message with status 200.',
+    ],
+    example: `HTTP/1.1 503 Service Unavailable
+Date: Sun, 13 Dec 2026 15:00:00 GMT
+Retry-After: 3600
+Cache-Control: no-store
+Content-Type: text/html; charset=utf-8
+
+<!doctype html>
+<title>Down for maintenance</title>
+<p>We are upgrading the database and expect to be back by 16:00 UTC.</p>`,
+    related: [502, 504, 429, 500],
+    compare: [
+      '503 vs 502: a 503 is a server, or the load balancer in front of it, saying "not now" on purpose; a [502](/http-status/502/) means a gateway got a broken answer from upstream. Both are usually temporary, but only a 503 can say how long to wait.',
+      '503 vs 429: [429](/http-status/429/) blames one client for sending too much, whereas 503 describes the server\'s own condition. A 503 caused by a per-client rate limit is mislabelled.',
+    ],
+    tools: ['dns-lookup', 'what-is-my-ip', 'cron-parser'],
+  },
+  {
+    code: 504,
+    name: 'Gateway Timeout',
+    kind: 'official',
+    source: 'RFC 9110 §15.6.5',
+    sourceUrl: 'https://www.rfc-editor.org/rfc/rfc9110#section-15.6.5',
+    short: 'A proxy or gateway gave up waiting for the server behind it to respond',
+    answer:
+      'A 504 means a server in the middle (nginx, a cloud load balancer, a CDN) waited too long for the server behind it to respond and gave up.',
+    title: '504 Gateway Timeout: What It Means and How to Fix It',
+    description:
+      'A 504 Gateway Timeout means a proxy gave up waiting for the server behind it. How nginx, AWS and Cloudflare timeouts work, and how to fix slow upstream requests.',
+    meaning: [
+      'Under RFC 9110 §15.6.5, a 504 Gateway Timeout comes from an intermediary that did not get a timely response from an upstream server it needed in order to complete the request. As with 502, the server reporting the error is not the one that failed: it is the proxy that ran out of patience.',
+      'Every layer has its own clock. nginx waits 60 seconds by default to connect to an upstream (`proxy_connect_timeout`) and 60 seconds between reads of its response (`proxy_read_timeout`). An AWS Application Load Balancer returns 504 when a target stays silent past its 60-second idle timeout, and Cloudflare waits 125 seconds for an origin before showing its own [524](/http-status/524/). The shortest timeout on the path decides when the user sees an error.',
+      'The usual root causes are slow database queries, calls to third-party APIs that hang, report generation inside a request, and a backend so overloaded that requests queue past the deadline. A firewall silently dropping packets between proxy and backend produces 504s too, because the connection attempt never completes.',
+    ],
+    cache: 'No.',
+    retry: 'For idempotent requests, yes, after a pause. The original request may still be running upstream, so retrying a slow write can perform it twice.',
+    headers: [
+      {
+        name: 'Server',
+        note: 'Identifies the layer that timed out, whether nginx, a load balancer or a CDN, each with its own timeout settings to check.',
+      },
+      {
+        name: 'Server-Timing',
+        note: 'If the backend sends it on normal responses, it shows which internal step, such as database, cache or an external API, is eating the time.',
+      },
+    ],
+    visitor: [
+      'Wait a minute and reload. The site\'s backend is slow or stuck, and a later request may go through.',
+      'Do not resubmit a payment or order straight after a 504. Check your email or account first, because the first attempt may have completed.',
+      'If several unrelated sites time out, the problem may be your network; a [DNS lookup](/tools/dns-lookup/) checks whether a site\'s name still resolves.',
+    ],
+    owner: [
+      'Find the slow step before raising any timeout. nginx logs `upstream timed out (110: Connection timed out) while reading response header from upstream` with the upstream address and request; match it against application logs and the database slow-query log.',
+      'If the work genuinely takes long, make it asynchronous: accept the job, return [202](/http-status/202/), and let the client poll. Raising `proxy_read_timeout` to 300 seconds only moves the problem to the next layer.',
+      'When longer timeouts are unavoidable, raise them along the whole path with the outermost largest: CDN, then load balancer idle timeout, then nginx `proxy_read_timeout` (or `fastcgi_read_timeout` for PHP), then the application\'s own limit such as PHP\'s `max_execution_time` or Gunicorn\'s `--timeout`.',
+      'Check reachability for timeouts while connecting: a security group or firewall that drops traffic to the backend port shows up as 504s during the connect phase, not as 502s.',
+    ],
+    example: `HTTP/1.1 504 Gateway Time-out
+Server: awselb/2.0
+Date: Tue, 08 Dec 2026 17:59:03 GMT
+Content-Type: text/html
+Connection: keep-alive
+
+<html>
+<head><title>504 Gateway Time-out</title></head>
+<body>
+<center><h1>504 Gateway Time-out</h1></center>
+</body>
+</html>`,
+    related: [502, 408, 524, 503],
+    compare: [
+      '504 vs 502: a [502](/http-status/502/) means the upstream answered with garbage or closed the connection; a 504 means it did not answer in time. A crashed backend gives 502, a hung one 504.',
+      '504 vs 408: a [408](/http-status/408/) blames a slow client for not finishing its request, while a 504 blames a slow server behind the gateway. Behind Cloudflare, an origin slower than Cloudflare\'s limit produces a 524 rather than a 504.',
+    ],
+    tools: ['dns-lookup', 'what-is-my-ip', 'unix-timestamp-converter'],
+  },
+  {
+    code: 505,
+    name: 'HTTP Version Not Supported',
+    kind: 'official',
+    source: 'RFC 9110 §15.6.6',
+    sourceUrl: 'https://www.rfc-editor.org/rfc/rfc9110#section-15.6.6',
+    short: 'The server will not handle the HTTP major version used in the request',
+    answer:
+      'A 505 means the server does not support, or refuses to use, the major HTTP version the request was sent with.',
+    description:
+      'HTTP 505 HTTP Version Not Supported means the server rejects the request\'s HTTP major version. Why malformed request lines and hand-built clients usually cause it.',
+    meaning: [
+      'RFC 9110 §15.6.6 defines 505 HTTP Version Not Supported as the server not supporting, or refusing to support, the major version of HTTP used in the request. The response should describe why that version is not supported and which protocols the server does support.',
+      'Real clients rarely trigger it, because browsers and libraries move between HTTP/1.1, HTTP/2 and HTTP/3 through TLS ALPN and `Alt-Svc` rather than by sending an unknown version in a request line. A 505 more often points to a broken request line: a script that writes the version incorrectly, a path containing an unencoded space so the server reads part of the URL as the version, or a scanner sending `HTTP/3.0` over plain TCP.',
+    ],
+    cache: 'No.',
+    retry: 'Yes, with a supported version, normally HTTP/1.1, and a correctly formed request line.',
+    headers: [
+      {
+        name: 'Alt-Svc',
+        note: 'Advertises alternative protocols such as HTTP/3 on normal responses. It is the proper way to move clients to another version, rather than a 505.',
+      },
+    ],
+    fixHeading: 'Fixing a 505',
+    owner: [
+      'Print the exact request line your client sends (`curl -v` shows it) and look for spaces in the path; encode them as `%20`, which the [URL encoder](/tools/url-encoder-decoder/) does for you.',
+      'A hand-written HTTP client must send exactly `HTTP/1.1` or `HTTP/1.0` in the request line. The protocol name is case-sensitive, so `http/1.1` is invalid.',
+      'To offer newer versions, enable HTTP/2 and HTTP/3 on the server and let ALPN and `Alt-Svc` move clients over.',
+    ],
+    example: `HTTP/1.1 505 HTTP Version Not Supported
+Date: Wed, 11 Nov 2026 07:07:07 GMT
+Content-Type: text/plain
+Connection: close
+
+This server speaks HTTP/1.0 and HTTP/1.1 over TCP, and HTTP/2 via TLS ALPN.`,
+    related: [426, 400, 101],
+    compare: [
+      '505 vs 426: a [426](/http-status/426/) asks the client to switch to a protocol it names, while a 505 rejects the HTTP version that was used. Both are rare compared with [400](/http-status/400/), which most servers send for any malformed request line.',
+    ],
+    tools: ['url-encoder-decoder', 'dns-lookup', 'what-is-my-ip'],
+  },
+  {
+    code: 506,
+    name: 'Variant Also Negotiates',
+    kind: 'official',
+    source: 'RFC 2295 §8.1',
+    sourceUrl: 'https://www.rfc-editor.org/rfc/rfc2295#section-8.1',
+    short: 'Server misconfiguration: a negotiated variant tries to negotiate again',
+    answer:
+      'A 506 means the server\'s content negotiation is misconfigured: the variant it picked is itself set up to negotiate, a loop the server refuses to follow.',
+    description:
+      'HTTP 506 Variant Also Negotiates is a rare server misconfiguration from RFC 2295 transparent content negotiation. What it means and how Apache type maps cause it.',
+    meaning: [
+      'RFC 2295 §8.1 defines 506 Variant Also Negotiates as an internal configuration error: the chosen variant resource is configured to engage in transparent content negotiation itself, so it is not a proper end point of the negotiation. RFC 2295 is an experimental specification from 1998 that let a server describe every variant of a resource, by language or format, and let the client choose.',
+      'Almost nothing uses transparent negotiation today, which makes 506 one of the rarest codes. Where it does appear, the source is usually Apache\'s mod_negotiation with a type map (a `.var` file) whose variant points at another negotiable resource, or `MultiViews` combined with a type map so that negotiation recurses.',
+    ],
+    cache: 'No.',
+    retry: 'No. The fault is in the server configuration, and every request for that resource fails until it is corrected.',
+    headers: [
+      {
+        name: 'Alternates',
+        note: 'The RFC 2295 header listing the variants of a negotiable resource. A variant named there must not carry an `Alternates` list of its own.',
+      },
+    ],
+    fixHeading: 'Fixing a 506',
+    owner: [
+      'In Apache, open the type map for the failing URL and make sure every `URI:` entry names a concrete file, not another `.var` map or a name that MultiViews negotiates.',
+      'If you do not need transparent negotiation, remove `MultiViews` from `Options` for that directory and serve explicit URLs per language or format.',
+    ],
+    example: `HTTP/1.1 506 Variant Also Negotiates
+Date: Fri, 04 Dec 2026 04:04:04 GMT
+Content-Type: text/html; charset=iso-8859-1
+
+<h1>Variant Also Negotiates</h1>
+<p>A variant for the requested resource /guide is itself a negotiable resource. This indicates a configuration error.</p>`,
+    related: [300, 406, 508],
+    compare: [
+      '506 vs 300: in transparent negotiation a server can list its variants with [300 Multiple Choices](/http-status/300/) and let the client pick; 506 is what happens when one of those variants turns out to be another list. [508](/http-status/508/) is the WebDAV relative, a loop found while walking bindings.',
+    ],
+    tools: ['url-encoder-decoder', 'json-formatter', 'dns-lookup'],
+  },
+  {
+    code: 507,
+    name: 'Insufficient Storage',
+    kind: 'official',
+    source: 'RFC 4918 §11.5',
+    sourceUrl: 'https://www.rfc-editor.org/rfc/rfc4918#section-11.5',
+    short: 'WebDAV: the server has no room left to store what the request needs',
+    answer:
+      'A 507 means the server could not complete the request because it has run out of space to store the data, often a full disk or a used-up account quota.',
+    description:
+      'HTTP 507 Insufficient Storage means the server has no space to store the request\'s data. Why WebDAV, Nextcloud and file-sync quotas trigger it, and how to fix it.',
+    meaning: [
+      'RFC 4918 §11.5 says a 507 Insufficient Storage response means the method failed because the server is unable to store the representation needed to complete the request. The condition is considered temporary, and if the request came from a user action it must not be repeated until the user asks again.',
+      'Defined for WebDAV, it is used by the file-sync and storage services built on it. Nextcloud returns 507 when an upload would take a user over their quota, and other WebDAV servers send it when the disk beneath them fills. Some non-WebDAV APIs borrow it for storage quota errors as well.',
+    ],
+    cache: 'No.',
+    retry: 'Not automatically. Free space or raise the quota first; RFC 4918 says a user-initiated request must not be repeated without a new user action.',
+    headers: [
+      {
+        name: 'Content-Type',
+        note: 'WebDAV servers usually return an XML error body. Saying whether a quota or the physical disk is full saves the user guessing.',
+      },
+    ],
+    visitor: [
+      'Delete files or empty the trash in the service you are uploading to, or ask its administrator for more space. Deleted files and old versions can count toward the limit in some sync services.',
+    ],
+    owner: [
+      'Check free space wherever the server writes, including temporary upload directories: `df -h` for bytes and `df -i` for inodes, since running out of inodes fills a disk that still shows free bytes.',
+      'In Nextcloud, check the user\'s quota under Users, and clear trash and old versions with `occ trashbin:cleanup` and `occ versions:cleanup` if they have grown large.',
+    ],
+    example: `HTTP/1.1 507 Insufficient Storage
+Date: Thu, 05 Nov 2026 13:31:31 GMT
+Content-Type: application/xml; charset=utf-8
+
+<?xml version="1.0" encoding="utf-8"?>
+<d:error xmlns:d="DAV:" xmlns:s="http://sabredav.org/ns"><s:exception>Sabre\\DAV\\Exception\\InsufficientStorage</s:exception><s:message>Quota of 10 GB exceeded</s:message></d:error>`,
+    related: [413, 500, 423],
+    compare: [
+      '507 vs 413: a [413](/http-status/413/) rejects a request for being bigger than the server will ever accept, whereas a 507 would accept it if there were room. Clearing space fixes a 507 and never a 413.',
+    ],
+    tools: ['image-compressor', 'split-pdf', 'hash-generator'],
+  },
+  {
+    code: 508,
+    name: 'Loop Detected',
+    kind: 'official',
+    source: 'RFC 5842 §7.2',
+    sourceUrl: 'https://www.rfc-editor.org/rfc/rfc5842#section-7.2',
+    short: 'WebDAV: the server found an infinite loop while processing a Depth: infinity request',
+    answer:
+      'A 508 means the server stopped an operation because it found an infinite loop, typically WebDAV bindings that point back into themselves; some shared hosts reuse the number for resource limits.',
+    description:
+      'HTTP 508 Loop Detected stops a WebDAV request caught in an infinite binding loop. Also why shared hosts show 508 Resource Limit Is Reached, and how to fix that.',
+    meaning: [
+      'RFC 5842 §7.2 defines 508 Loop Detected as the server terminating an operation because it met an infinite loop while processing a request with `Depth: infinity`, and it means the whole operation failed. RFC 5842 lets a WebDAV collection contain bindings, extra names for the same resource much like hard links, and a binding can point to a collection that contains the binding itself. Walking that tree for `PROPFIND`, `COPY` or `DELETE` would never end, so the server detects the cycle and gives up.',
+      'Most people who see 508 are not using WebDAV at all. Shared hosts running CloudLinux show "508 Resource Limit Is Reached" when an account exceeds its limit on concurrent processes or other resources. That is an unofficial reuse of the number with a different meaning.',
+    ],
+    cache: 'No.',
+    retry: 'For a WebDAV loop, not until the bindings change. For a shared-hosting resource limit, yes, once traffic or the stuck processes die down.',
+    headers: [
+      {
+        name: 'Depth',
+        note: 'The WebDAV request header that makes loops possible; `Depth: infinity` asks the server to visit every descendant.',
+      },
+    ],
+    visitor: [
+      'On a site hosted on shared hosting, "508 Resource Limit Is Reached" means the site is getting more traffic than its plan allows. Try again in a few minutes.',
+    ],
+    owner: [
+      'For WebDAV, avoid `Depth: infinity` where you can and walk the tree one level at a time; many servers refuse infinite-depth `PROPFIND` anyway.',
+      'For the CloudLinux variant, open the hosting panel\'s resource usage page to see which limit was hit. Slow PHP requests that hold processes open, aggressive crawlers and missing page caching are the usual causes, and fixing them often helps more than a bigger plan.',
+    ],
+    example: `HTTP/1.1 508 Loop Detected
+Date: Tue, 10 Nov 2026 18:18:18 GMT
+Content-Type: text/plain; charset=utf-8
+
+Loop detected at /shared/projects/archive/projects/ while processing Depth: infinity.`,
+    related: [208, 207, 506],
+    compare: [
+      '508 vs 208: both come from RFC 5842. [208 Already Reported](/http-status/208/) lets a server mention a resource reached through a second binding only once inside a multistatus reply, which is how a well-behaved server copes with repeated paths; 508 is for repetition that would never end.',
+    ],
+    tools: ['what-is-my-ip', 'dns-lookup', 'url-encoder-decoder'],
+  },
+  {
+    code: 510,
+    name: 'Not Extended',
+    kind: 'official',
+    state: 'obsolete',
+    source: 'RFC 2774 §7 (now Historic)',
+    sourceUrl: 'https://www.rfc-editor.org/rfc/rfc2774#section-7',
+    short: 'Obsolete: the request lacked an extension declaration the server required',
+    answer:
+      'A 510 means the server required an HTTP extension that the request did not declare; it comes from an experimental framework that was never widely used and is now marked obsolete.',
+    description:
+      'HTTP 510 Not Extended came from RFC 2774\'s HTTP Extension Framework, now historic and marked obsoleted by IANA. What it meant, and what to use in its place today.',
+    meaning: [
+      'RFC 2774 §7 defines 510 Not Extended as the policy for accessing the resource not being met in the request, with the server expected to send back everything the client needs to issue an extended request. The framework, published in 2000, let a client declare mandatory extensions by URI in `Man` and `Opt` headers and mark a request as extended with an `M-` method prefix, as in `M-GET`.',
+      'It never caught on. The IETF later moved RFC 2774 to Historic status along with several other unused HTTP experiments, and the IANA registry now lists 510 as obsoleted. New software should not send it.',
+    ],
+    cache: 'No.',
+    retry: 'Only with the extension declarations the server asked for, which almost no modern client can produce.',
+    headers: [
+      {
+        name: 'Man',
+        note: 'The RFC 2774 request header that declares a mandatory extension by URI, together with a namespace prefix for that extension\'s own headers.',
+      },
+    ],
+    fixHeading: 'If you meet a 510',
+    owner: [
+      'Treat it as a sign of very old or unusual middleware, and find which component sends it, since mainstream servers do not.',
+      'For a modern API that needs clients to opt in to a feature, use ordinary headers or versioned URLs, and answer 400 or 403 with a clear message when the opt-in is missing.',
+    ],
+    example: `HTTP/1.1 510 Not Extended
+Date: Fri, 06 Nov 2026 22:22:22 GMT
+Content-Type: text/plain
+
+This resource requires the extension http://example.org/ext/audit; declare it with a Man header.`,
+    related: [426, 501, 400],
+    compare: [
+      '510 vs 426: both told the client to do something extra before the server would cooperate. [426](/http-status/426/) survives and names a protocol in `Upgrade`, while 510 relied on an extension mechanism that has been retired. For an unsupported feature in general, [501](/http-status/501/) is the living alternative.',
+    ],
+    tools: ['url-encoder-decoder', 'json-formatter', 'base64-encoder-decoder'],
+  },
+  {
+    code: 511,
+    name: 'Network Authentication Required',
+    kind: 'official',
+    source: 'RFC 6585 §6',
+    sourceUrl: 'https://www.rfc-editor.org/rfc/rfc6585#section-6',
+    short: 'A captive portal requires you to sign in to the network before browsing',
+    answer:
+      'A 511 means the network you are on, such as hotel or airport Wi-Fi, wants you to sign in or accept its terms before it lets your traffic through.',
+    description:
+      'HTTP 511 Network Authentication Required comes from captive portals on hotel, airport and café Wi-Fi. Why it appears and how to reach the login page.',
+    meaning: [
+      'RFC 6585 §6 defines 511 Network Authentication Required as the client needing to authenticate to gain network access. It is meant for intercepting proxies that control access to a network, not for origin servers. The response should link to a page where the user can sign in, but should not contain the login form itself, because the browser would show that form as if it came from the site originally requested.',
+      'In practice most captive portals still hijack requests with redirects or fake pages, the very confusion 511 was designed to avoid. Operating systems work around it by probing a known URL when they join a network (Android expects a 204 from its connectivity check), and newer networks can announce the portal directly through DHCP and router advertisements (RFC 8910) together with the Captive Portal API (RFC 8908).',
+    ],
+    cache: 'No. RFC 6585 §6 forbids caching a 511, so the portal\'s reply never replaces the real site in any cache.',
+    retry: 'Yes, after signing in to the network; the original request then goes through unchanged.',
+    headers: [
+      {
+        name: 'Content-Type',
+        note: 'Usually `text/html`: a short page with a link to the portal\'s login form, rather than the form itself.',
+      },
+    ],
+    visitor: [
+      'Open any plain `http://` address, or the network\'s login page if you know it, to bring up the sign-in screen. HTTPS sites cannot be intercepted cleanly, which is why they show certificate warnings on captive networks instead.',
+      'If the login page never appears, forget the Wi-Fi network and join it again so the device repeats its captive portal check.',
+      'Switch off a VPN or custom DNS such as 1.1.1.1 until you have signed in, since some portals only work with their own DNS server.',
+    ],
+    owner: [
+      'Send 511 from the intercepting proxy, never from an origin server, with a body that links to the login page.',
+      'Advertise the portal with the RFC 8910 option in DHCP and router advertisements and serve the RFC 8908 API, so devices can show the sign-in screen without guessing.',
+    ],
+    example: `HTTP/1.1 511 Network Authentication Required
+Date: Mon, 07 Dec 2026 07:45:12 GMT
+Content-Type: text/html; charset=utf-8
+Cache-Control: no-store
+
+<!doctype html>
+<title>Sign in to Harbourside Hotel Wi-Fi</title>
+<p>Accept the terms at <a href="https://portal.harbourside.example/login">the guest network page</a> to get online.</p>`,
+    related: [407, 401, 403],
+    compare: [
+      '511 vs 407: both mean something between you and the site wants credentials. A [407](/http-status/407/) comes from a configured proxy and uses an HTTP challenge; a 511 comes from a captive portal and points to a web login page. Neither concerns your account on the site you were trying to reach, which would answer [401](/http-status/401/).',
+    ],
+    tools: ['what-is-my-ip', 'dns-lookup', 'webrtc-leak-test'],
+  },
+  {
+    code: 520,
+    name: 'Web Server Returned an Unknown Error',
+    kind: 'unofficial',
+    vendor: 'Cloudflare',
+    source: 'Cloudflare docs: Error 520',
+    sourceUrl: 'https://developers.cloudflare.com/support/troubleshooting/http-status-codes/cloudflare-5xx-errors/error-520/',
+    short: 'Cloudflare: the origin returned an empty, malformed or unexpected response',
+    answer:
+      'A 520 means Cloudflare reached the site\'s origin server but got back something it could not use, such as an empty or malformed response or a dropped connection.',
+    title: 'Cloudflare Error 520: Causes and How to Fix It',
+    description:
+      'Cloudflare error 520 means the origin sent an empty, invalid or unexpected reply. Common causes, including crashes, 128 KB headers and HTTP/2, and how to fix them.',
+    meaning: [
+      'Cloudflare\'s documentation describes 520 as its catch-all for unexpected origin behaviour: the origin web server returned an empty, unknown or unexpected response to Cloudflare. It is Cloudflare\'s own code rather than part of HTTP, and the failure sits between Cloudflare\'s edge and your server; the visitor\'s connection to Cloudflare is fine.',
+      'Cloudflare lists the usual causes: an origin that crashed or is misconfigured (it notes that 520s are prevalent with PHP applications that crash the web server); a firewall or security plugin at the origin blocking Cloudflare\'s addresses; response headers larger than 128 KB, often from excessive cookies; an empty response with no status code or body; missing headers or improper error responses; incorrect HTTP/2 configuration at the origin; and Authenticated Origin Pulls switched on while the origin is not set up to accept client certificates.',
+      'Diagnose from both sides. In Cloudflare\'s request logs, an `OriginResponseStatus` of 0 with a cache status of miss or expired means Cloudflare tried the origin and got no response. Origin Analytics can also reveal requests where the origin returned 200 but Cloudflare served 520, which points to a malformed response.',
+    ],
+    cache: 'No. Cloudflare generates it for one failed fetch from the origin.',
+    retry: 'A retry may succeed if the origin crash was momentary; persistent 520s need a fix at the origin.',
+    headers: [
+      {
+        name: 'CF-Ray',
+        note: 'The Ray ID in this header and at the foot of the error page identifies the request in Cloudflare\'s logs. Include it in any support ticket.',
+      },
+      {
+        name: 'Set-Cookie',
+        note: 'On the origin\'s responses, the usual reason headers pass the 128 KB limit. Trim the cookies the application sets.',
+      },
+    ],
+    visitor: [
+      'Reload after a minute. A 520 is a problem between Cloudflare and the website\'s server; your browser and connection are working.',
+      'If it persists, give the site owner the time, the URL and the Ray ID printed at the bottom of the error page.',
+    ],
+    owner: [
+      'As a quick test, set the DNS record to DNS only (grey cloud) or pause Cloudflare. If the site then fails or misbehaves when reached directly, the problem is entirely at the origin.',
+      'Check the origin\'s error logs at the time of the 520 for crashes, segfaults or fatal PHP errors, and make sure the server sends a real status line and headers even when the application fails.',
+      'Allow every Cloudflare IP range, published at cloudflare.com/ips, in the origin firewall, `.htaccess` rules and security plugins.',
+      'Measure the size of response headers and cut cookies to stay well under 128 KB.',
+      'If the origin accepts HTTP/2 but handles it badly, turn off the HTTP/2 to Origin option in Cloudflare\'s Speed settings.',
+      'If you enabled Authenticated Origin Pulls, configure the origin to request and accept Cloudflare\'s client certificate, or switch the feature off.',
+      'For a support case, collect the full URLs, the Ray IDs, the output of `/cdn-cgi/trace` on your domain, and two HAR files, one with Cloudflare enabled and one with it paused.',
+    ],
+    example: `HTTP/2 520
+date: Fri, 18 Dec 2026 01:20:33 GMT
+content-type: text/html; charset=UTF-8
+server: cloudflare
+cf-ray: 8f2a61c0bd3e5a17-SYD
+
+<!DOCTYPE html>
+<title>example.com | 520: Web server is returning an unknown error</title>`,
+    related: [502, 521, 522, 500],
+    compare: [
+      '520 vs 502: both mean the server behind a proxy answered badly. A [502](/http-status/502/) is the standard code any gateway can send; 520 is Cloudflare\'s own, used when its edge cannot classify the failure as one of its more specific 52x codes.',
+      '520 vs 521 and 522: had the origin refused the connection outright, Cloudflare would show [521](/http-status/521/); had it never completed the TCP handshake, [522](/http-status/522/). A 520 means a connection happened and the reply was the problem.',
+    ],
+    tools: ['dns-lookup', 'what-is-my-ip', 'whois-lookup'],
+  },
+  {
+    code: 521,
+    name: 'Web Server Is Down',
+    kind: 'unofficial',
+    vendor: 'Cloudflare',
+    source: 'Cloudflare docs: Error 521',
+    sourceUrl: 'https://developers.cloudflare.com/support/troubleshooting/http-status-codes/cloudflare-5xx-errors/error-521/',
+    short: 'Cloudflare: the origin refused the connection, so Cloudflare could not reach the site',
+    answer:
+      'A 521 means Cloudflare tried to connect to the site\'s origin server and the connection was refused, because the web server is offline or is blocking Cloudflare.',
+    title: 'Cloudflare Error 521 Web Server Is Down: Fixes',
+    description:
+      'Cloudflare error 521 means the origin refused Cloudflare\'s connection. Why a stopped web server, blocked Cloudflare IPs or wrong ports cause it, and how to fix it.',
+    meaning: [
+      'Cloudflare\'s documentation says error 521 occurs when the origin web server refuses connections from Cloudflare. In TCP terms the origin answered the connection attempt with a reset instead of accepting it, which is what a host does when nothing listens on the port or a firewall rejects the traffic.',
+      'Cloudflare names two causes: an origin web server application that is offline, and Cloudflare requests being blocked, since security software at the origin may reject legitimate connections from some Cloudflare addresses. The port matters too. In Flexible SSL/TLS mode Cloudflare connects to the origin over HTTP on port 80; in Full or Full (strict) it connects on port 443, so a server listening only on port 80 refuses every request once the mode is changed.',
+      'Because a refusal is immediate, a 521 appears quickly. A firewall that silently drops packets rather than rejecting them produces a slow [522](/http-status/522/) instead.',
+    ],
+    cache: 'No.',
+    retry: 'Retrying achieves nothing until the web server is running and reachable from Cloudflare.',
+    headers: [
+      {
+        name: 'CF-Ray',
+        note: 'Ties the failure to a Cloudflare data centre and moment, which you can then compare with the origin\'s firewall and service logs.',
+      },
+    ],
+    visitor: [
+      'The website\'s server is down or refusing Cloudflare, and there is nothing to fix on your device. Try again later.',
+      'If several unrelated sites show it at once, check Cloudflare\'s status page, although a 521 is almost always one site\'s own problem.',
+    ],
+    owner: [
+      'Confirm the web server is running and listening: `systemctl status nginx` (or apache2, httpd), then `ss -ltnp` to see which ports have listeners.',
+      'Check the origin\'s logs for crashes or out-of-memory kills around the time of the 521s.',
+      'Put Cloudflare\'s published ranges (cloudflare.com/ips) on the allow list in iptables, ufw, the hosting provider\'s firewall and any security plugin. A fail2ban jail that bans one Cloudflare address breaks the site for every visitor routed through it.',
+      'Match the SSL/TLS mode to what the origin serves: port 80 for Flexible, port 443 with a certificate for Full and Full (strict). Installing a Cloudflare Origin CA certificate is the easiest way to support the stricter modes.',
+      'After moving hosts, check that the A or AAAA record in Cloudflare points at the new server, not at an old machine that no longer runs the site.',
+    ],
+    example: `HTTP/2 521
+date: Wed, 16 Dec 2026 09:58:14 GMT
+content-type: text/html; charset=UTF-8
+server: cloudflare
+cf-ray: 8f1d07a9e44c2b6e-LHR
+
+<!DOCTYPE html>
+<title>shop.example.com | 521: Web server is down</title>`,
+    related: [522, 523, 502],
+    compare: [
+      '521 vs 522: the difference is how the origin failed. In a 521 it actively refused, so the error is quick; in a [522](/http-status/522/) it never answered and Cloudflare timed out. A [523](/http-status/523/) means Cloudflare could not even find a route to the origin\'s address.',
+    ],
+    tools: ['dns-lookup', 'what-is-my-ip', 'subnet-calculator'],
+  },
+  {
+    code: 522,
+    name: 'Connection Timed Out',
+    kind: 'unofficial',
+    vendor: 'Cloudflare',
+    source: 'Cloudflare docs: Error 522',
+    sourceUrl: 'https://developers.cloudflare.com/support/troubleshooting/http-status-codes/cloudflare-5xx-errors/error-522/',
+    short: 'Cloudflare: the origin did not complete the TCP connection or answer it in time',
+    answer:
+      'A 522 means Cloudflare gave up waiting while opening a connection to the website\'s origin server, because the server did not answer the attempt or went silent right after it.',
+    title: 'Cloudflare Error 522 Connection Timed Out: Fixes',
+    description:
+      'Cloudflare error 522 means Cloudflare timed out connecting to the origin. The 19-second and 90-second limits, firewall and origin IP causes, and how to fix each one.',
+    meaning: [
+      'Cloudflare\'s documentation says 522 occurs when Cloudflare times out contacting the origin web server, and that two different timeouts can cause it. Before the TCP connection exists, Cloudflare waits 19 seconds for a SYN+ACK after sending a SYN, resending the SYN at intervals of 1, 1, 1, 1, 1, 2, 4 and 8 seconds. Once the connection is established, it waits 90 seconds for any data above the TCP layer, such as the Server Hello of a TLS handshake.',
+      'The most common cause, according to Cloudflare, is a firewall or rate limit at the origin dropping Cloudflare\'s traffic. Others are an overloaded or offline origin, keepalives disabled on the origin, an origin IP address in Cloudflare DNS that no longer matches the server, and packet loss on the origin\'s network. There are platform variants as well: a Worker on a Custom Domain that fetches its own hostname gets a 522, and so does an Origin Rule that resolves to a reserved address such as `192.0.2.0`.',
+    ],
+    cache: 'No.',
+    retry: 'A retry can succeed if the origin was briefly overloaded; a firewall block or a wrong IP address fails every time.',
+    headers: [
+      {
+        name: 'CF-Ray',
+        note: 'Use it to locate the request in Cloudflare analytics, then line up its timestamp with the origin\'s firewall drop counters.',
+      },
+    ],
+    visitor: [
+      'Wait a few minutes and reload. The site\'s server is not answering Cloudflare, which is outside your control.',
+      'If the error lasts, report the Ray ID and the time to the site owner.',
+    ],
+    owner: [
+      'Have the host allow all Cloudflare IP ranges in `.htaccess`, iptables and any network firewall. Firewalls that silently drop rather than reject are the classic 522 cause, and a ban on one Cloudflare address affects every visitor routed through that data centre.',
+      'Verify the origin address: the A or AAAA record in Cloudflare DNS must match the IP your hosting provider currently assigns. After a migration the old address often lingers in the record; a [DNS lookup](/tools/dns-lookup/) with the record set to DNS only shows what it resolves to.',
+      'Check origin health, including CPU, memory and connection limits. A server at its maximum number of connections stops accepting new ones, which looks exactly like a firewall drop from outside.',
+      'Enable keepalives on the origin web server, as Cloudflare recommends, so connections are reused rather than opened for every request.',
+      'For Cloudflare Pages, confirm the custom domain is set up and its CNAME points at the Pages domain. For Workers on Custom Domains, do not fetch the Worker\'s own hostname; route to another hostname or enable the `global_fetch_strictly_public` compatibility flag.',
+      'Look for TCP connection failures in Origin Analytics. If the problem continues, collect an MTR or traceroute from the origin to a Cloudflare IP that recently connected and send it to Cloudflare support with your host\'s findings.',
+    ],
+    example: `HTTP/2 522
+date: Mon, 14 Dec 2026 12:47:31 GMT
+content-type: text/html; charset=UTF-8
+server: cloudflare
+cf-ray: 8f0b3c55a1d27e94-SIN
+
+<!DOCTYPE html>
+<title>blog.example.org | 522: Connection timed out</title>`,
+    related: [524, 521, 504, 523],
+    compare: [
+      '522 vs 524: a 522 happens while Cloudflare is still connecting or waiting for the first bytes, while a [524](/http-status/524/) happens after the origin accepted the request and then took longer than 125 seconds to respond. A 522 points at networking and firewalls, a 524 at slow application code.',
+      '522 vs 521: a [521](/http-status/521/) is a refused connection and arrives fast; a 522 is silence and takes at least 19 seconds. Outside Cloudflare, the generic equivalent of both is a [504](/http-status/504/) from whatever proxy sits in front.',
+    ],
+    tools: ['dns-lookup', 'what-is-my-ip', 'subnet-calculator'],
+  },
+  {
+    code: 523,
+    name: 'Origin Is Unreachable',
+    kind: 'unofficial',
+    vendor: 'Cloudflare',
+    source: 'Cloudflare docs: Error 523',
+    sourceUrl: 'https://developers.cloudflare.com/support/troubleshooting/http-status-codes/cloudflare-5xx-errors/error-523/',
+    short: 'Cloudflare: there is no working network route to the origin server\'s address',
+    answer:
+      'A 523 means Cloudflare could not reach the site\'s origin server at all, because there is no working network route to the address in its DNS settings.',
+    title: 'Cloudflare Error 523 Origin Is Unreachable: Fixes',
+    description:
+      'Cloudflare error 523 means no network route reaches the origin. How wrong DNS records, routing faults and AWS route tables cause it, and the steps to fix each one.',
+    meaning: [
+      'Cloudflare\'s documentation says 523 occurs when Cloudflare cannot contact the origin web server, typically because a network device between Cloudflare and the origin has no route to the origin\'s IP address. The packets do not reach a server that refuses them (521) or ignores them (522); they have nowhere to go.',
+      'Cloudflare calls out a cloud-specific trap: an overly broad route in an AWS VPC route table, such as `172.0.0.0/8` pointed at a private destination, also captures `172.64.0.0/13`, a range Cloudflare uses, so replies to Cloudflare never leave the VPC. A wrong origin address in the A or AAAA record, such as one belonging to a decommissioned server or a private range, has the same effect.',
+    ],
+    cache: 'No.',
+    retry: 'Not until routing or DNS is corrected; a retry follows the same broken path.',
+    headers: [
+      {
+        name: 'CF-Ray',
+        note: 'Its suffix names the Cloudflare data centre that failed to route to your origin, useful when the fault affects only some regions.',
+      },
+    ],
+    visitor: [
+      'This is a network fault between Cloudflare and the website. Wait and try later, or let the owner know.',
+    ],
+    owner: [
+      'Check the A and AAAA records in Cloudflare DNS and make sure they hold the origin\'s current public address. The [subnet calculator](/tools/subnet-calculator/) shows at a glance whether an address sits in a private range such as 10.0.0.0/8 or 192.168.0.0/16, which Cloudflare can never reach.',
+      'On AWS, review VPC route tables and make sure nothing sends `172.64.0.0/13` towards a private destination. If a broad route has to stay, add a more specific route for that range to the Internet Gateway.',
+      'Troubleshoot routing between the origin and the internet, and ask the host to run an MTR or traceroute towards a Cloudflare address that normally connects, picked from the origin\'s logs.',
+    ],
+    example: `HTTP/2 523
+date: Sat, 05 Dec 2026 05:23:00 GMT
+content-type: text/html; charset=UTF-8
+server: cloudflare
+cf-ray: 8eb47d21f09c3a58-FRA
+
+<!DOCTYPE html>
+<title>api.example.net | 523: Origin is unreachable</title>`,
+    related: [522, 521, 530],
+    compare: [
+      '523 vs 522: in a [522](/http-status/522/) the packets reach the origin\'s network but nothing answers in time, while in a 523 there is no route at all. If Cloudflare cannot even resolve the origin\'s hostname, it shows [530](/http-status/530/) with error 1016 instead.',
+      '523 vs 521: a [521](/http-status/521/) proves the origin is reachable, since something there actively refused the connection. A 523 never gets that far, which is why the fix lies in DNS records and routing tables rather than in the web server.',
+    ],
+    tools: ['subnet-calculator', 'dns-lookup', 'whois-lookup'],
+  },
+  {
+    code: 524,
+    name: 'A Timeout Occurred',
+    kind: 'unofficial',
+    vendor: 'Cloudflare',
+    source: 'Cloudflare docs: Error 524',
+    sourceUrl: 'https://developers.cloudflare.com/support/troubleshooting/http-status-codes/cloudflare-5xx-errors/error-524/',
+    short: 'Cloudflare: the origin accepted the request but sent no response within 125 seconds',
+    answer:
+      'A 524 means Cloudflare connected to the site\'s origin server, but the server took too long to send a response, more than 125 seconds by default, so Cloudflare gave up.',
+    title: 'Cloudflare Error 524 A Timeout Occurred: Fixes',
+    description:
+      'Cloudflare error 524 means the origin took over 125 seconds to respond. Why slow requests hit the limit, Enterprise timeout options, and fixes such as polling.',
+    meaning: [
+      'Cloudflare\'s documentation says 524 means Cloudflare connected to the origin, but the origin did not send a response within the default Proxy Read Timeout of 125 seconds. Unlike [522](/http-status/522/), the TCP connection and request were fine; the application was too slow to answer. A separate 30-second Proxy Write Timeout (6.5 seconds for Cloudflare Images) also produces a 524 when sending the request to the origin does not complete in time, and that one cannot be adjusted.',
+      'Typical culprits are large database queries, report or export generation, video processing and other long-running work done inside a single request, plus origins that are overloaded or short of resources. Enterprise customers can raise the read timeout to as much as 6,000 seconds, with a Cache Rule using the Proxy Read Timeout setting or the `proxy_read_timeout` zone setting through the API. Other plans have to make requests finish faster.',
+      'The application usually keeps running after the 524. The visitor sees an error while the origin completes the work, which is how duplicate orders and double-sent emails happen when people retry.',
+    ],
+    cache: 'No.',
+    retry: 'A request that takes over two minutes will time out again. Make the work faster or asynchronous first, and be wary of retrying writes that may already have completed.',
+    headers: [
+      {
+        name: 'CF-Ray',
+        note: 'Match it against Origin Analytics or the origin\'s access logs to find the slow endpoint and how long it actually ran.',
+      },
+    ],
+    visitor: [
+      'If the page was doing something like a payment or an export, do not resubmit straight away; the server may still be finishing it. Check for a confirmation first.',
+      'For ordinary pages, reload later; the site\'s server is under strain.',
+    ],
+    owner: [
+      'Log response times at the origin and look for requests approaching 125 seconds. Cloudflare suggests watching P95 response times in Origin Analytics to catch slow endpoints before they reach the limit.',
+      'Move long work out of the request: start a background job, return [202 Accepted](/http-status/202/) with a status URL, and let the client poll, the pattern Cloudflare recommends for large HTTP processes.',
+      'Serve unavoidably long requests, such as big exports, from a DNS-only (grey-clouded) subdomain that bypasses the proxy.',
+      'On Enterprise, raise the timeout with a Cache Rule (the content must be eligible for caching for the rule to apply, though it need not actually be cached) or with `proxy_read_timeout`. Cloudflare notes it may answer about a second after the configured value, so set one second more than you need, such as 126.',
+      'Keep your own timeouts consistent: an nginx `proxy_read_timeout` or PHP `max_execution_time` above 125 seconds is wasted behind Cloudflare\'s default.',
+    ],
+    example: `HTTP/2 524
+date: Wed, 09 Dec 2026 10:30:58 GMT
+content-type: text/html; charset=UTF-8
+server: cloudflare
+cf-ray: 8ec92e7f5d0b4413-IAD
+
+<!DOCTYPE html>
+<title>reports.example.com | 524: A timeout occurred</title>`,
+    related: [522, 504, 408],
+    compare: [
+      '524 vs 504: both are gateway timeouts, but 524 is Cloudflare\'s own with a 125-second default, while a [504](/http-status/504/) comes from any proxy, often your own nginx or load balancer with a 60-second limit. With nginx at the origin, a request that takes 90 seconds ends in a 504 from nginx that Cloudflare passes through, not a 524.',
+      '524 vs 522: a [522](/http-status/522/) is a failure to connect or to receive the first data, which points at networking; a 524 is an application that accepted the request and never finished.',
+    ],
+    tools: ['dns-lookup', 'unix-timestamp-converter', 'what-is-my-ip'],
+  },
+  {
+    code: 525,
+    name: 'SSL Handshake Failed',
+    kind: 'unofficial',
+    vendor: 'Cloudflare',
+    source: 'Cloudflare docs: Error 525',
+    sourceUrl: 'https://developers.cloudflare.com/support/troubleshooting/http-status-codes/cloudflare-5xx-errors/error-525/',
+    short: 'Cloudflare: the TLS handshake between Cloudflare and the origin failed',
+    answer:
+      'A 525 means Cloudflare could not complete a secure TLS handshake with the site\'s origin server, so it could not request the page over HTTPS.',
+    title: 'Cloudflare Error 525 SSL Handshake Failed: Fixes',
+    description:
+      'Cloudflare error 525 means the TLS handshake with the origin failed. SNI, cipher and protocol mismatches in Full and Full (strict) modes, and how to fix each cause.',
+    meaning: [
+      'Cloudflare\'s documentation says 525 occurs when the TLS handshake between Cloudflare and the origin web server fails, in the Full, Full (strict) and Strict (SSL-Only Origin Pull) modes where Cloudflare connects to the origin over HTTPS. Even in Flexible mode, requests on other HTTPS ports such as 8443 go to the origin over HTTPS and can return 525.',
+      'The listed causes: the origin stops the handshake before sending a certificate; it does not accept the hostname Cloudflare sends through SNI; Cloudflare and the origin share no TLS version, cipher suite or key exchange group; or post-quantum or FIPS requirements for origin connections leave a TLS 1.3 handshake with no common group. Before TLS 1.3, FIPS also requires ECDHE, so static RSA key exchange does not qualify.',
+      'A certificate that is presented but fails validation is a different error: in the strict modes that produces [526](/http-status/526/), not 525.',
+    ],
+    cache: 'No.',
+    retry: 'Not until the origin\'s TLS configuration is fixed; every handshake fails the same way.',
+    headers: [
+      {
+        name: 'CF-Ray',
+        note: 'Note it with the exact time, then search the origin\'s TLS or error logs for a handshake failure in that same second.',
+      },
+    ],
+    visitor: [
+      'This is an encryption fault between Cloudflare and the website\'s server, not in your browser or device. Try again later.',
+    ],
+    owner: [
+      'Compare the time of the 525 with TLS errors in the origin\'s logs. In Origin Analytics, an `originResponseStatus` of 0 can indicate failed TLS negotiation.',
+      'Make sure the origin presents a certificate for the hostname Cloudflare requests through SNI. If it has none, install a free Cloudflare Origin CA certificate for that hostname.',
+      'Align protocols: confirm the origin supports TLS 1.2 or 1.3 with modern ECDHE cipher suites. `openssl s_client -connect 203.0.113.10:443 -servername www.example.com` shows what the origin negotiates for a given SNI name.',
+      'If you set post-quantum or FIPS requirements, either configure the origin to meet them or clear the incompatible requirement under SSL/TLS > Overview > Configure > Origin connection & post-quantum encryption.',
+      'For intermittent 525s, enable TLS logging in Apache or raise the nginx error log level to `info`, where handshake failures are recorded.',
+    ],
+    example: `HTTP/2 525
+date: Tue, 01 Dec 2026 16:45:09 GMT
+content-type: text/html; charset=UTF-8
+server: cloudflare
+cf-ray: 8e8f19b7c64d0a32-AMS
+
+<!DOCTYPE html>
+<title>www.example.com | 525: SSL handshake failed</title>`,
+    related: [526, 521, 495],
+    compare: [
+      '525 vs 526: in a 525 the handshake never completes, so Cloudflare does not get as far as judging the certificate; in a [526](/http-status/526/) the handshake works but the certificate fails validation under Full (strict). A refused connection is a [521](/http-status/521/) instead.',
+    ],
+    tools: ['dns-lookup', 'hash-generator', 'what-is-my-ip'],
+  },
+  {
+    code: 526,
+    name: 'Invalid SSL Certificate',
+    kind: 'unofficial',
+    vendor: 'Cloudflare',
+    source: 'Cloudflare docs: Error 526',
+    sourceUrl: 'https://developers.cloudflare.com/support/troubleshooting/http-status-codes/cloudflare-5xx-errors/error-526/',
+    short: 'Cloudflare: the origin\'s certificate failed validation under Full (strict) mode',
+    answer:
+      'A 526 means Cloudflare could not validate the SSL certificate on the site\'s origin server, and the site\'s settings require a valid one.',
+    title: 'Cloudflare Error 526 Invalid SSL Certificate: Fixes',
+    description:
+      'Cloudflare error 526 means the origin\'s certificate failed validation in Full (strict) mode. Expired, self-signed and mismatched certificates, and how to fix them.',
+    meaning: [
+      'Cloudflare\'s documentation says 526 occurs when two things are true: Cloudflare cannot validate the SSL certificate on the origin web server, and the zone\'s SSL/TLS mode is Full (strict). In Full mode Cloudflare encrypts the connection without checking the certificate, so the same origin would load; strict mode exists precisely to refuse an origin whose identity cannot be verified.',
+      'Cloudflare lists what must hold: the certificate is not expired or revoked, it is signed by a certificate authority rather than self-signed, the requested domain appears in its Common Name or Subject Alternative Name, the origin serves the full chain including intermediate certificates, and the origin accepts connections on port 443. A Let\'s Encrypt certificate that silently failed to renew, or an origin sending only the leaf certificate without its intermediate, are typical real-world causes.',
+      'The same code appears in Cloudflare Zero Trust Gateway for untrusted or insecure origin connections, and Workers subrequests to non-proxied hostnames outside your zone always validate as if Full (strict) were set.',
+    ],
+    cache: 'No.',
+    retry: 'Retrying does not help until a valid certificate is installed or the mode is changed.',
+    headers: [],
+    visitor: [
+      'The website\'s server has a certificate problem that only the owner can fix; your own connection to Cloudflare is still encrypted. Try again later.',
+    ],
+    owner: [
+      'Inspect the origin certificate directly: `openssl s_client -connect 198.51.100.24:443 -servername portal.example.com -showcerts` shows the expiry date, the names covered and whether intermediates are sent. You can also pause Cloudflare briefly and run the hostname through an external SSL checker.',
+      'Install a Cloudflare Origin CA certificate on the origin. It is free, can be valid for up to 15 years and is trusted by Cloudflare in Full (strict) mode, although browsers do not trust it directly.',
+      'If you must keep a self-signed certificate, add it to Cloudflare\'s Custom Origin Trust Store.',
+      'Fix renewals: make sure certbot or your ACME client runs, reloads the web server afterwards, and installs a chain that includes the intermediate.',
+      'As a stopgap, switching SSL/TLS to Full removes the validation check at the cost of no longer proving the origin\'s identity. Switch back once the certificate is fixed.',
+      'For Workers fetching external non-proxied hostnames, make sure that origin\'s certificate is valid, or add it to the Custom Origin Trust Store and enable the `cots_on_external_fetch` compatibility flag.',
+    ],
+    example: `HTTP/2 526
+date: Sun, 29 Nov 2026 08:26:26 GMT
+content-type: text/html; charset=UTF-8
+server: cloudflare
+cf-ray: 8e7a4f03d2b9c6e1-NRT
+
+<!DOCTYPE html>
+<title>portal.example.com | 526: Invalid SSL certificate</title>`,
+    related: [525, 495, 502],
+    compare: [
+      '526 vs 525: a [525](/http-status/525/) means no TLS session was ever established; a 526 means one was, but the certificate failed the checks Full (strict) requires. The nginx code [495](/http-status/495/) is the same idea facing the opposite way: a client certificate the server could not verify.',
+    ],
+    tools: ['hash-generator', 'unix-timestamp-converter', 'dns-lookup'],
+  },
+  {
+    code: 530,
+    name: 'Origin DNS or Tunnel Error',
+    kind: 'unofficial',
+    vendor: 'Cloudflare',
+    source: 'Cloudflare docs: Error 530',
+    sourceUrl: 'https://developers.cloudflare.com/support/troubleshooting/http-status-codes/cloudflare-5xx-errors/error-530/',
+    short: 'Cloudflare: the origin hostname could not be resolved; shown with error 1016 or 1033',
+    answer:
+      'A 530 means Cloudflare could not find the site\'s origin server, usually because the origin\'s hostname does not resolve (error 1016) or its Cloudflare Tunnel is down (error 1033).',
+    title: 'Cloudflare Error 530: 1016 and 1033 Origin Errors',
+    description:
+      'Cloudflare error 530 comes with a 1xxx code such as 1016 Origin DNS error or 1033 Argo Tunnel error. What each means for your origin and how to fix it fast.',
+    meaning: [
+      'Cloudflare\'s documentation says HTTP 530 indicates that Cloudflare is unable to resolve the origin hostname, and that the response body carries a 1xxx error code with the details. Its list of 1xxx errors shows two returned with status 530: 1016, Origin DNS error, and 1033, Argo Tunnel error.',
+      'Error 1016 happens when a record in Cloudflare DNS points at a hostname that Cloudflare itself cannot resolve, typically a CNAME to an origin such as `origin.example-host.net` whose target was deleted, mistyped, or belonged to a hosting account that has since closed. Error 1033 happens when the hostname is routed through a Cloudflare Tunnel (the `cloudflared` connector, formerly Argo Tunnel) and no healthy connector is running, so Cloudflare has nowhere to send the request.',
+    ],
+    cache: 'No.',
+    retry: 'Not until DNS or the tunnel is fixed; Cloudflare keeps failing to locate the origin.',
+    headers: [
+      {
+        name: 'Content-Type',
+        note: 'Browsers get an HTML page and API clients a short plain-text body such as `error code: 1016`. Either way, read the body as well as the status before troubleshooting.',
+      },
+    ],
+    visitor: [
+      'The site\'s setup on Cloudflare is broken, and nothing on your side causes it. Note the 1xxx number on the page if you contact the owner.',
+    ],
+    owner: [
+      'Read the 1xxx code in the body first; it decides what to check next.',
+      'For 1016, look at the DNS records for the failing hostname in the Cloudflare dashboard and resolve each CNAME target from outside, for example with a [DNS lookup](/tools/dns-lookup/). A target that returns NXDOMAIN is the problem: point the record at a valid hostname or an IP address.',
+      'For 1033, check that `cloudflared` is running on the origin (`systemctl status cloudflared`, or `cloudflared tunnel list` to see active connections) and that the tunnel the DNS record points to is the one that connector serves. Restarting a stopped connector, or reinstalling it with a fresh token, clears most cases.',
+      'After changing hosting providers, update CNAMEs that still point at the old provider\'s hostname. Once the old account is deleted, that name stops resolving and every request becomes a 530.',
+    ],
+    example: `HTTP/2 530
+date: Thu, 10 Dec 2026 03:03:03 GMT
+content-type: text/plain; charset=UTF-8
+server: cloudflare
+cf-ray: 8ecf8a0b3e71d5c9-MEL
+
+error code: 1016`,
+    related: [523, 521, 502],
+    compare: [
+      '530 vs 523: both mean Cloudflare could not get to the origin, but at different stages. In a 530 Cloudflare could not work out where the origin is, with no DNS answer or no live tunnel; in a [523](/http-status/523/) it knew the address and found no route there. When the address is reachable but refuses connections, the error is [521](/http-status/521/).',
+    ],
+    tools: ['dns-lookup', 'whois-lookup', 'what-is-my-ip'],
+  },
 ];
 
 export const HTTP_STATUSES: HttpStatus[] = [...ENTRIES].sort((a, b) => a.code - b.code);
