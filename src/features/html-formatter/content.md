@@ -20,7 +20,7 @@ related:
   - markdown-preview
   - json-formatter
   - text-diff
-  - chmod-calculator
+  - html-to-jsx
 privacy: local
 popular: false
 updated: 2026-12-17

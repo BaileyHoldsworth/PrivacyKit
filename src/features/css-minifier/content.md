@@ -15,7 +15,8 @@ keywords:
   - css pretty print
 icon: file-type-css
 related:
-  - chmod-calculator
+  - html-formatter
+  - html-to-jsx
   - json-formatter
   - sql-formatter
   - color-converter
