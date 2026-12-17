@@ -93,7 +93,7 @@ This rotate image tool turns pictures by a quarter turn, a half turn or any angl
 ## How to use
 
 1. Add pictures by dropping them on the box, choosing them from your files, or pasting a screenshot with <kbd>Ctrl</kbd>+<kbd>V</kbd>. Up to 30 can share one batch.
-2. Turn them with **Rotate left 90°**, **Rotate right 90°** or **Rotate 180°**, or set **Exact angle** for anything in between. **Flip horizontal** and **Flip vertical** mirror the result.
+2. Turn them a quarter or half turn with the three rotate buttons (left 90°, right 90°, 180°), or set **Exact angle** for anything in between. **Flip horizontal** and **Flip vertical** mirror the result.
 3. For angles that are not a quarter turn, choose **Expand the canvas** or **Crop to fit**, then pick a transparent or solid **Corner fill**.
 4. Leave **Save as** on the original format or switch to PNG, JPEG or WebP, and adjust quality for the lossy two.
 5. Press **Download rotated image** for the previewed picture, the row's own **Download** for any other, or **Download all as ZIP**.

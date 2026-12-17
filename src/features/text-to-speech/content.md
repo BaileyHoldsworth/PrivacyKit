@@ -88,7 +88,7 @@ Text to speech turns typed or pasted words into spoken audio, and here it uses o
 
 ## How to use
 
-1. Type or paste into **Text to read aloud**. The line under it counts words and estimates the reading time.
+1. Put the words you want spoken in **Text to read aloud**. The line under it counts words and estimates the reading time.
 2. Pick a **Language** to narrow the list, then a **Voice**. Only voices that run on this device are listed; tick **Also list online voices** to add the cloud ones, each labelled with the company it sends text to.
 3. Set **Speed** (0.5× to 2×), **Pitch** and **Volume**.
 4. Press **Speak**, or Ctrl+Enter (Cmd+Enter on a Mac) in the text box. **Pause** and **Resume** hold your place; **Stop** ends it. Changing a setting mid-way restarts the current passage with it.
