@@ -20,6 +20,8 @@ related:
   - text-diff
   - jwt-decoder
   - regex-tester
+  - html-formatter
+  - css-minifier
 privacy: local
 popular: true
 updated: 2026-12-17

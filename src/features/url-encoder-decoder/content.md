@@ -15,6 +15,7 @@ related:
   - html-entities
   - url-cleaner
   - slug-generator
+  - url-parser
 privacy: local
 popular: false
 updated: 2026-07-03

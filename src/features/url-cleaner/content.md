@@ -16,6 +16,7 @@ related:
   - url-encoder-decoder
   - slug-generator
   - qr-code-generator
+  - url-parser
 privacy: local
 affiliateGroup: vpn
 popular: false
