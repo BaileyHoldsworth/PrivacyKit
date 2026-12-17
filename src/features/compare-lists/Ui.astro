@@ -1,0 +1,160 @@
+---
+const results = [
+  { key: 'only-a', label: 'Only in list A' },
+  { key: 'only-b', label: 'Only in list B' },
+  { key: 'both', label: 'In both lists' },
+  { key: 'union', label: 'In either list (union)' },
+];
+---
+
+<div class="tool" data-tool="compare-lists">
+  <div class="cmp-columns">
+    <div class="pane-group">
+      <div class="pane-toolbar cmp-toolbar">
+        <label class="pane-label" for="cmp-a">List A</label>
+        <span id="cmp-a-info" class="field-hint" aria-live="polite"></span>
+      </div>
+      <textarea
+        id="cmp-a"
+        class="pane pane-mono"
+        rows="9"
+        placeholder="One item per line, for example last month's subscribers"
+        spellcheck="false"
+        autocomplete="off"
+        autocapitalize="off"></textarea>
+    </div>
+    <div class="pane-group">
+      <div class="pane-toolbar cmp-toolbar">
+        <label class="pane-label" for="cmp-b">List B</label>
+        <span id="cmp-b-info" class="field-hint" aria-live="polite"></span>
+      </div>
+      <textarea
+        id="cmp-b"
+        class="pane pane-mono"
+        rows="9"
+        placeholder="One item per line, for example this month's subscribers"
+        spellcheck="false"
+        autocomplete="off"
+        autocapitalize="off"></textarea>
+    </div>
+  </div>
+
+  <div class="action-row">
+    <button id="cmp-sample" class="btn btn-sm" type="button">Try a sample</button>
+    <button id="cmp-swap" class="btn btn-sm" type="button">Swap A and B</button>
+    <button id="cmp-clear" class="btn btn-ghost btn-sm" type="button">Clear both</button>
+  </div>
+
+  <fieldset class="field" style="border:none;padding:0;margin:0">
+    <legend class="field-hint" style="padding:0 0 var(--s-1)">How items are matched</legend>
+    <div class="field-row">
+      <label class="checkbox-row"><input type="checkbox" id="cmp-case" checked /> Ignore case</label>
+      <label class="checkbox-row"><input type="checkbox" id="cmp-trim" checked /> Trim spaces</label>
+      <label class="checkbox-row"><input type="checkbox" id="cmp-empty" checked /> Ignore empty lines</label>
+      <label class="checkbox-row"><input type="checkbox" id="cmp-dedupe" checked /> List each item once</label>
+    </div>
+  </fieldset>
+  <div class="field-row">
+    <div class="field cmp-order">
+      <label for="cmp-sort">Order of results</label>
+      <select id="cmp-sort" class="select">
+        <option value="input" selected>As they appear in the lists</option>
+        <option value="az">A to Z</option>
+      </select>
+    </div>
+  </div>
+
+  <p id="cmp-error" class="field-error" role="alert"></p>
+
+  <div class="stat-row" aria-live="polite">
+    <div class="stat">
+      <div class="stat-label">Only in A</div>
+      <div class="stat-value" id="cmp-n-only-a">–</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Only in B</div>
+      <div class="stat-value" id="cmp-n-only-b">–</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">In both</div>
+      <div class="stat-value" id="cmp-n-both">–</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Union</div>
+      <div class="stat-value" id="cmp-n-union">–</div>
+    </div>
+  </div>
+  <p id="cmp-status" class="field-hint" aria-live="polite"></p>
+
+  <div class="cmp-results">
+    {
+      results.map((r) => (
+        <div class="pane-group">
+          <div class="pane-toolbar cmp-toolbar">
+            <label class="pane-label" for={`cmp-${r.key}`}>
+              {r.label} <span class="cmp-count" id={`cmp-count-${r.key}`} />
+            </label>
+            <div class="pane-actions">
+              <button
+                id={`cmp-copy-${r.key}`}
+                class="btn btn-ghost btn-sm"
+                type="button"
+                data-copy-target={`#cmp-full-${r.key}`}
+                aria-label={`Copy ${r.label.toLowerCase()}`}
+                disabled
+              >
+                Copy
+              </button>
+            </div>
+          </div>
+          <textarea
+            id={`cmp-${r.key}`}
+            class="pane pane-mono"
+            rows="6"
+            readonly
+            spellcheck="false"
+            placeholder="Nothing here yet"
+          />
+          <pre id={`cmp-full-${r.key}`} hidden />
+        </div>
+      ))
+    }
+  </div>
+
+  <div class="action-row">
+    <button id="cmp-csv" class="btn btn-sm" type="button" disabled>Download comparison as CSV</button>
+  </div>
+
+  <style>
+    [data-tool='compare-lists'] .cmp-columns,
+    [data-tool='compare-lists'] .cmp-results {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: var(--s-4);
+    }
+    @media (max-width: 720px) {
+      [data-tool='compare-lists'] .cmp-columns,
+      [data-tool='compare-lists'] .cmp-results {
+        grid-template-columns: 1fr;
+      }
+    }
+    [data-tool='compare-lists'] .cmp-toolbar {
+      flex-wrap: wrap;
+    }
+    [data-tool='compare-lists'] .cmp-count {
+      font-weight: 400;
+      color: var(--text-faint);
+      font-variant-numeric: tabular-nums;
+    }
+    [data-tool='compare-lists'] .cmp-order {
+      flex: 1 1 14rem;
+      min-width: 0;
+      max-width: 24rem;
+    }
+    [data-tool='compare-lists'] textarea {
+      contain: layout paint;
+    }
+  </style>
+</div>
+
+<script src="./client.ts"></script>
