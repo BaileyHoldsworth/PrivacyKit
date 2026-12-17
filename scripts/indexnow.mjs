@@ -1,14 +1,18 @@
 #!/usr/bin/env node
 /**
  * Tell IndexNow search engines (Bing, Yandex, Seznam, Naver; Google does not
- * use IndexNow) which URLs changed. Run AFTER the deploy is live, because the
- * engines fetch the key file and the pages straight away.
+ * use IndexNow) about the site's URLs. Run AFTER the deploy is live, because
+ * the engines fetch the key file and the pages straight away (a POST in the
+ * first seconds of a deploy can get a 403; retry a minute later).
  *
- *   node scripts/indexnow.mjs              new URLs (in dist, not in the live sitemap)
- *                                          plus any whose lastmod is today
- *   node scripts/indexnow.mjs --since 2026-12-01   ...lastmod on or after a date
- *   node scripts/indexnow.mjs --all        every URL in dist/sitemap.xml
- *   node scripts/indexnow.mjs --dry-run    print the list, send nothing
+ *   node scripts/indexnow.mjs                      every URL in the LIVE sitemap
+ *   node scripts/indexnow.mjs --since 2026-12-01   live URLs whose lastmod is on or after a date
+ *   node scripts/indexnow.mjs --from-dist          use dist/sitemap.xml instead of the live one
+ *   node scripts/indexnow.mjs --dry-run            print the list, send nothing
+ *
+ * Submitting the whole sitemap is cheap (one request per 10,000 URLs) and is
+ * the reliable default: after a deploy the live sitemap already contains the
+ * new pages, so diffing against it finds nothing.
  *
  * The key is the file public/<32 hex chars>.txt whose content is its own name.
  */
@@ -33,21 +37,16 @@ function parseSitemap(xml) {
   }));
 }
 
-const built = parseSitemap(readFileSync('dist/sitemap.xml', 'utf8'));
-let urls;
-if (flag('--all')) {
-  urls = built.map((u) => u.loc);
+let entries;
+if (flag('--from-dist')) {
+  entries = parseSitemap(readFileSync('dist/sitemap.xml', 'utf8'));
 } else {
-  const since = opt('--since') ?? new Date(Date.now() + 14 * 3600e3).toISOString().slice(0, 10);
-  let live = new Set();
-  try {
-    const res = await fetch(`https://${HOST}/sitemap.xml`, { headers: { 'cache-control': 'no-cache' } });
-    if (res.ok) live = new Set(parseSitemap(await res.text()).map((u) => u.loc));
-  } catch {
-    console.warn('indexnow: could not read the live sitemap; sending lastmod matches only.');
-  }
-  urls = built.filter((u) => (live.size && !live.has(u.loc)) || (u.lastmod && u.lastmod >= since)).map((u) => u.loc);
+  const res = await fetch(`https://${HOST}/sitemap.xml?nocache=${Date.now()}`);
+  if (!res.ok) throw new Error(`indexnow: live sitemap returned HTTP ${res.status}`);
+  entries = parseSitemap(await res.text());
 }
+const since = opt('--since');
+const urls = (since ? entries.filter((u) => u.lastmod && u.lastmod >= since) : entries).map((u) => u.loc);
 
 if (!urls.length) {
   console.log('indexnow: nothing to submit.');
