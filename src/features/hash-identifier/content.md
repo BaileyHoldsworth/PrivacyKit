@@ -21,6 +21,7 @@ related:
   - hmac-generator
   - jwt-decoder
   - password-leak-checker
+  - htpasswd-generator
 privacy: local
 popular: false
 updated: 2026-12-17

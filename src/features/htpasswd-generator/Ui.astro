@@ -1,0 +1,141 @@
+<div class="tool" data-tool="htpasswd-generator">
+  <fieldset class="htp-fieldset">
+    <legend class="pane-label">Users</legend>
+    <div id="htp-rows" class="htp-rows">
+      <div class="htp-row" data-row="1">
+        <div class="field">
+          <label for="htp-user-1">Username</label>
+          <input id="htp-user-1" class="pane pane-mono htp-user" type="text" value="editor" autocomplete="off" autocapitalize="off" spellcheck="false" />
+        </div>
+        <div class="field">
+          <label for="htp-pass-1">Password</label>
+          <input id="htp-pass-1" class="pane pane-mono htp-pass" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" />
+        </div>
+        <div class="htp-row-actions">
+          <button class="btn btn-ghost btn-sm htp-random" type="button" aria-label="Fill a random password for this user">Random</button>
+          <button class="btn btn-ghost btn-sm htp-remove" type="button" aria-label="Remove this user">Remove</button>
+        </div>
+      </div>
+    </div>
+    <div class="action-row">
+      <button id="htp-add" class="btn btn-sm" type="button" disabled>Add user</button>
+    </div>
+  </fieldset>
+
+  <div class="htp-grid">
+    <div class="field">
+      <label for="htp-alg">Hash format</label>
+      <select id="htp-alg" class="select">
+        <option value="bcrypt" selected>bcrypt ($2y$), recommended</option>
+        <option value="apr1">APR1-MD5 ($apr1$), legacy</option>
+        <option value="sha">SHA-1 ({'{SHA}'}), insecure</option>
+      </select>
+    </div>
+    <div class="field" id="htp-cost-field">
+      <label for="htp-cost">bcrypt cost: <span id="htp-cost-value" class="range-value">10</span> (<span id="htp-cost-rounds">1,024</span> rounds)</label>
+      <div class="range-row">
+        <input id="htp-cost" type="range" min="4" max="15" step="1" value="10" />
+      </div>
+    </div>
+  </div>
+  <p id="htp-warn" class="field-hint htp-warn" aria-live="polite"></p>
+
+  <div class="action-row htp-actions">
+    <button id="htp-generate" class="btn btn-primary" type="button" disabled>Generate .htpasswd</button>
+    <p id="htp-status" class="field-hint" aria-live="polite">Hashing runs in a background worker; nothing leaves this tab.</p>
+  </div>
+  <p id="htp-error" class="field-error" role="alert"></p>
+
+  <div class="pane-group">
+    <div class="pane-toolbar">
+      <label class="pane-label" for="htp-out">.htpasswd file</label>
+      <div class="pane-actions">
+        <button class="btn btn-ghost btn-sm" type="button" data-copy-target="#htp-out" aria-label="Copy the .htpasswd lines">Copy</button>
+        <button id="htp-download" class="btn btn-ghost btn-sm" type="button" disabled>Download</button>
+      </div>
+    </div>
+    <textarea id="htp-out" class="pane pane-mono htp-out" rows="4" readonly spellcheck="false" placeholder="editor:$2y$10$…"></textarea>
+  </div>
+
+  <style is:global>
+    [data-tool='htpasswd-generator'] .htp-fieldset {
+      border: none;
+      margin: 0;
+      padding: 0;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: var(--s-3);
+    }
+    [data-tool='htpasswd-generator'] .htp-fieldset legend {
+      padding: 0 0 var(--s-2);
+    }
+    [data-tool='htpasswd-generator'] .htp-rows {
+      display: flex;
+      flex-direction: column;
+      gap: var(--s-3);
+    }
+    [data-tool='htpasswd-generator'] .htp-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) auto;
+      gap: var(--s-3);
+      align-items: end;
+    }
+    [data-tool='htpasswd-generator'] .htp-row-actions {
+      display: flex;
+      gap: var(--s-1);
+      padding-bottom: 0.3rem;
+    }
+    @media (max-width: 560px) {
+      [data-tool='htpasswd-generator'] .htp-row {
+        grid-template-columns: minmax(0, 1fr);
+        gap: var(--s-2);
+        padding-bottom: var(--s-3);
+        border-bottom: 1px solid var(--border);
+      }
+      [data-tool='htpasswd-generator'] .htp-row-actions {
+        padding-bottom: 0;
+      }
+    }
+    [data-tool='htpasswd-generator'] .htp-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--s-4);
+      align-items: end;
+    }
+    @media (max-width: 560px) {
+      [data-tool='htpasswd-generator'] .htp-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+    [data-tool='htpasswd-generator'] .htp-grid .select {
+      width: 100%;
+    }
+    [data-tool='htpasswd-generator'] .field[hidden] {
+      display: none;
+    }
+    [data-tool='htpasswd-generator'] .htp-warn {
+      margin: 0;
+      color: var(--warn);
+    }
+    [data-tool='htpasswd-generator'] .htp-warn:empty,
+    [data-tool='htpasswd-generator'] .field-error:empty {
+      display: none;
+    }
+    [data-tool='htpasswd-generator'] .htp-actions {
+      align-items: center;
+      gap: var(--s-3);
+    }
+    [data-tool='htpasswd-generator'] .htp-actions .field-hint {
+      margin: 0;
+      flex: 1 1 14rem;
+    }
+    [data-tool='htpasswd-generator'] .htp-out {
+      min-height: 0;
+      word-break: break-all;
+      font-size: 0.82rem;
+    }
+  </style>
+</div>
+
+<script src="./client.ts"></script>

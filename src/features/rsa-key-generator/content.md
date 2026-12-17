@@ -22,6 +22,7 @@ related:
   - hash-generator
   - text-encryption
   - bcrypt-generator
+  - certificate-decoder
 privacy: local
 popular: false
 updated: 2026-12-17

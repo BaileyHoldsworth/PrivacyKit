@@ -1,0 +1,275 @@
+---
+// A made-up three-certificate chain (root, issuing CA, leaf for shop.example.com)
+// generated with OpenSSL for this page, so the decoder shows a result on load.
+const demo = `-----BEGIN CERTIFICATE-----
+MIIDdjCCAv2gAwIBAgISA6Gyw9Tl9gcYKTpLXG1+j5ASMAoGCCqGSM49BAMDMEwx
+CzAJBgNVBAYTAkFVMRgwFgYDVQQKDA9Qcml2YWN5S2l0IERlbW8xIzAhBgNVBAMM
+GlByaXZhY3lLaXQgRGVtbyBJc3N1aW5nIENBMB4XDTI2MTIwMTAwMDAwMFoXDTMx
+MTIwMTAwMDAwMFowbjELMAkGA1UEBhMCQVUxETAPBgNVBAgMCFZpY3RvcmlhMRIw
+EAYDVQQHDAlNZWxib3VybmUxHTAbBgNVBAoMFEV4YW1wbGUgU2hvcCBQdHkgTHRk
+MRkwFwYDVQQDDBBzaG9wLmV4YW1wbGUuY29tMFkwEwYHKoZIzj0CAQYIKoZIzj0D
+AQcDQgAE/PB468um9k4FfxqCKUjP8Pmk12AORZNpiENDmqaSrOAIzuBxRHITuJ5r
+j2JZJ3o0yWIi+HHRVsrBdR2hg/PbTKOCAZswggGXMAwGA1UdEwEB/wQCMAAwDgYD
+VR0PAQH/BAQDAgeAMB0GA1UdJQQWMBQGCCsGAQUFBwMBBggrBgEFBQcDAjAdBgNV
+HQ4EFgQU/eT2Riqc+O1XBIfafb9g9KcFS9kwHwYDVR0jBBgwFoAUquxrZ5BrNa64
+DOVQ1lJ+6WCJNvcwXwYDVR0RBFgwVoIQc2hvcC5leGFtcGxlLmNvbYIUd3d3LnNo
+b3AuZXhhbXBsZS5jb22HBMAAAgqHECABDbgAAAAAAAAAAAAAABCBFHNlY3VyaXR5
+QGV4YW1wbGUuY29tMDgGA1UdHwQxMC8wLaAroCmGJ2h0dHA6Ly9jcmwuZXhhbXBs
+ZS5jb20vZGVtby1pc3N1aW5nLmNybDBoBggrBgEFBQcBAQRcMFowIwYIKwYBBQUH
+MAGGF2h0dHA6Ly9vY3NwLmV4YW1wbGUuY29tMDMGCCsGAQUFBzAChidodHRwOi8v
+cGtpLmV4YW1wbGUuY29tL2RlbW8taXNzdWluZy5jcnQwEwYDVR0gBAwwCjAIBgZn
+gQwBAgEwCgYIKoZIzj0EAwMDZwAwZAIwDKtV8WjVJ91VmzETmB/Z9kppAf7Fh7xI
+UEI81Bzd69Zjoeq+MA2/CKzhHdgEDnwmAjBN68eXVGq3gtmT+tllO3AVTq65JVR6
+aV58h1iCE7WUmP6eWnFTcX1OLxk6EoTGhVo=
+-----END CERTIFICATE-----
+-----BEGIN CERTIFICATE-----
+MIIEXTCCAkWgAwIBAgIGHSw7SlloMA0GCSqGSIb3DQEBDAUAMEkxCzAJBgNVBAYT
+AkFVMRgwFgYDVQQKDA9Qcml2YWN5S2l0IERlbW8xIDAeBgNVBAMMF1ByaXZhY3lL
+aXQgRGVtbyBSb290IENBMB4XDTI2MTIwMTAwMDAwMFoXDTM2MTIwMTAwMDAwMFow
+TDELMAkGA1UEBhMCQVUxGDAWBgNVBAoMD1ByaXZhY3lLaXQgRGVtbzEjMCEGA1UE
+AwwaUHJpdmFjeUtpdCBEZW1vIElzc3VpbmcgQ0EwdjAQBgcqhkjOPQIBBgUrgQQA
+IgNiAAQ2Ue1AQkX7dUEYzbU0pZiVq5YUUyfiJfhTYnzwjdDAi2aomkReNEC1qXjr
+LXQB8Fz+VqandAUhFJwed0BN85qY8ijWnwmnNWlkwu+tQVdbO0b3u6q5pCFjuFxX
+YW2eKb6jgfUwgfIwEgYDVR0TAQH/BAgwBgEB/wIBADAOBgNVHQ8BAf8EBAMCAYYw
+HQYDVR0OBBYEFKrsa2eQazWuuAzlUNZSfulgiTb3MB8GA1UdIwQYMBaAFJ0NlmnB
+rVpuCcTTh0U3nBMCxN5IMDUGA1UdHwQuMCwwKqAooCaGJGh0dHA6Ly9jcmwuZXhh
+bXBsZS5jb20vZGVtby1yb290LmNybDBABggrBgEFBQcBAQQ0MDIwMAYIKwYBBQUH
+MAKGJGh0dHA6Ly9wa2kuZXhhbXBsZS5jb20vZGVtby1yb290LmNydDATBgNVHSAE
+DDAKMAgGBmeBDAECATANBgkqhkiG9w0BAQwFAAOCAgEAnkj0MIwe+JFQ04HSxtQz
+OK8ipSMTlPkzKu1TwgPq+1t1v4yvWsq5XEZUNPXpYjWid/cq7nWQg5rBp8mJK+Nu
+koDGa1veB+QVOOAiXG7zOMEy/CtKvirwJSQKTUblM0vt/saaN5ggcX8eJ7ZahXaB
+ELv9m3tINyXrGXc999Zww+vmBSfeYZTdYkByJDT70RrAdok7Q+HITTTc6fa+1rpp
+klTSRQGTA9AuM7VmsDlIzgMCtdX5yLzUiGr5crGn9XTOt2LMM+2dl9YFpWXdVz/V
+gY/OgFldebHjynYZLAVixAbYC+uHWJfcRoFiDpmOfpin89dfdc8rZH9chvU5esuj
+01USmIr7r8/T5Gug1WzZaE+fC6IMdfIyB9hU5U7PEU78reNZQwqyPN3iS+BA1nH0
+HARk6XgGZiVf9IC7Xh5Iv7bLQcm7aOyg0Ai017uAzwi9F2jCtj2iTd0jM+nqfbc0
+QVnzhu5vYkSOnr7r8YRm69NQfpqQNzCw0De61h1r1NjOE197ItWhK3IsTvQOLEMh
+zQVXtvj8i65tgzZL4L6rUZoxS6fLTboVJZ+CdFIa5Imvh613Inltw3q4IidDGN8R
+OsilbFnOCoylCEezhOWoZtRjgQcUJeOyZIbMOKKsvxOE3rR2jesvO4WZ+sgpZjm1
+2RDllvODRVg9dYRHT5gZO+U=
+-----END CERTIFICATE-----
+-----BEGIN CERTIFICATE-----
+MIIFUzCCAzugAwIBAgIFWhfA/+4wDQYJKoZIhvcNAQEMBQAwSTELMAkGA1UEBhMC
+QVUxGDAWBgNVBAoMD1ByaXZhY3lLaXQgRGVtbzEgMB4GA1UEAwwXUHJpdmFjeUtp
+dCBEZW1vIFJvb3QgQ0EwHhcNMjYxMjAxMDAwMDAwWhcNNDYxMjAxMDAwMDAwWjBJ
+MQswCQYDVQQGEwJBVTEYMBYGA1UECgwPUHJpdmFjeUtpdCBEZW1vMSAwHgYDVQQD
+DBdQcml2YWN5S2l0IERlbW8gUm9vdCBDQTCCAiIwDQYJKoZIhvcNAQEBBQADggIP
+ADCCAgoCggIBALOHFjKF0mfm9QuJ/dVL32yXxTrfz8KA3vqEakxtOsXE3TzFyQnc
+kTuGGxZogkOS2myeqQsqU5rtKEfZ4+P3F5/11ugBTLlInpAGDrFABCWy7pR0Z6cr
+xTNOm96FIfh6WkFlvp5Qx8P9kLk/jvpPoJaH2rda+uvk6gYoQX90ELr28RI67CkW
+IVr7HoAncgs/3qcwomqu4GOtaDXRKKWEKB0pF6MWMb5YRrSiSO1GnuxicN7c5l8L
+xN6QC2+MbHIMLEbVqw0nfZTOznnrX07QP1gBgfhWDO1AWZXq9MwvO57uTAypaSR9
+fqYcApSxwDaTRZKHeiwRFtpNychsIyfHWvXrFYP0bxnyZhq8wkynu/VbZBhXUdPO
+TvqNtDaNmZiWqR2KsJDvD3I2vGN1iykoM4gAyYw4sZHQqp3gy0tMVkDCxDdWb06f
+0m7yrkdkVf5/9mVQK/baE5OGVparZNbxEZPsDQBzFj/5fcAzUv0+5XJ2Zdm7ayqJ
+wYCZuixzHNjrgrX+CvQKPocYiOOXN7CIkUeNM2fF07BHOGaeow2L1ybWVQo9HMPv
+leMqP0Zw0mbNmJZZCSOFasM7VwZUriQKURe/WNAUUBAvLX3LXim84fV9Xp73FRac
+Ojkww32Ne1W6k51+zG1FDns8rgY+7TMLEtefXgz0QIgHPzQHCWmiP1OXAgMBAAGj
+QjBAMA8GA1UdEwEB/wQFMAMBAf8wDgYDVR0PAQH/BAQDAgEGMB0GA1UdDgQWBBSd
+DZZpwa1abgnE04dFN5wTAsTeSDANBgkqhkiG9w0BAQwFAAOCAgEAnGjhgb2WMhhB
+t3nAFBMxHyrza9gq8MJ8QCh/ClcDQ2jgQ6k5IyXTXWKt/kp30P8t6GlK4lkY+160
+EmpwFDl3GHExAwmXPwXKFNzSuaneOzxxrn1ELW2basfTreM3eNRyHZGUy08kIxH6
+Ld/Nfc3bxPvvJf/wds1ccTS+U7T73hWimvJvXsymKFs0X3jfdL6eas2yAlxS2ddA
+JSf5eL2wYs2UNr5xk+TCv86XAtMj2RJay33JnTG0+CrEj0+Is08koYS2EvuyQGrX
+dXlOAfG9lU0fkDeU507SabfqNDCOKCgl5byR1HHjCJ64nDnaacyglW8DAJA7+Zbl
+pCAvXXIzVrJtVeXUYsdYikq92oW0ibOUkX6TrSvpk14pJtaFpjF3OPKgAYx3qrod
+MrLawp00aBfYGsl0pJXmfXihAUKVJ8F5bIpp6V8LElKhxn3XTxdhF9Jis5KCEqkG
+xI12v5ab7hag2DxJ3KlQYUHatM6BHBfXFY69JuAkyfKGQMaAM2GMgwOlWNsB6Xvj
+VJUYFcmtcPqCGPYM9tqIhJz0DwApCBk3M01992u+cyvWMMZTIkIDupTrXS5p3Gga
+INZlAiZGWnfLpPuF1D6IP3C+W7JD/BmVGJ78GqlAatfqrrIonjzxqbZ05wfcxGJ6
+ZE++zSRifAP4vStgBbXzuW3ZSFGMQg8=
+-----END CERTIFICATE-----`;
+---
+
+<div class="tool" data-tool="certificate-decoder">
+  <div class="pane-group">
+    <div class="pane-toolbar">
+      <label class="pane-label" for="crt-input">PEM certificates</label>
+      <div class="pane-actions">
+        <button id="crt-clear" class="btn btn-ghost btn-sm" type="button" disabled>Clear</button>
+      </div>
+    </div>
+    <textarea id="crt-input" class="pane pane-mono crt-input" rows="8" spellcheck="false" autocomplete="off" placeholder="-----BEGIN CERTIFICATE-----">{demo}</textarea>
+    <p class="field-hint">The sample is a made-up demo chain. Paste one certificate or a whole chain (leaf first, as servers send it).</p>
+  </div>
+
+  <div id="crt-drop" class="dropzone" tabindex="0" role="button" aria-label="Choose certificate files. Press Enter to browse, or drop .pem, .crt, .cer or .der files here.">
+    <strong>Drop a .pem, .crt, .cer or .der file, or click to choose</strong><br />
+    <span class="field-hint">Text PEM and binary DER both work; files are read in this tab and never uploaded.</span>
+  </div>
+
+  <p id="crt-status" class="field-hint" aria-live="polite">Paste a PEM certificate or drop a certificate file to decode it.</p>
+
+  <div id="crt-chain" class="pane-group" hidden>
+    <span class="pane-label">Chain</span>
+    <ol id="crt-chain-list" class="crt-chain" aria-live="polite"></ol>
+  </div>
+
+  <div id="crt-results" class="crt-results"></div>
+
+  <style is:global>
+    [data-tool='certificate-decoder'] .crt-input {
+      min-height: 0;
+      font-size: 0.76rem;
+      word-break: break-all;
+    }
+    [data-tool='certificate-decoder'] .dropzone {
+      padding: var(--s-5) var(--s-4);
+    }
+    [data-tool='certificate-decoder'] #crt-chain[hidden] {
+      display: none;
+    }
+    [data-tool='certificate-decoder'] .crt-chain {
+      margin: 0;
+      padding: var(--s-3) var(--s-4) var(--s-3) 2.2rem;
+      border: 1px solid var(--border);
+      border-radius: var(--r-m);
+      background: var(--bg-inset);
+      display: flex;
+      flex-direction: column;
+      gap: var(--s-2);
+      font-size: 0.9rem;
+      color: var(--text-body);
+    }
+    [data-tool='certificate-decoder'] .crt-muted {
+      color: var(--text-faint);
+      font-size: 0.84rem;
+    }
+    [data-tool='certificate-decoder'] .crt-results {
+      display: flex;
+      flex-direction: column;
+      gap: var(--s-5);
+    }
+    [data-tool='certificate-decoder'] .crt-card {
+      border: 1px solid var(--border);
+      border-radius: var(--r-m);
+      background: var(--bg-raised);
+      padding: var(--s-4);
+      display: flex;
+      flex-direction: column;
+      gap: var(--s-3);
+      min-width: 0;
+    }
+    /* A pasted CA bundle can hold dozens of certificates: skip layout for cards out of view. */
+    [data-tool='certificate-decoder'] .crt-many .crt-card {
+      content-visibility: auto;
+      contain-intrinsic-size: auto 40rem;
+    }
+    [data-tool='certificate-decoder'] .crt-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: var(--s-1) var(--s-3);
+    }
+    [data-tool='certificate-decoder'] .crt-title {
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 0.1rem;
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+    [data-tool='certificate-decoder'] .crt-title strong {
+      font-size: 1.05rem;
+      color: var(--text);
+    }
+    [data-tool='certificate-decoder'] .crt-num,
+    [data-tool='certificate-decoder'] .crt-role {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+    [data-tool='certificate-decoder'] .crt-validity {
+      display: flex;
+      align-items: baseline;
+      gap: var(--s-2);
+      padding-bottom: var(--s-3);
+      border-bottom: 1px solid var(--border);
+    }
+    [data-tool='certificate-decoder'] .crt-days {
+      font-family: var(--font-display);
+      font-size: 2.4rem;
+      line-height: 1;
+      color: var(--text);
+      font-variant-numeric: lining-nums tabular-nums;
+    }
+    [data-tool='certificate-decoder'] .crt-days-text {
+      color: var(--text-muted);
+      font-size: 0.92rem;
+    }
+    [data-tool='certificate-decoder'] .crt-validity.crt-warn .crt-days {
+      color: var(--warn);
+    }
+    [data-tool='certificate-decoder'] .crt-validity.crt-bad .crt-days {
+      color: var(--danger);
+    }
+    [data-tool='certificate-decoder'] .crt-fields {
+      display: grid;
+      grid-template-columns: minmax(9rem, 13rem) minmax(0, 1fr);
+      gap: var(--s-2) var(--s-4);
+      margin: 0;
+      font-size: 0.88rem;
+    }
+    [data-tool='certificate-decoder'] .crt-fields dt {
+      color: var(--text-muted);
+    }
+    [data-tool='certificate-decoder'] .crt-fields dd {
+      margin: 0;
+      color: var(--text);
+      min-width: 0;
+      overflow-wrap: anywhere;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: var(--s-1) var(--s-2);
+    }
+    @media (max-width: 560px) {
+      [data-tool='certificate-decoder'] .crt-fields {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 0.1rem;
+      }
+      [data-tool='certificate-decoder'] .crt-fields dd {
+        margin-bottom: var(--s-2);
+      }
+    }
+    [data-tool='certificate-decoder'] .crt-code {
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      word-break: break-all;
+      flex: 1 1 12rem;
+      min-width: 0;
+    }
+    [data-tool='certificate-decoder'] .crt-fields dd .btn {
+      flex: none;
+    }
+    [data-tool='certificate-decoder'] .crt-list {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 0.15rem;
+      width: 100%;
+    }
+    [data-tool='certificate-decoder'] .crt-fields summary {
+      cursor: pointer;
+      color: var(--accent);
+    }
+    [data-tool='certificate-decoder'] .crt-fields details {
+      width: 100%;
+    }
+    [data-tool='certificate-decoder'] .crt-fields details .crt-list {
+      margin-top: var(--s-2);
+      max-height: 16rem;
+      overflow: auto;
+    }
+    [data-tool='certificate-decoder'] .crt-error-card {
+      background: var(--danger-subtle);
+    }
+    [data-tool='certificate-decoder'] .crt-error-card .field-error {
+      margin: 0;
+    }
+  </style>
+</div>
+
+<script src="./client.ts"></script>

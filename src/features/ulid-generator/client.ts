@@ -1,6 +1,5 @@
 import { $, onInput } from '../../lib/dom';
 import { randomBytes } from '../../lib/random';
-import { bytesToHex } from '../../lib/bytes';
 import { downloadText } from '../../lib/download';
 
 /*
