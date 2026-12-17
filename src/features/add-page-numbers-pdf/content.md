@@ -15,6 +15,8 @@ keywords:
 icon: list-numbers
 related:
   - merge-pdf
+  - organize-pdf
+  - watermark-pdf
   - split-pdf
   - rotate-pdf
   - pdf-to-text

@@ -16,8 +16,10 @@ keywords:
   - flip pdf page
 icon: rotate-clockwise
 related:
+  - organize-pdf
   - merge-pdf
   - split-pdf
+  - add-page-numbers-pdf
   - pdf-to-jpg
   - sign-pdf
   - jpg-to-pdf
