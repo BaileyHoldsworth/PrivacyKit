@@ -15,6 +15,7 @@ related:
   - what-is-my-ip
   - subnet-calculator
   - url-cleaner
+  - spf-dmarc-generator
 privacy: external-api
 apiNote: Queries go to Cloudflare's 1.1.1.1 DNS-over-HTTPS API. The domain you look up is disclosed to Cloudflare; nothing else is.
 affiliateGroup: dev

@@ -14,6 +14,7 @@ related:
   - dns-lookup
   - subnet-calculator
   - browser-fingerprint
+  - ip-address-converter
 privacy: external-api
 apiNote: This tool asks Cloudflare (with ipify as fallback) which IP your request came from, and that request necessarily leaves your browser. Nothing else is sent or stored.
 affiliateGroup: vpn
