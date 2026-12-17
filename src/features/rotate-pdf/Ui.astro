@@ -1,0 +1,228 @@
+<div class="tool" data-tool="rotate-pdf">
+  <div
+    id="rpdf-dropzone"
+    class="dropzone"
+    tabindex="0"
+    role="button"
+    aria-label="Choose a PDF to rotate. Press Enter to browse, or drag and drop one PDF onto this area."
+  >
+    <strong id="rpdf-drop-title">Drop a PDF here or click to browse</strong><br />
+    <span class="field-hint">One file at a time, up to 200 MB. Pages are turned and saved on this device.</span>
+  </div>
+
+  <div class="stat-row" aria-live="polite">
+    <div class="stat rpdf-stat-file">
+      <div class="stat-label">File</div>
+      <div class="stat-value rpdf-stat-name" id="rpdf-stat-name">–</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Pages</div>
+      <div class="stat-value" id="rpdf-stat-pages">–</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Pages turned</div>
+      <div class="stat-value" id="rpdf-stat-turned">–</div>
+    </div>
+  </div>
+
+  <p id="rpdf-error" class="field-error rpdf-error" role="alert"></p>
+
+  <div class="pane-group">
+    <div class="field-row rpdf-bulk">
+      <div class="field">
+        <label for="rpdf-scope">Rotate which pages</label>
+        <select id="rpdf-scope" class="select" disabled>
+          <option value="all" selected>All pages</option>
+          <option value="odd">Odd pages (1, 3, 5…)</option>
+          <option value="even">Even pages (2, 4, 6…)</option>
+          <option value="landscape">Pages that are landscape now</option>
+          <option value="portrait">Pages that are portrait now</option>
+          <option value="list">Pages I list…</option>
+        </select>
+      </div>
+      <div class="field rpdf-range-field" id="rpdf-range-field" hidden>
+        <label for="rpdf-range">Page list</label>
+        <input
+          id="rpdf-range"
+          class="pane pane-mono"
+          type="text"
+          autocomplete="off"
+          spellcheck="false"
+          placeholder="e.g. 2-4, 9"
+          aria-describedby="rpdf-range-error"
+        />
+      </div>
+      <div class="action-row">
+        <button id="rpdf-left" class="btn" type="button" disabled>Rotate left 90°</button>
+        <button id="rpdf-right" class="btn" type="button" disabled>Rotate right 90°</button>
+        <button id="rpdf-180" class="btn" type="button" disabled>Rotate 180°</button>
+      </div>
+    </div>
+    <p id="rpdf-range-error" class="field-error" aria-live="polite"></p>
+  </div>
+
+  <div class="pane-group">
+    <div class="pane-toolbar">
+      <span class="pane-label" id="rpdf-grid-label">Pages</span>
+      <div class="pane-actions">
+        <button id="rpdf-reset" class="btn btn-ghost btn-sm" type="button" disabled>Undo all turns</button>
+      </div>
+    </div>
+    <ol id="rpdf-grid" class="rpdf-grid" aria-labelledby="rpdf-grid-label" aria-describedby="rpdf-grid-hint">
+      <li class="rpdf-empty">
+        Every page of your PDF appears here as a thumbnail with its own Rotate left and Rotate right buttons, so you can
+        turn one sideways scan without touching the rest.
+      </li>
+    </ol>
+    <span id="rpdf-grid-hint" class="field-hint">
+      Click a thumbnail to turn it 90° clockwise. With the keyboard, Tab reaches the buttons of one page and the arrow keys
+      move to the same button on the next or previous page.
+    </span>
+  </div>
+
+  <div class="action-row">
+    <button id="rpdf-save" class="btn btn-primary" type="button" disabled>Save rotated PDF</button>
+    <button id="rpdf-clear" class="btn btn-ghost" type="button" disabled>Clear</button>
+  </div>
+
+  <p id="rpdf-status" class="field-hint" aria-live="polite">Open a PDF to see its pages. Nothing changes until you save.</p>
+  <p id="rpdf-announce" class="visually-hidden" aria-live="polite"></p>
+</div>
+
+<style>
+  .dropzone.is-compact {
+    padding: var(--s-4) var(--s-5);
+  }
+
+  .rpdf-error:empty {
+    display: none;
+  }
+
+  .rpdf-stat-name {
+    font-size: 0.95rem;
+  }
+
+  @media (max-width: 560px) {
+    .rpdf-stat-file {
+      grid-column: 1 / -1;
+    }
+  }
+
+  .rpdf-bulk .field {
+    min-width: 0;
+  }
+
+  .rpdf-range-field {
+    flex: 1 1 9rem;
+    max-width: 14rem;
+  }
+
+  .rpdf-grid {
+    list-style: none;
+    margin: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(7.5rem, 1fr));
+    gap: var(--s-3);
+    align-items: start;
+    max-height: min(40rem, 75vh);
+    overflow-y: auto;
+    padding: var(--s-3);
+    background: var(--bg-inset);
+    border: 1px solid var(--border);
+    border-radius: var(--r-m);
+  }
+
+  @media (max-width: 560px) {
+    .rpdf-grid {
+      grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr));
+      gap: var(--s-2);
+      padding: var(--s-2);
+    }
+  }
+
+  .rpdf-empty {
+    grid-column: 1 / -1;
+    padding: var(--s-5) var(--s-3);
+    text-align: center;
+    color: var(--text-muted);
+    font-size: 0.9rem;
+  }
+
+  .rpdf-grid :global(.rpdf-card) {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s-1);
+    padding: var(--s-1);
+    border: 1px solid transparent;
+    border-radius: var(--r-m);
+  }
+
+  .rpdf-grid :global(.rpdf-card.is-turned) {
+    border-color: var(--accent-border);
+    background: var(--accent-subtle);
+  }
+
+  /* A square stage: the sheet fits inside it at any multiple of 90°. */
+  .rpdf-grid :global(.rpdf-stage) {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 1;
+    cursor: pointer;
+  }
+
+  .rpdf-grid :global(.rpdf-sheet) {
+    position: absolute;
+    inset: 0;
+    margin: auto;
+    background: var(--n-1);
+    border: 1px solid var(--border-strong);
+    border-radius: 2px;
+    overflow: hidden;
+    transition: transform 260ms var(--ease-out);
+  }
+
+  .rpdf-grid :global(.rpdf-sheet img) {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: fill;
+  }
+
+  .rpdf-grid :global(.rpdf-cap) {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: var(--s-1);
+    font-size: 0.78rem;
+    color: var(--text-muted);
+    min-height: 1.3em;
+  }
+
+  .rpdf-grid :global(.rpdf-num) {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    color: var(--text);
+  }
+
+  .rpdf-grid :global(.rpdf-angle) {
+    color: var(--accent);
+    font-weight: 600;
+  }
+
+  .rpdf-grid :global(.rpdf-btns) {
+    display: flex;
+    gap: var(--s-1);
+  }
+
+  .rpdf-grid :global(.rpdf-btns .btn) {
+    flex: 1;
+    padding: 0.3rem 0;
+  }
+
+  .rpdf-grid :global(.rpdf-btns svg) {
+    width: 1.05rem;
+    height: 1.05rem;
+  }
+</style>
+
+<script src="./client.ts"></script>
