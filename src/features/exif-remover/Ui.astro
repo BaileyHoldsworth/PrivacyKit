@@ -37,10 +37,78 @@
     </div>
     <ul id="exr-results" class="result-list" aria-live="polite"></ul>
     <p id="exr-results-hint" class="field-hint">
-      Each photo is decoded and redrawn locally, then re-checked with exifr to prove the metadata is gone.
-      Downloads are per-file; originals on your device are never modified.
+      Each photo is read first so you can see what it was giving away (location, camera, date taken, software),
+      then decoded and redrawn locally and re-checked with exifr to prove the metadata is gone. Downloads are
+      per-file; originals on your device are never modified.
     </p>
   </div>
 </div>
+
+<style is:global>
+  /* Rows are built in client.ts, so these rules are global but scoped by the
+     tool root. Tokens only. */
+  .tool[data-tool='exif-remover'] .result-list li {
+    flex-wrap: wrap;
+  }
+
+  .tool[data-tool='exif-remover'] .result-list li > .btn {
+    flex-shrink: 0;
+  }
+
+  .tool[data-tool='exif-remover'] .exr-item {
+    flex: 1 1 14rem;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+  }
+
+  .tool[data-tool='exif-remover'] .exr-findings {
+    font-family: var(--font-ui);
+  }
+
+  .tool[data-tool='exif-remover'] .exr-findings:empty {
+    display: none;
+  }
+
+  .tool[data-tool='exif-remover'] .exr-badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-1);
+  }
+
+  .tool[data-tool='exif-remover'] .exr-badges .badge {
+    white-space: normal;
+  }
+
+  .tool[data-tool='exif-remover'] .exr-found-intro {
+    margin: 0.15rem 0 0;
+  }
+
+  .tool[data-tool='exif-remover'] .exr-found {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr);
+    gap: 0.15rem var(--s-3);
+    margin: 0.2rem 0 0.25rem;
+    font-family: var(--font-ui);
+    font-size: 0.85rem;
+    line-height: 1.45;
+  }
+
+  .tool[data-tool='exif-remover'] .exr-found dt {
+    color: var(--text-faint);
+  }
+
+  .tool[data-tool='exif-remover'] .exr-found dd {
+    margin: 0;
+    color: var(--text);
+    overflow-wrap: anywhere;
+  }
+
+  .tool[data-tool='exif-remover'] .exr-found .badge {
+    white-space: normal;
+    margin-top: 0.15rem;
+  }
+</style>
 
 <script src="./client.ts"></script>
