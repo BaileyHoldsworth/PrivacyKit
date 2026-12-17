@@ -1,0 +1,247 @@
+---
+// Default scales are computed at build time with the client's own
+// functions, so every swatch and the export are in the HTML before any script.
+import { SCALE_STEPS, autoAnchor, exportText, hexToRgb, inkOn, scale, series, toHex } from './client';
+
+const BASE = '#E4572E';
+const COUNT = 9;
+const base = hexToRgb(BASE);
+const tints = series(base, COUNT, 'white', 'oklch');
+const shades = series(base, COUNT, 'black', 'oklch');
+const auto = autoAnchor(base);
+const sc = scale(base, auto);
+const exported = exportText('css-scale', 'brand', base, tints, shades, sc);
+const row = (list: { rgb: { r: number; g: number; b: number }; label: string; describe: string; isBase?: boolean }[]) =>
+  list.map((t) => ({ ...t, hex: toHex(t.rgb), ink: inkOn(t.rgb) }));
+const tintTiles = row([
+  { rgb: base, label: '0%', describe: 'base colour', isBase: true },
+  ...tints.map((s) => ({ rgb: s.rgb, label: `${s.pct}%`, describe: `tint ${s.pct}%` })),
+]);
+const shadeTiles = row([
+  { rgb: base, label: '0%', describe: 'base colour', isBase: true },
+  ...shades.map((s) => ({ rgb: s.rgb, label: `${s.pct}%`, describe: `shade ${s.pct}%` })),
+]);
+const scaleTiles = row(sc.map((s) => ({ rgb: s.rgb, label: String(s.step), describe: `step ${s.step}`, isBase: s.isBase })));
+---
+
+<div class="tool" data-tool="tint-shade-generator">
+  <div class="field-row">
+    <div class="field tsg-base-field">
+      <label for="tsg-base">Colour</label>
+      <div class="tsg-colour-row">
+        <input
+          id="tsg-base"
+          class="pane pane-mono"
+          type="text"
+          value={BASE}
+          autocomplete="off"
+          autocapitalize="off"
+          spellcheck="false"
+          aria-describedby="tsg-base-error"
+        />
+        <input id="tsg-base-picker" class="tsg-picker" type="color" value={BASE.toLowerCase()} aria-label="Pick the colour" />
+      </div>
+    </div>
+    <fieldset class="tsg-radios">
+      <legend class="pane-label">Mix in</legend>
+      <label class="checkbox-row"><input type="radio" name="tsg-space" value="oklch" checked /> OKLCH (keeps hue)</label>
+      <label class="checkbox-row"><input type="radio" name="tsg-space" value="srgb" /> sRGB (like Sass mix)</label>
+    </fieldset>
+    <div class="field tsg-grow">
+      <label for="tsg-count">Steps: <span id="tsg-count-value" class="range-value">{COUNT} each, 10% apart</span></label>
+      <div class="range-row"><input id="tsg-count" type="range" min="2" max="19" step="1" value={COUNT} /></div>
+    </div>
+  </div>
+  <p id="tsg-base-error" class="field-error" role="alert"></p>
+
+  <div class="pane-group">
+    <span class="pane-label" id="tsg-tints-label">Tints (mixed with white)</span>
+    <ul id="tsg-tints" class="tsg-row" aria-labelledby="tsg-tints-label" style={`--cols:${COUNT + 1}`}>
+      {
+        tintTiles.map((t) => (
+          <li>
+            <button type="button" class={`tsg-tile${t.isBase ? ' is-base' : ''}`} data-hex={t.hex} aria-label={`Copy ${t.describe}, ${t.hex}`}>
+              <span class="tsg-chip" style={`background-color:${t.hex};color:${t.ink}`}>{t.label}</span>
+              <code>{t.hex}</code>
+            </button>
+          </li>
+        ))
+      }
+    </ul>
+  </div>
+
+  <div class="pane-group">
+    <span class="pane-label" id="tsg-shades-label">Shades (mixed with black)</span>
+    <ul id="tsg-shades" class="tsg-row" aria-labelledby="tsg-shades-label" style={`--cols:${COUNT + 1}`}>
+      {
+        shadeTiles.map((t) => (
+          <li>
+            <button type="button" class={`tsg-tile${t.isBase ? ' is-base' : ''}`} data-hex={t.hex} aria-label={`Copy ${t.describe}, ${t.hex}`}>
+              <span class="tsg-chip" style={`background-color:${t.hex};color:${t.ink}`}>{t.label}</span>
+              <code>{t.hex}</code>
+            </button>
+          </li>
+        ))
+      }
+    </ul>
+    <p class="field-hint">Click a swatch to copy its hex code. The outlined swatch is your colour.</p>
+  </div>
+
+  <div class="pane-group">
+    <span class="pane-label" id="tsg-scale-label">Color scale, 50 to 950</span>
+    <div class="field-row">
+      <div class="field">
+        <label for="tsg-name">Colour name</label>
+        <input id="tsg-name" class="pane pane-mono tsg-name" type="text" value="brand" autocomplete="off" spellcheck="false" />
+      </div>
+      <div class="field">
+        <label for="tsg-anchor">Your colour sits at</label>
+        <select id="tsg-anchor" class="select">
+          <option value="auto" selected>Auto ({SCALE_STEPS[auto]})</option>
+          {SCALE_STEPS.map((s, i) => <option value={i}>{s}</option>)}
+        </select>
+      </div>
+    </div>
+    <ul id="tsg-scale" class="tsg-row tsg-scale" aria-labelledby="tsg-scale-label" style="--cols:11">
+      {
+        scaleTiles.map((t) => (
+          <li>
+            <button type="button" class={`tsg-tile${t.isBase ? ' is-base' : ''}`} data-hex={t.hex} aria-label={`Copy ${t.describe}, ${t.hex}`}>
+              <span class="tsg-chip" style={`background-color:${t.hex};color:${t.ink}`}>{t.label}</span>
+              <code>{t.hex}</code>
+            </button>
+          </li>
+        ))
+      }
+    </ul>
+    <p class="field-hint">
+      The scale is always built in OKLCH: lightness follows a curve modelled on Tailwind CSS v4's palette and passes exactly through
+      your colour, chroma tapers toward both ends, and hue stays fixed.
+    </p>
+  </div>
+
+  <p id="tsg-status" class="field-hint" aria-live="polite">{BASE} sits at step {SCALE_STEPS[auto]}. 9 tints and 9 shades mixed in OKLCH.</p>
+
+  <div class="pane-group">
+    <div class="pane-toolbar">
+      <label class="pane-label" for="tsg-export">Export</label>
+      <div class="pane-actions">
+        <button class="btn btn-ghost btn-sm" type="button" data-copy-target="#tsg-export">Copy</button>
+        <button id="tsg-download" class="btn btn-ghost btn-sm" type="button">Download</button>
+      </div>
+    </div>
+    <div class="field">
+      <label for="tsg-format">Format</label>
+      <select id="tsg-format" class="select tsg-format">
+        <option value="css-scale" selected>CSS variables, 50 to 950 scale</option>
+        <option value="css-mix">CSS variables, tints and shades</option>
+        <option value="tw4">Tailwind CSS v4 theme (@theme)</option>
+        <option value="tw3">Tailwind CSS v3 config (tailwind.config.js)</option>
+      </select>
+    </div>
+    <textarea id="tsg-export" class="pane pane-mono" rows="14" readonly spellcheck="false">{exported}</textarea>
+  </div>
+
+  <style is:global>
+    [data-tool='tint-shade-generator'] .tsg-base-field {
+      flex: 1 1 14rem;
+      min-width: 0;
+    }
+    [data-tool='tint-shade-generator'] .tsg-colour-row {
+      display: flex;
+      gap: var(--s-2);
+    }
+    [data-tool='tint-shade-generator'] .tsg-colour-row .pane {
+      flex: 1 1 auto;
+      min-width: 0;
+    }
+    [data-tool='tint-shade-generator'] .tsg-picker {
+      width: 3rem;
+      height: 2.6rem;
+      padding: 0;
+      border: 1px solid var(--border);
+      border-radius: var(--r-s);
+      background: var(--bg-inset);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    [data-tool='tint-shade-generator'] .tsg-radios {
+      border: none;
+      padding: 0;
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+      gap: var(--s-1);
+    }
+    [data-tool='tint-shade-generator'] .tsg-radios legend {
+      padding: 0 0 var(--s-1);
+    }
+    [data-tool='tint-shade-generator'] .tsg-grow {
+      flex: 1 1 12rem;
+      min-width: 0;
+    }
+    [data-tool='tint-shade-generator'] .tsg-row {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(4.6rem, 1fr));
+      gap: var(--s-2);
+    }
+    /* On a roomy tool, each row fits on one line (two for 11 or more swatches). */
+    [data-tool='tint-shade-generator'] .pane-group {
+      container-type: inline-size;
+    }
+    @container (min-width: 40rem) {
+      [data-tool='tint-shade-generator'] .tsg-row {
+        grid-template-columns: repeat(var(--cols, 10), minmax(0, 1fr));
+        gap: var(--s-1);
+      }
+    }
+    [data-tool='tint-shade-generator'] .tsg-tile {
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      padding: 0;
+      border: 1px solid var(--border);
+      border-radius: var(--r-m);
+      background: var(--bg-inset);
+      color: var(--text);
+      overflow: hidden;
+      cursor: copy;
+      text-align: left;
+    }
+    [data-tool='tint-shade-generator'] .tsg-tile:hover {
+      border-color: var(--text-faint);
+    }
+    [data-tool='tint-shade-generator'] .tsg-tile.is-base {
+      border-color: var(--text);
+      box-shadow: 0 0 0 1px var(--text);
+    }
+    [data-tool='tint-shade-generator'] .tsg-chip {
+      display: flex;
+      align-items: flex-end;
+      height: 3.4rem;
+      padding: 0.3rem 0.45rem;
+      font-size: 0.74rem;
+      font-weight: 600;
+    }
+    [data-tool='tint-shade-generator'] .tsg-tile code {
+      padding: 0.3rem 0.4rem;
+      font-size: 0.68rem;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: clip;
+      color: var(--text-muted);
+    }
+    [data-tool='tint-shade-generator'] .tsg-name {
+      width: 11rem;
+    }
+    [data-tool='tint-shade-generator'] .tsg-format {
+      max-width: 100%;
+      align-self: flex-start;
+    }
+  </style>
+</div>
+
+<script src="./client.ts"></script>
