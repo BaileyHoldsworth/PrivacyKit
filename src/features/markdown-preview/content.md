@@ -15,6 +15,7 @@ related:
   - json-formatter
   - word-counter
   - lorem-ipsum-generator
+  - markdown-table-generator
 privacy: local
 popular: false
 updated: 2026-07-03

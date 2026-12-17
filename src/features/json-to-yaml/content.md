@@ -16,6 +16,8 @@ related:
   - markdown-preview
   - url-encoder-decoder
   - docker-run-to-compose
+  - yaml-validator
+  - xml-to-json
 privacy: local
 popular: false
 updated: 2026-07-07

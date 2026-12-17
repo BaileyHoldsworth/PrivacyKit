@@ -18,6 +18,7 @@ related:
   - remove-duplicate-lines
   - remove-line-breaks
   - typing-speed-test
+  - readability-checker
 privacy: local
 popular: false
 updated: 2026-07-03

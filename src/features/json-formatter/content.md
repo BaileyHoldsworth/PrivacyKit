@@ -22,7 +22,8 @@ related:
   - regex-tester
   - html-formatter
   - css-minifier
-  - curl-to-code
+  - json-diff
+  - xml-formatter
 privacy: local
 popular: true
 updated: 2026-12-17
