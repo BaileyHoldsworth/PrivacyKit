@@ -1,0 +1,298 @@
+---
+import { PRESETS } from './presets';
+---
+
+<div class="tool" data-tool="argon2-hash-generator">
+  <div class="action-row" role="group" aria-label="Mode">
+    <button id="a2-tab-hash" class="btn btn-primary btn-sm" type="button" aria-pressed="true">Hash</button>
+    <button id="a2-tab-verify" class="btn btn-sm" type="button" aria-pressed="false">Verify</button>
+  </div>
+
+  <!-- ---------- Hash ---------- -->
+  <div id="a2-panel-hash" class="a2-panel">
+    <div class="field">
+      <label for="a2-password">Password</label>
+      <input
+        id="a2-password"
+        class="pane pane-mono"
+        type="text"
+        value="lyrebird-Quartz-38"
+        autocomplete="off"
+        autocapitalize="off"
+        spellcheck="false"
+      />
+    </div>
+
+    <div class="a2-grid">
+      <div class="field">
+        <label for="a2-preset">Preset</label>
+        <select id="a2-preset" class="select">
+          {PRESETS.map((p, i) => <option value={p.id} selected={i === 0}>{p.label}</option>)}
+          <option value="custom">Custom</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="a2-variant">Variant</label>
+        <select id="a2-variant" class="select">
+          <option value="argon2id" selected>Argon2id (recommended)</option>
+          <option value="argon2i">Argon2i</option>
+          <option value="argon2d">Argon2d</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="a2-grid a2-grid-4">
+      <div class="field">
+        <label for="a2-memory">Memory (KiB)</label>
+        <input id="a2-memory" class="pane pane-mono" type="number" min="8" max="1048576" step="1" value="19456" inputmode="numeric" aria-describedby="a2-memory-hint" />
+        <span id="a2-memory-hint" class="field-hint">19 MiB</span>
+      </div>
+      <div class="field">
+        <label for="a2-iterations">Iterations (t)</label>
+        <input id="a2-iterations" class="pane pane-mono" type="number" min="1" max="1000" step="1" value="2" inputmode="numeric" />
+      </div>
+      <div class="field">
+        <label for="a2-parallelism">Parallelism (p)</label>
+        <input id="a2-parallelism" class="pane pane-mono" type="number" min="1" max="64" step="1" value="1" inputmode="numeric" />
+      </div>
+      <div class="field">
+        <label for="a2-length">Hash length (bytes)</label>
+        <input id="a2-length" class="pane pane-mono" type="number" min="4" max="1024" step="1" value="32" inputmode="numeric" />
+      </div>
+    </div>
+    <p id="a2-param-note" class="field-hint a2-note" aria-live="polite"></p>
+
+    <fieldset class="a2-fieldset">
+      <legend class="pane-label">Salt</legend>
+      <div class="field-row a2-salt-modes">
+        <label class="checkbox-row"><input type="radio" name="a2-salt-mode" id="a2-salt-random" value="random" checked /> Random 16 bytes, new for every hash</label>
+        <label class="checkbox-row"><input type="radio" name="a2-salt-mode" id="a2-salt-custom" value="custom" /> My own salt</label>
+      </div>
+      <div class="a2-grid a2-salt-custom" id="a2-salt-fields" hidden>
+        <div class="field">
+          <label for="a2-salt">Custom salt</label>
+          <input id="a2-salt" class="pane pane-mono" type="text" placeholder="At least 8 bytes" autocomplete="off" spellcheck="false" disabled />
+        </div>
+        <div class="field">
+          <label for="a2-salt-enc">Salt is written as</label>
+          <select id="a2-salt-enc" class="select" disabled>
+            <option value="utf8" selected>UTF-8 text</option>
+            <option value="hex">Hex</option>
+            <option value="base64">Base64</option>
+          </select>
+        </div>
+      </div>
+    </fieldset>
+
+    <div class="field">
+      <label for="a2-secret">Secret key (optional)</label>
+      <input id="a2-secret" class="pane pane-mono" type="text" autocomplete="off" spellcheck="false" aria-describedby="a2-secret-hint" />
+      <span id="a2-secret-hint" class="field-hint">Argon2's built-in pepper (the K input). Leave it empty for ordinary password hashing. It is not stored in the encoded string, so verifying needs it again.</span>
+    </div>
+
+    <div class="action-row a2-actions">
+      <button id="a2-hash-btn" class="btn btn-primary" type="button" disabled>Hash password</button>
+      <button id="a2-cancel" class="btn btn-ghost" type="button" hidden>Cancel</button>
+      <p id="a2-status" class="field-hint" aria-live="polite">Hashing runs in a background worker, so the page stays responsive.</p>
+    </div>
+    <p id="a2-error" class="field-error" role="alert"></p>
+
+    <div id="a2-out" class="a2-out">
+      <div class="pane-group">
+        <div class="pane-toolbar">
+          <label class="pane-label" for="a2-encoded">Encoded hash (PHC string)</label>
+          <div class="pane-actions">
+            <button class="btn btn-ghost btn-sm" type="button" data-copy-target="#a2-encoded" aria-label="Copy encoded hash">Copy</button>
+          </div>
+        </div>
+        <textarea id="a2-encoded" class="pane pane-mono a2-mono" rows="3" readonly spellcheck="false" placeholder="$argon2id$v=19$m=19456,t=2,p=1$<salt>$<hash>"></textarea>
+      </div>
+
+      <div class="pane-group">
+        <div class="pane-toolbar">
+          <label class="pane-label" for="a2-hex">Raw hash (hex)</label>
+          <div class="pane-actions">
+            <button class="btn btn-ghost btn-sm" type="button" data-copy-target="#a2-hex" aria-label="Copy raw hash in hex">Copy</button>
+          </div>
+        </div>
+        <textarea id="a2-hex" class="pane pane-mono a2-mono" rows="2" readonly spellcheck="false" placeholder="64 hex characters for a 32-byte hash"></textarea>
+      </div>
+
+      <div class="pane-group">
+        <div class="pane-toolbar">
+          <label class="pane-label" for="a2-salt-hex">Salt used (hex)</label>
+          <div class="pane-actions">
+            <button class="btn btn-ghost btn-sm" type="button" data-copy-target="#a2-salt-hex" aria-label="Copy salt in hex">Copy</button>
+          </div>
+        </div>
+        <input id="a2-salt-hex" class="pane pane-mono" type="text" readonly spellcheck="false" placeholder="32 hex characters for 16 random bytes" />
+      </div>
+
+      <div class="stat-row a2-stats" aria-live="polite">
+        <div class="stat"><div class="stat-label">Time</div><div class="stat-value" id="a2-stat-time">–</div></div>
+        <div class="stat"><div class="stat-label">Memory</div><div class="stat-value" id="a2-stat-mem">–</div></div>
+        <div class="stat"><div class="stat-label">Blocks computed</div><div class="stat-value" id="a2-stat-blocks">–</div></div>
+      </div>
+
+      <div class="pane-group">
+        <span class="pane-label">Reading the encoded string</span>
+        <ul id="a2-parts" class="result-list a2-parts">
+          <li><code>$argon2id</code><span>Variant</span></li>
+          <li><code>$v=19</code><span>Version 1.3 (0x13)</span></li>
+          <li><code>$m=19456,t=2,p=1</code><span>Memory in KiB, iterations, lanes</span></li>
+          <li><code>$&lt;salt&gt;</code><span>Salt, Base64 without padding</span></li>
+          <li><code>$&lt;hash&gt;</code><span>Hash, Base64 without padding</span></li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- ---------- Verify ---------- -->
+  <div id="a2-panel-verify" class="a2-panel" hidden>
+    <div class="field">
+      <label for="a2-v-password">Password to check</label>
+      <input id="a2-v-password" class="pane pane-mono" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" />
+    </div>
+    <div class="field">
+      <label for="a2-v-hash">Encoded Argon2 hash</label>
+      <textarea id="a2-v-hash" class="pane pane-mono a2-mono" rows="2" spellcheck="false" placeholder="$argon2id$v=19$m=…,t=…,p=…$…$…"></textarea>
+    </div>
+    <div class="field">
+      <label for="a2-v-secret">Secret key (only if one was used)</label>
+      <input id="a2-v-secret" class="pane pane-mono" type="text" autocomplete="off" spellcheck="false" />
+    </div>
+    <div class="action-row a2-actions">
+      <button id="a2-verify-btn" class="btn btn-primary" type="button" disabled>Verify</button>
+    </div>
+    <p id="a2-v-error" class="field-error" role="alert"></p>
+    <div class="pane-group">
+      <span class="pane-label">Result</span>
+      <div id="a2-v-result" class="pane a2-result" aria-live="polite">
+        <span class="field-hint">Paste a password and an encoded hash, then press Verify.</span>
+      </div>
+    </div>
+  </div>
+
+  <style is:global>
+    [data-tool='argon2-hash-generator'] .a2-panel {
+      display: flex;
+      flex-direction: column;
+      gap: var(--s-4);
+    }
+    [data-tool='argon2-hash-generator'] .a2-panel[hidden] {
+      display: none;
+    }
+    [data-tool='argon2-hash-generator'] .a2-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--s-4);
+    }
+    [data-tool='argon2-hash-generator'] .a2-grid-4 {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      align-items: start;
+    }
+    @media (max-width: 640px) {
+      [data-tool='argon2-hash-generator'] .a2-grid-4 {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+    @media (max-width: 420px) {
+      [data-tool='argon2-hash-generator'] .a2-grid:not(.a2-grid-4) {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+    [data-tool='argon2-hash-generator'] .a2-grid[hidden] {
+      display: none;
+    }
+    [data-tool='argon2-hash-generator'] .a2-stats {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+    [data-tool='argon2-hash-generator'] .a2-stats .stat {
+      padding: 0.7rem 0.8rem;
+    }
+    @media (max-width: 560px) {
+      [data-tool='argon2-hash-generator'] .a2-stats .stat-value {
+        font-size: 0.98rem;
+      }
+      [data-tool='argon2-hash-generator'] .a2-parts li {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: var(--s-1);
+      }
+      [data-tool='argon2-hash-generator'] .a2-parts li span {
+        text-align: left;
+      }
+    }
+    [data-tool='argon2-hash-generator'] .a2-grid .select {
+      width: 100%;
+    }
+    [data-tool='argon2-hash-generator'] .a2-note {
+      margin: 0;
+      color: var(--warn);
+    }
+    [data-tool='argon2-hash-generator'] .a2-note:empty,
+    [data-tool='argon2-hash-generator'] .field-error:empty {
+      display: none;
+    }
+    [data-tool='argon2-hash-generator'] .a2-fieldset {
+      border: none;
+      padding: 0;
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+      gap: var(--s-3);
+      min-width: 0;
+    }
+    [data-tool='argon2-hash-generator'] .a2-fieldset legend {
+      padding: 0 0 var(--s-2);
+    }
+    [data-tool='argon2-hash-generator'] .a2-salt-modes {
+      gap: var(--s-2) var(--s-5);
+    }
+    [data-tool='argon2-hash-generator'] .a2-actions {
+      align-items: center;
+      gap: var(--s-3);
+    }
+    [data-tool='argon2-hash-generator'] .a2-actions .field-hint {
+      margin: 0;
+      flex: 1 1 14rem;
+    }
+    [data-tool='argon2-hash-generator'] #a2-hash-btn {
+      min-width: 11rem;
+      font-variant-numeric: tabular-nums;
+    }
+    [data-tool='argon2-hash-generator'] .a2-out {
+      display: flex;
+      flex-direction: column;
+      gap: var(--s-4);
+      transition: opacity var(--dur-ui) var(--ease-ui);
+    }
+    [data-tool='argon2-hash-generator'] .a2-out.a2-stale {
+      opacity: 0.55;
+    }
+    [data-tool='argon2-hash-generator'] .a2-mono {
+      min-height: 0;
+      word-break: break-all;
+      resize: none;
+    }
+    [data-tool='argon2-hash-generator'] .a2-parts li span {
+      font-family: var(--font-ui);
+      color: var(--text-muted);
+      font-size: 0.82rem;
+      text-align: right;
+    }
+    [data-tool='argon2-hash-generator'] .a2-parts li code {
+      overflow-wrap: anywhere;
+      min-width: 0;
+    }
+    [data-tool='argon2-hash-generator'] .a2-result {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--s-2) var(--s-3);
+      min-height: 3rem;
+    }
+  </style>
+</div>
+
+<script src="./client.ts"></script>
