@@ -19,6 +19,8 @@ related:
   - color-converter
   - contrast-checker
   - image-color-picker
+  - tint-shade-generator
+  - color-blindness-simulator
   - css-gradient-generator
   - box-shadow-generator
 privacy: local

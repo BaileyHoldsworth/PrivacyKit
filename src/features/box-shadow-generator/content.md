@@ -18,6 +18,8 @@ related:
   - css-gradient-generator
   - color-converter
   - contrast-checker
+  - px-to-rem-converter
+  - tint-shade-generator
 privacy: local
 popular: false
 updated: 2026-12-17

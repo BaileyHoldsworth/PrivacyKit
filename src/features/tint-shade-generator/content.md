@@ -20,6 +20,8 @@ related:
   - color-converter
   - contrast-checker
   - css-gradient-generator
+  - color-blindness-simulator
+  - px-to-rem-converter
 privacy: local
 popular: false
 updated: 2026-12-17
