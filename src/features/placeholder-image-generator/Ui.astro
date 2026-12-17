@@ -1,0 +1,280 @@
+---
+// The default 600 × 400 image, inlined so the preview shows before the script runs.
+const initialSvg =
+  "<svg xmlns='http://www.w3.org/2000/svg' width='600' height='400' viewBox='0 0 600 400'>" +
+  "<rect width='600' height='400' fill='#d9d6cf'/>" +
+  "<text x='300' y='200' dy='0.35em' text-anchor='middle' font-family='system-ui, sans-serif' font-size='73' fill='#5b574f'>600 × 400</text></svg>";
+const initialSrc = `data:image/svg+xml,${encodeURIComponent(initialSvg)}`;
+---
+
+<div class="tool" data-tool="placeholder-image-generator">
+  <div class="phi-stack">
+  <div class="field-row">
+    <div class="field phi-preset">
+      <label for="phi-preset">Preset size</label>
+      <select id="phi-preset" class="select">
+        <option value="custom">Custom size</option>
+        <optgroup label="Social and video">
+          <option value="1200x630">Open Graph link preview · 1200 × 630</option>
+          <option value="1280x720">YouTube thumbnail · 1280 × 720</option>
+          <option value="1080x1080">Instagram square post · 1080 × 1080</option>
+          <option value="1080x1350">Instagram portrait post · 1080 × 1350</option>
+          <option value="1080x1920">Story or Reel (9:16) · 1080 × 1920</option>
+          <option value="1600x900">X (Twitter) post image · 1600 × 900</option>
+          <option value="1500x500">X (Twitter) header · 1500 × 500</option>
+          <option value="1584x396">LinkedIn profile banner · 1584 × 396</option>
+          <option value="820x312">Facebook Page cover · 820 × 312</option>
+          <option value="1000x1500">Pinterest pin (2:3) · 1000 × 1500</option>
+        </optgroup>
+        <optgroup label="Display ad banners">
+          <option value="728x90">Leaderboard · 728 × 90</option>
+          <option value="300x250">Medium rectangle · 300 × 250</option>
+          <option value="336x280">Large rectangle · 336 × 280</option>
+          <option value="160x600">Wide skyscraper · 160 × 600</option>
+          <option value="300x600">Half page · 300 × 600</option>
+          <option value="320x50">Mobile banner · 320 × 50</option>
+          <option value="970x250">Billboard · 970 × 250</option>
+          <option value="468x60">Full banner · 468 × 60</option>
+        </optgroup>
+        <optgroup label="General">
+          <option value="600x400" selected>Content image · 600 × 400</option>
+          <option value="1920x1080">Full HD hero · 1920 × 1080</option>
+          <option value="800x600">4:3 image · 800 × 600</option>
+          <option value="400x400">Avatar · 400 × 400</option>
+          <option value="150x150">Thumbnail · 150 × 150</option>
+        </optgroup>
+      </select>
+    </div>
+    <div class="field-row phi-dims">
+      <div class="field">
+        <label for="phi-w">Width (px)</label>
+        <input id="phi-w" class="pane phi-num" type="number" min="1" max="4000" step="1" value="600" inputmode="numeric" autocomplete="off" />
+      </div>
+      <button id="phi-swap" class="btn btn-ghost btn-sm phi-swap" type="button" aria-label="Swap width and height">Swap</button>
+      <div class="field">
+        <label for="phi-h">Height (px)</label>
+        <input id="phi-h" class="pane phi-num" type="number" min="1" max="4000" step="1" value="400" inputmode="numeric" autocomplete="off" />
+      </div>
+    </div>
+  </div>
+  <p id="phi-size-error" class="field-error" role="alert"></p>
+  </div>
+
+  <div class="field">
+    <label for="phi-text">Text on the image</label>
+    <textarea
+      id="phi-text"
+      class="pane phi-text"
+      rows="2"
+      maxlength="200"
+      placeholder="600 × 400"
+      spellcheck="false"
+      aria-describedby="phi-text-hint"></textarea>
+    <p id="phi-text-hint" class="field-hint">Leave empty to print the dimensions. Press Enter for a new line; long text wraps to fit.</p>
+  </div>
+
+  <div class="phi-stack">
+  <div class="field-row">
+    <div class="field">
+      <label for="phi-bg-hex">Background</label>
+      <div class="phi-colour">
+        <input id="phi-bg" type="color" value="#d9d6cf" aria-label="Background colour picker" />
+        <input id="phi-bg-hex" class="pane pane-mono phi-hex" type="text" value="#d9d6cf" maxlength="7" spellcheck="false" autocomplete="off" />
+      </div>
+    </div>
+    <div class="field">
+      <label for="phi-fg-hex">Text colour</label>
+      <div class="phi-colour">
+        <input id="phi-fg" type="color" value="#5b574f" aria-label="Text colour picker" />
+        <input id="phi-fg-hex" class="pane pane-mono phi-hex" type="text" value="#5b574f" maxlength="7" spellcheck="false" autocomplete="off" />
+      </div>
+    </div>
+    <div class="field">
+      <label for="phi-font">Font</label>
+      <select id="phi-font" class="select">
+        <option value="sans" selected>Sans-serif</option>
+        <option value="serif">Serif</option>
+        <option value="mono">Monospace</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="phi-weight">Weight</label>
+      <select id="phi-weight" class="select">
+        <option value="400" selected>Regular</option>
+        <option value="700">Bold</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="phi-size">Font size (px)</label>
+      <input id="phi-size" class="pane phi-num" type="number" min="1" max="2000" step="1" placeholder="Auto" inputmode="numeric" autocomplete="off" aria-describedby="phi-size-hint" />
+    </div>
+  </div>
+  <p id="phi-size-hint" class="field-hint">Empty font size means auto-fit: the text is sized to sit comfortably inside the image.</p>
+  <p id="phi-colour-error" class="field-error" role="alert"></p>
+  </div>
+
+  <div class="field">
+    <label for="phi-format">Format</label>
+    <select id="phi-format" class="select phi-format">
+      <option value="image/png" selected>PNG</option>
+      <option value="image/jpeg">JPEG</option>
+      <option value="image/webp">WebP</option>
+      <option value="image/svg+xml">SVG</option>
+    </select>
+  </div>
+
+  <div class="pane-group">
+    <div class="pane-toolbar phi-toolbar">
+      <span class="pane-label" id="phi-preview-label">Preview</span>
+      <div class="pane-actions">
+        <button id="phi-copy-img" class="btn btn-ghost btn-sm" type="button" disabled>Copy image</button>
+        <button id="phi-download" class="btn btn-primary btn-sm" type="button" disabled>Download</button>
+      </div>
+    </div>
+    <div class="phi-stage">
+      <img id="phi-preview" src={initialSrc} width="600" height="400" alt="Placeholder image preview, 600 by 400 pixels" />
+    </div>
+    <div class="stat-row" aria-live="polite">
+      <div class="stat">
+        <div class="stat-label">Image size</div>
+        <div class="stat-value" id="phi-stat-size">600 × 400</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">Aspect ratio</div>
+        <div class="stat-value" id="phi-stat-ratio">3:2</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">File size</div>
+        <div class="stat-value" id="phi-stat-bytes">–</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label" id="phi-stat-font-label">Font size (auto)</div>
+        <div class="stat-value" id="phi-stat-font">–</div>
+      </div>
+    </div>
+    <p id="phi-status" class="field-hint" aria-live="polite">Change any setting and the image redraws.</p>
+  </div>
+
+  <div class="pane-group">
+    <div class="pane-toolbar phi-toolbar">
+      <label class="pane-label" for="phi-code">Data URL</label>
+      <div class="pane-actions">
+        <label class="visually-hidden" for="phi-code-kind">Snippet type</label>
+        <select id="phi-code-kind" class="select phi-kind">
+          <option value="url" selected>Data URL</option>
+          <option value="img">HTML img tag</option>
+          <option value="css">CSS background</option>
+          <option value="md">Markdown</option>
+        </select>
+        <button class="btn btn-ghost btn-sm" type="button" data-copy-target="#phi-code">Copy</button>
+      </div>
+    </div>
+    <textarea id="phi-code" class="pane pane-mono phi-code" rows="4" readonly spellcheck="false" placeholder="The data URL appears here once the image is drawn"></textarea>
+    <p id="phi-code-hint" class="field-hint">A data URL carries the whole file inside the text, so it works with no image hosting at all.</p>
+  </div>
+</div>
+
+<style>
+  .phi-stack {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s-2);
+  }
+
+  .phi-stack > .field-error:empty {
+    min-height: 0;
+  }
+
+  .phi-preset {
+    flex: 1 1 18rem;
+  }
+
+  .phi-preset .select {
+    width: 100%;
+  }
+
+  .phi-dims {
+    gap: var(--s-2);
+    flex: 0 1 auto;
+  }
+
+  .phi-swap {
+    margin-bottom: 0.3rem;
+  }
+
+  .phi-num {
+    width: 7rem;
+  }
+
+  .phi-text {
+    min-height: 0;
+  }
+
+  .phi-colour {
+    display: flex;
+    gap: var(--s-2);
+    align-items: center;
+  }
+
+  .phi-colour input[type='color'] {
+    width: 2.6rem;
+    height: 2.4rem;
+    padding: 2px;
+    border: 1px solid var(--border);
+    border-radius: var(--r-s);
+    background: var(--bg-inset);
+    cursor: pointer;
+    flex: none;
+  }
+
+  .phi-hex {
+    width: 6.5rem;
+  }
+
+  .phi-format {
+    max-width: 12rem;
+  }
+
+  .phi-toolbar {
+    flex-wrap: wrap;
+  }
+
+  .phi-toolbar .pane-actions {
+    flex-wrap: wrap;
+    align-items: center;
+  }
+
+  .phi-kind {
+    padding-top: 0.28rem;
+    padding-bottom: 0.28rem;
+    font-size: 0.82rem;
+  }
+
+  .phi-stage {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 10rem;
+    padding: var(--s-4);
+    background: var(--bg-inset);
+    border: 1px solid var(--border);
+    border-radius: var(--r-m);
+  }
+
+  .phi-stage img {
+    display: block;
+    width: auto;
+    height: auto;
+    max-width: 100%;
+    max-height: 26rem;
+    box-shadow: var(--shadow-1);
+  }
+
+  .phi-code {
+    min-height: 0;
+    font-size: 0.78rem;
+    word-break: break-all;
+  }
+</style>
+
+<script src="./client.ts"></script>
