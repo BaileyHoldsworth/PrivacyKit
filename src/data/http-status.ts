@@ -11,7 +11,7 @@
  * rendered by src/lib/http-status.ts: `code spans` and [link text](/path/).
  */
 
-export const HTTP_STATUS_UPDATED = '2026-12-17';
+export const HTTP_STATUS_UPDATED = '2026-12-18';
 
 export type StatusClass = 1 | 2 | 3 | 4 | 5;
 
