@@ -1,0 +1,138 @@
+---
+// The sample stylesheet is minified at build time with the same code the
+// client runs, so the page shows a real result before any script loads.
+import { SAMPLE, DEFAULT_OPTIONS, minify } from './client';
+import { formatBytes as fmt } from '../../lib/bytes';
+
+const result = minify(SAMPLE, DEFAULT_OPTIONS);
+const enc = new TextEncoder();
+const inBytes = enc.encode(SAMPLE).length;
+const outBytes = enc.encode(result.css).length;
+const saved = (((inBytes - outBytes) / inBytes) * 100).toFixed(1);
+---
+
+<div class="tool" data-tool="css-minifier">
+  <fieldset class="cssm-mode">
+    <legend class="visually-hidden">What to do with the CSS</legend>
+    <label class="checkbox-row"><input type="radio" name="cssm-mode" value="min" checked /> Minify</label>
+    <label class="checkbox-row"><input type="radio" name="cssm-mode" value="pretty" /> Beautify</label>
+  </fieldset>
+
+  <div class="pane-group">
+    <div class="pane-toolbar">
+      <label class="pane-label" for="cssm-input">CSS input</label>
+      <div class="pane-actions">
+        <button id="cssm-sample" class="btn btn-ghost btn-sm" type="button">Sample</button>
+        <button id="cssm-open" class="btn btn-ghost btn-sm" type="button">Open file</button>
+        <button id="cssm-clear" class="btn btn-ghost btn-sm" type="button">Clear</button>
+      </div>
+    </div>
+    <textarea
+      id="cssm-input"
+      class="pane pane-mono"
+      rows="12"
+      spellcheck="false"
+      autocomplete="off"
+      autocapitalize="off"
+      placeholder="Paste a stylesheet, e.g. .btn { color: #ffffff; margin: 0px auto; }">{SAMPLE}</textarea>
+    <input id="cssm-file" type="file" accept=".css,text/css,.txt" hidden />
+  </div>
+
+  <div class="field-row cssm-opts">
+    <div id="cssm-min-opts" class="cssm-checks">
+      <label class="checkbox-row"><input type="checkbox" id="cssm-hex" checked /> Shorten colours (#aabbcc to #abc)</label>
+      <label class="checkbox-row"><input type="checkbox" id="cssm-zero" checked /> Drop units on zero (0px to 0)</label>
+      <label class="checkbox-row"><input type="checkbox" id="cssm-loud" checked /> Keep /*! licence comments */</label>
+    </div>
+    <div id="cssm-pretty-opts" class="field" hidden>
+      <label for="cssm-indent">Indent</label>
+      <select id="cssm-indent" class="select">
+        <option value="2" selected>2 spaces</option>
+        <option value="4">4 spaces</option>
+        <option value="tab">Tab</option>
+      </select>
+    </div>
+    <button id="cssm-run" class="btn btn-primary" type="button" disabled>Minify CSS</button>
+  </div>
+
+  <p id="cssm-issues" class="field-hint cssm-issues" role="status" aria-live="polite"></p>
+
+  <div class="pane-group">
+    <div class="pane-toolbar">
+      <label class="pane-label" id="cssm-output-label" for="cssm-output">Minified CSS</label>
+      <div class="pane-actions">
+        <button class="btn btn-ghost btn-sm" type="button" data-copy-target="#cssm-output">Copy</button>
+        <button id="cssm-download" class="btn btn-ghost btn-sm" type="button">Download .css</button>
+      </div>
+    </div>
+    <textarea
+      id="cssm-output"
+      class="pane pane-mono"
+      rows="8"
+      readonly
+      spellcheck="false"
+      placeholder="The result appears here as you type">{result.css}</textarea>
+  </div>
+
+  <div class="stat-row" aria-live="polite">
+    <div class="stat">
+      <div class="stat-label">Original</div>
+      <div class="stat-value" id="cssm-stat-in">{fmt(inBytes)}</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Output</div>
+      <div class="stat-value" id="cssm-stat-out">{fmt(outBytes)}</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Saved</div>
+      <div class="stat-value" id="cssm-stat-saved">{saved}%</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Output gzipped</div>
+      <div class="stat-value" id="cssm-stat-gzip">–</div>
+    </div>
+  </div>
+</div>
+
+<style is:global>
+  [data-tool='css-minifier'] .cssm-mode {
+    border: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    gap: var(--s-5);
+  }
+  [data-tool='css-minifier'] .cssm-mode .checkbox-row {
+    font-weight: 600;
+    color: var(--text);
+  }
+  [data-tool='css-minifier'] .cssm-opts {
+    justify-content: space-between;
+    align-items: end;
+  }
+  [data-tool='css-minifier'] .cssm-checks {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-2) var(--s-5);
+    flex: 1 1 20rem;
+  }
+  [data-tool='css-minifier'] .cssm-checks[hidden],
+  [data-tool='css-minifier'] .field[hidden] {
+    display: none;
+  }
+  [data-tool='css-minifier'] .cssm-issues {
+    color: var(--warn);
+  }
+  [data-tool='css-minifier'] .cssm-issues:empty {
+    display: none;
+  }
+  [data-tool='css-minifier'] .pane-toolbar {
+    flex-wrap: wrap;
+  }
+  /* Minified CSS has no spaces to wrap at; break anywhere so lines fill evenly. */
+  [data-tool='css-minifier'] #cssm-output {
+    word-break: break-all;
+  }
+</style>
+
+<script src="./client.ts"></script>

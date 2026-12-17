@@ -1,0 +1,368 @@
+---
+// The default mode is rendered at build time with the same functions the
+// client uses, so the page is complete before any script runs.
+import {
+  WHO,
+  PERM,
+  WHO_NAMES,
+  bit,
+  has,
+  classDigit,
+  toOctal,
+  toSymbolic,
+  symbolicArg,
+  buildCommand,
+  describe,
+  SETUID,
+  SETGID,
+  STICKY,
+} from './client';
+
+const MODE = 0o755;
+const octal = toOctal(MODE);
+const sym = toSymbolic(MODE);
+const PERM_HEAD = { r: { name: 'Read', value: 4 }, w: { name: 'Write', value: 2 }, x: { name: 'Execute', value: 1 } };
+const SPECIAL = [
+  { id: 'setuid', label: 'setuid', value: 4, mask: SETUID },
+  { id: 'setgid', label: 'setgid', value: 2, mask: SETGID },
+  { id: 'sticky', label: 'sticky', value: 1, mask: STICKY },
+];
+const PRESETS = [
+  { mode: '644', type: 'file', hint: 'Normal file' },
+  { mode: '755', type: 'dir', hint: 'Directory or script' },
+  { mode: '600', type: 'file', hint: 'Private file' },
+  { mode: '700', type: 'dir', hint: 'Private directory' },
+  { mode: '775', type: 'dir', hint: 'Group-shared directory' },
+  { mode: '640', type: 'file', hint: 'Group-readable file' },
+  { mode: '400', type: 'file', hint: 'Read-only key' },
+  { mode: '1777', type: 'dir', hint: 'Shared /tmp-style directory' },
+  { mode: '2775', type: 'dir', hint: 'Team directory, group inherited' },
+];
+---
+
+<div class="tool" data-tool="chmod-calculator">
+  <div class="chm-head">
+  <div class="field-row chm-modes">
+    <div class="field">
+      <label for="chm-octal">Octal (numeric) mode</label>
+      <input
+        id="chm-octal"
+        class="pane pane-mono chm-big"
+        type="text"
+        inputmode="numeric"
+        value={octal}
+        maxlength="6"
+        autocomplete="off"
+        spellcheck="false"
+        aria-describedby="chm-error"
+      />
+    </div>
+    <div class="field">
+      <label for="chm-symbolic">Symbolic mode</label>
+      <input
+        id="chm-symbolic"
+        class="pane pane-mono chm-big"
+        type="text"
+        value={sym}
+        maxlength="11"
+        autocomplete="off"
+        autocapitalize="off"
+        spellcheck="false"
+        aria-describedby="chm-error chm-sym-hint"
+      />
+    </div>
+  </div>
+  <p id="chm-sym-hint" class="field-hint chm-hint">
+    Type in either box, or paste a whole <code>ls -l</code> column such as <code>drwxr-s---</code>. Both stay in sync with the grid.
+  </p>
+  <p id="chm-error" class="field-error" role="alert"></p>
+  </div>
+
+  <div class="chm-grid-wrap">
+    <table class="chm-grid">
+      <caption class="visually-hidden">Permission bits: tick a box to grant it</caption>
+      <thead>
+        <tr>
+          <th scope="col">Class</th>
+          {PERM.map((p) => (
+            <th scope="col">
+              {PERM_HEAD[p].name}
+              <span class="chm-val">{PERM_HEAD[p].value}</span>
+            </th>
+          ))}
+          <th scope="col">Digit</th>
+        </tr>
+      </thead>
+      <tbody>
+        {WHO.map((who) => (
+          <tr>
+            <th scope="row">
+              {WHO_NAMES[who]} <span class="chm-val">{who}</span>
+            </th>
+            {PERM.map((p) => (
+              <td>
+                <input
+                  type="checkbox"
+                  id={`chm-${who}-${p}`}
+                  data-chm-bit={bit(who, p).toString(8)}
+                  checked={has(MODE, bit(who, p))}
+                  aria-label={`${WHO_NAMES[who]} ${PERM_HEAD[p].name.toLowerCase()}`}
+                />
+              </td>
+            ))}
+            <td class="chm-digit" id={`chm-d-${who}`}>{classDigit(MODE, who)}</td>
+          </tr>
+        ))}
+        <tr class="chm-special">
+          <th scope="row">Special</th>
+          {SPECIAL.map((s) => (
+            <td>
+              <label class="chm-special-label">
+                <input type="checkbox" id={`chm-${s.id}`} data-chm-bit={s.mask.toString(8)} checked={has(MODE, s.mask)} />
+                <span>{s.label} <span class="chm-val">{s.value}</span></span>
+              </label>
+            </td>
+          ))}
+          <td class="chm-digit" id="chm-d-s">{(MODE >> 9) & 7}</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="pane-group">
+    <span class="pane-label" id="chm-presets-label">Common modes</span>
+    <div class="action-row" role="group" aria-labelledby="chm-presets-label">
+      {PRESETS.map((p) => (
+        <button
+          class="btn btn-ghost btn-sm chm-preset"
+          type="button"
+          data-chm-preset={p.mode}
+          data-chm-type={p.type}
+          title={p.hint}
+          aria-label={`${p.mode}: ${p.hint}`}
+        >
+          {p.mode}
+        </button>
+      ))}
+    </div>
+  </div>
+
+  <div class="field-row chm-target-row">
+    <div class="field chm-target">
+      <label for="chm-target">File or directory</label>
+      <input
+        id="chm-target"
+        class="pane pane-mono"
+        type="text"
+        placeholder="file"
+        autocomplete="off"
+        autocapitalize="off"
+        spellcheck="false"
+      />
+    </div>
+    <fieldset class="chm-type">
+      <legend class="pane-label">It is a</legend>
+      <label class="checkbox-row"><input type="radio" name="chm-type" value="file" /> File</label>
+      <label class="checkbox-row"><input type="radio" name="chm-type" value="dir" checked /> Directory</label>
+    </fieldset>
+    <label class="checkbox-row chm-rec">
+      <input type="checkbox" id="chm-recursive" /> Recursive (-R)
+    </label>
+  </div>
+
+  <div class="stat-row chm-stats" aria-live="polite">
+    <div class="stat">
+      <div class="stat-label">Octal</div>
+      <div class="stat-value" id="chm-stat-octal">{octal.padStart(4, '0')}</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Symbolic</div>
+      <div class="stat-value" id="chm-stat-sym">{sym}</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">As ls -l shows it</div>
+      <div class="stat-value" id="chm-stat-ls">d{sym}</div>
+    </div>
+  </div>
+
+  <div class="pane-group">
+    <span class="pane-label">chmod commands</span>
+    <ul class="result-list chm-cmds" aria-live="polite">
+      <li>
+        <code id="chm-cmd-num">{buildCommand(octal, '', false)}</code>
+        <button class="btn btn-ghost btn-sm" type="button" data-copy-target="#chm-cmd-num" aria-label="Copy the numeric chmod command">Copy</button>
+      </li>
+      <li>
+        <code id="chm-cmd-sym">{buildCommand(symbolicArg(MODE), '', false)}</code>
+        <button class="btn btn-ghost btn-sm" type="button" data-copy-target="#chm-cmd-sym" aria-label="Copy the symbolic chmod command">Copy</button>
+      </li>
+    </ul>
+  </div>
+
+  <div class="pane-group">
+    <span class="pane-label" id="chm-explain-label">What this mode allows</span>
+    <ul id="chm-explain" class="chm-explain" aria-labelledby="chm-explain-label" aria-live="polite">
+      {describe(MODE, true).map((line) => <li>{line}</li>)}
+    </ul>
+    <p id="chm-warn" class="field-hint chm-warn" role="status" hidden></p>
+  </div>
+</div>
+
+<style is:global>
+  [data-tool='chmod-calculator'] .chm-modes > .field {
+    flex: 1 1 10rem;
+    min-width: 0;
+  }
+  [data-tool='chmod-calculator'] .chm-big {
+    font-size: 1.35rem;
+    letter-spacing: 0.04em;
+  }
+  [data-tool='chmod-calculator'] .chm-head {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s-2);
+  }
+  [data-tool='chmod-calculator'] .chm-hint code {
+    font-family: var(--font-mono);
+    font-size: 0.95em;
+  }
+  [data-tool='chmod-calculator'] .chm-grid-wrap {
+    border: 1px solid var(--border);
+    border-radius: var(--r-m);
+    background: var(--bg-inset);
+    overflow-x: auto;
+  }
+  [data-tool='chmod-calculator'] .chm-grid {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.9rem;
+  }
+  [data-tool='chmod-calculator'] .chm-grid th,
+  [data-tool='chmod-calculator'] .chm-grid td {
+    padding: 0.6rem 0.5rem;
+    text-align: center;
+    border-bottom: 1px solid var(--border);
+  }
+  [data-tool='chmod-calculator'] .chm-grid tbody tr:last-child > * {
+    border-bottom: none;
+  }
+  [data-tool='chmod-calculator'] .chm-grid th:first-child {
+    text-align: left;
+    padding-left: 0.8rem;
+  }
+  [data-tool='chmod-calculator'] .chm-grid thead th {
+    font-weight: 600;
+    color: var(--text);
+    border-bottom-color: var(--border-strong);
+  }
+  [data-tool='chmod-calculator'] .chm-grid tbody th {
+    font-weight: 550;
+    color: var(--text);
+    white-space: nowrap;
+  }
+  [data-tool='chmod-calculator'] .chm-val {
+    display: block;
+    font-family: var(--font-mono);
+    font-size: 0.76rem;
+    font-weight: 400;
+    color: var(--text-faint);
+  }
+  [data-tool='chmod-calculator'] tbody th .chm-val {
+    display: inline;
+    margin-left: 0.2rem;
+  }
+  [data-tool='chmod-calculator'] .chm-grid input[type='checkbox'] {
+    width: 1.25rem;
+    height: 1.25rem;
+    accent-color: var(--accent);
+    cursor: pointer;
+    vertical-align: middle;
+  }
+  [data-tool='chmod-calculator'] .chm-digit {
+    font-family: var(--font-display);
+    font-size: 1.6rem;
+    line-height: 1;
+    color: var(--text);
+    font-variant-numeric: tabular-nums;
+    width: 3.5rem;
+  }
+  [data-tool='chmod-calculator'] .chm-special > * {
+    border-top: 1px solid var(--border-strong);
+  }
+  [data-tool='chmod-calculator'] .chm-special-label {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.2rem;
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    cursor: pointer;
+  }
+  [data-tool='chmod-calculator'] .chm-special-label .chm-val {
+    display: inline;
+  }
+  [data-tool='chmod-calculator'] .chm-preset {
+    font-family: var(--font-mono);
+    border-color: var(--border);
+  }
+  [data-tool='chmod-calculator'] .chm-target {
+    flex: 1 1 12rem;
+    min-width: 0;
+  }
+  [data-tool='chmod-calculator'] .chm-type {
+    border: none;
+    padding: 0;
+    margin: 0;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--s-1) var(--s-4);
+  }
+  [data-tool='chmod-calculator'] .chm-type legend {
+    float: left;
+    margin-right: var(--s-1);
+  }
+  [data-tool='chmod-calculator'] .chm-target-row {
+    align-items: center;
+  }
+  [data-tool='chmod-calculator'] .chm-cmds code {
+    flex: 1;
+    min-width: 0;
+  }
+  [data-tool='chmod-calculator'] .chm-explain {
+    margin: 0;
+    padding-left: 1.2rem;
+    color: var(--text-body);
+    font-size: 0.92rem;
+    line-height: 1.55;
+  }
+  [data-tool='chmod-calculator'] .chm-explain li + li {
+    margin-top: 0.2rem;
+  }
+  [data-tool='chmod-calculator'] .chm-warn {
+    color: var(--warn);
+    font-size: 0.88rem;
+  }
+  @media (max-width: 560px) {
+    [data-tool='chmod-calculator'] .chm-stats {
+      grid-template-columns: 1fr 1fr;
+    }
+    [data-tool='chmod-calculator'] .chm-stats > :last-child {
+      grid-column: 1 / -1;
+    }
+  }
+  @media (max-width: 420px) {
+    [data-tool='chmod-calculator'] .chm-grid th,
+    [data-tool='chmod-calculator'] .chm-grid td {
+      padding: 0.55rem 0.25rem;
+    }
+    [data-tool='chmod-calculator'] .chm-grid th:first-child {
+      padding-left: 0.6rem;
+    }
+    [data-tool='chmod-calculator'] .chm-digit {
+      width: 2.5rem;
+    }
+  }
+</style>
+
+<script src="./client.ts"></script>
