@@ -7,11 +7,16 @@
           id="jwt-sample"
           class="btn btn-ghost btn-sm"
           type="button"
-          title="Insert a synthetic token built locally with a random signature"
+          title="Show the demo token again, signed locally with a demo secret"
         >Load sample</button>
         <button id="jwt-clear" class="btn btn-ghost btn-sm" type="button">Clear</button>
       </div>
     </div>
+    <p id="jwt-sample-note" class="field-hint jwt-sample-note" hidden>
+      <span class="badge">Sample</span>
+      This demo token is decoded below and signed with the demo secret in the verify box. Paste your own token to
+      replace it.
+    </p>
     <textarea
       id="jwt-input"
       class="pane pane-mono"
@@ -20,10 +25,12 @@
       spellcheck="false"
       autocomplete="off"
       autocapitalize="off"
+      aria-describedby="jwt-input-hint"
     ></textarea>
-    <p class="field-hint">
-      Decode only: the signature is displayed but never verified, and nothing you paste leaves this
-      page. Even so, avoid pasting live production tokens into any website, including this one.
+    <p class="field-hint" id="jwt-input-hint">
+      Decoding and signature checks both happen inside this page with the browser’s Web Crypto API; the token and any
+      key you add are never sent anywhere. Even so, avoid pasting live production tokens or private keys into any
+      website, including this one.
     </p>
   </div>
 
@@ -45,8 +52,8 @@
   </div>
 
   <div class="field">
-    <span class="field-hint" id="jwt-claims-label">Time claims (exp · nbf · iat)</span>
-    <ul class="result-list" id="jwt-claims" aria-labelledby="jwt-claims-label">
+    <span class="field-hint" id="jwt-claims-label">Time claims (exp, nbf, iat) in your local time</span>
+    <ul class="result-list jwt-claims" id="jwt-claims" aria-labelledby="jwt-claims-label">
       <li id="jwt-claims-empty">Registered time claims appear here as readable dates with live expiry badges.</li>
     </ul>
   </div>
@@ -89,7 +96,7 @@
     <div class="pane-toolbar">
       <label class="pane-label" for="jwt-signature">Signature (Base64URL)</label>
       <div class="pane-actions">
-        <span class="badge badge-warn">Not verified</span>
+        <span class="badge" id="jwt-sig-badge">Not checked</span>
         <button class="btn btn-ghost btn-sm" type="button" data-copy-target="#jwt-signature">Copy</button>
       </div>
     </div>
@@ -103,6 +110,96 @@
       autocomplete="off"
     />
   </div>
+
+  <div class="pane-group jwt-verify">
+    <div class="pane-toolbar">
+      <label class="pane-label" for="jwt-key" id="jwt-key-label">Verify with secret or public key</label>
+      <div class="pane-actions">
+        <button id="jwt-key-clear" class="btn btn-ghost btn-sm" type="button">Clear key</button>
+      </div>
+    </div>
+    <textarea
+      id="jwt-key"
+      class="pane pane-mono"
+      rows="4"
+      placeholder="HS256/384/512: the shared secret. RS, PS, ES or EdDSA: a PEM public key, certificate, JWK or JWKS."
+      spellcheck="false"
+      autocomplete="off"
+      autocapitalize="off"
+      aria-describedby="jwt-key-hint"
+    ></textarea>
+    <label class="checkbox-row" id="jwt-b64-row">
+      <input type="checkbox" id="jwt-b64" />
+      Secret is Base64 or Base64URL encoded
+    </label>
+    <p class="field-hint" id="jwt-key-hint">
+      Optional. HMAC tokens need the shared secret; RS256, PS256, ES256 and their 384/512 variants need the issuer’s
+      public key as PEM (<code>BEGIN PUBLIC KEY</code>, <code>BEGIN RSA PUBLIC KEY</code> or a certificate) or as a
+      JWK. A JWKS works too: the key whose <code>kid</code> matches the header is picked.
+    </p>
+    <div id="jwt-verify-status" class="jwt-verify-status" aria-live="polite">
+      <span class="badge">Not checked</span>
+      <span id="jwt-verify-text">Add a key to check the signature.</span>
+    </div>
+    <ul id="jwt-verify-notes" class="field-hint jwt-verify-notes"></ul>
+  </div>
 </div>
+
+<style is:global>
+  /* Claim rows and the verify result are rebuilt in client.ts, so these rules
+     are global but scoped by the tool root. Tokens only. */
+  .tool[data-tool='jwt-decoder'] .jwt-claims li {
+    flex-wrap: wrap;
+    row-gap: var(--s-1);
+  }
+
+  .tool[data-tool='jwt-decoder'] .jwt-claims .badge {
+    white-space: normal;
+  }
+
+  .tool[data-tool='jwt-decoder'] .jwt-claim-name {
+    font-weight: 600;
+    margin-right: var(--s-2);
+  }
+
+  .tool[data-tool='jwt-decoder'] .jwt-sample-note {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--s-1) var(--s-2);
+    color: var(--text-muted);
+  }
+
+  .tool[data-tool='jwt-decoder'] .jwt-sample-note[hidden] {
+    display: none;
+  }
+
+  .tool[data-tool='jwt-decoder'] .jwt-verify {
+    border-top: 1px solid var(--border);
+    padding-top: var(--s-4);
+  }
+
+  .tool[data-tool='jwt-decoder'] .jwt-verify-status {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--s-1) var(--s-2);
+    font-size: 0.9rem;
+    color: var(--text-body);
+  }
+
+  .tool[data-tool='jwt-decoder'] .jwt-verify-notes {
+    margin: 0;
+    padding-left: 1.1rem;
+  }
+
+  .tool[data-tool='jwt-decoder'] .jwt-verify-notes:empty {
+    display: none;
+  }
+
+  .tool[data-tool='jwt-decoder'] #jwt-b64-row[hidden] {
+    display: none;
+  }
+</style>
 
 <script src="./client.ts"></script>
