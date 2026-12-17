@@ -18,6 +18,7 @@ icon: robot
 related:
   - meta-tag-generator
   - serp-snippet-preview
+  - open-graph-preview
   - regex-tester
   - url-encoder-decoder
   - slug-generator

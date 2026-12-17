@@ -16,10 +16,11 @@ keywords:
 icon: list-search
 related:
   - meta-tag-generator
+  - keyword-density-checker
+  - open-graph-preview
   - word-counter
   - slug-generator
   - case-converter
-  - url-cleaner
 privacy: local
 popular: false
 updated: 2026-12-17
