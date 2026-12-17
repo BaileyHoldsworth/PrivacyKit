@@ -1,0 +1,212 @@
+<div class="tool" data-tool="rsa-key-generator">
+  <div class="rsa-opts">
+    <div class="field rsa-opt">
+      <label for="rsa-size">Key size</label>
+      <select id="rsa-size" class="select">
+        <option value="2048">2048 bits</option>
+        <option value="3072" selected>3072 bits</option>
+        <option value="4096">4096 bits</option>
+      </select>
+    </div>
+    <div class="field rsa-opt">
+      <label for="rsa-algo">Algorithm</label>
+      <select id="rsa-algo" class="select">
+        <option value="RSASSA-PKCS1-v1_5" selected>RSASSA-PKCS1-v1_5 (signing)</option>
+        <option value="RSA-PSS">RSA-PSS (signing)</option>
+        <option value="RSA-OAEP">RSA-OAEP (encryption)</option>
+      </select>
+    </div>
+    <div class="field rsa-opt">
+      <label for="rsa-hash">Hash</label>
+      <select id="rsa-hash" class="select">
+        <option value="SHA-256" selected>SHA-256</option>
+        <option value="SHA-384">SHA-384</option>
+        <option value="SHA-512">SHA-512</option>
+      </select>
+    </div>
+    <div class="field rsa-opt">
+      <label for="rsa-format">PEM format</label>
+      <select id="rsa-format" class="select">
+        <option value="pkcs8" selected>PKCS#8 and SPKI</option>
+        <option value="pkcs1">PKCS#1 (traditional RSA)</option>
+      </select>
+    </div>
+  </div>
+  <p class="field-hint">
+    Algorithm and hash only set the JWK's <code>alg</code> and <code>key_ops</code>; the PEM and SSH output is the same
+    RSA key either way. Changing the size generates a new pair.
+  </p>
+
+  <div class="action-row rsa-actions">
+    <button id="rsa-generate" class="btn btn-primary" type="button" disabled>Generate key pair</button>
+    <p id="rsa-status" class="field-hint" aria-live="polite">
+      A fresh pair is made when the page opens. Press the button for another.
+    </p>
+  </div>
+  <p id="rsa-error" class="field-error" role="alert"></p>
+
+  <div id="rsa-outputs" class="rsa-outputs">
+    <div class="stat-row rsa-stats" aria-live="polite">
+      <div class="stat"><div class="stat-label">Modulus (bits)</div><div class="stat-value" id="rsa-stat-bits">–</div></div>
+      <div class="stat"><div class="stat-label">Exponent e</div><div class="stat-value" id="rsa-stat-exp">–</div></div>
+      <div class="stat"><div class="stat-label">Generated in</div><div class="stat-value" id="rsa-stat-time">–</div></div>
+    </div>
+    <div class="stat rsa-fp">
+      <div class="stat-label">SSH fingerprint (as <code>ssh-keygen -l</code> prints it)</div>
+      <div class="stat-value" id="rsa-stat-fp">–</div>
+    </div>
+
+    <div class="pane-group">
+      <div class="pane-toolbar">
+        <label class="pane-label" id="rsa-private-label" for="rsa-private">Private key (PKCS#8 PEM)</label>
+        <div class="pane-actions">
+          <button class="btn btn-ghost btn-sm" type="button" data-copy-target="#rsa-private" aria-label="Copy private key">Copy</button>
+          <button id="rsa-dl-private" class="btn btn-ghost btn-sm" type="button">Download</button>
+        </div>
+      </div>
+      <textarea
+        id="rsa-private"
+        class="pane pane-mono rsa-pem"
+        rows="8"
+        readonly
+        spellcheck="false"
+        placeholder="-----BEGIN PRIVATE KEY-----"></textarea>
+      <p class="field-hint">Secret. Anyone holding this file can sign, decrypt or log in as you. Store it with permissions 600 or in a secrets manager.</p>
+    </div>
+
+    <div class="pane-group">
+      <div class="pane-toolbar">
+        <label class="pane-label" id="rsa-public-label" for="rsa-public">Public key (SPKI PEM)</label>
+        <div class="pane-actions">
+          <button class="btn btn-ghost btn-sm" type="button" data-copy-target="#rsa-public" aria-label="Copy public key">Copy</button>
+          <button id="rsa-dl-public" class="btn btn-ghost btn-sm" type="button">Download</button>
+        </div>
+      </div>
+      <textarea
+        id="rsa-public"
+        class="pane pane-mono rsa-pem"
+        rows="6"
+        readonly
+        spellcheck="false"
+        placeholder="-----BEGIN PUBLIC KEY-----"></textarea>
+    </div>
+
+    <div class="pane-group">
+      <div class="pane-toolbar">
+        <label class="pane-label" for="rsa-ssh">OpenSSH public key</label>
+        <div class="pane-actions">
+          <button class="btn btn-ghost btn-sm" type="button" data-copy-target="#rsa-ssh" aria-label="Copy OpenSSH public key">Copy</button>
+          <button id="rsa-dl-ssh" class="btn btn-ghost btn-sm" type="button">Download</button>
+        </div>
+      </div>
+      <textarea
+        id="rsa-ssh"
+        class="pane pane-mono rsa-ssh"
+        rows="4"
+        readonly
+        spellcheck="false"
+        placeholder="ssh-rsa AAAAB3NzaC1yc2EAAAADAQAB…"></textarea>
+      <div class="field">
+        <label for="rsa-comment">Comment at the end of the line</label>
+        <input id="rsa-comment" class="pane pane-mono" type="text" value="" placeholder="user@host" autocomplete="off" spellcheck="false" />
+        <span class="field-hint">Usually user@host. It is a label only; servers ignore it.</span>
+      </div>
+    </div>
+
+    <div class="pane-group">
+      <div class="pane-toolbar rsa-jwk-bar">
+        <label class="pane-label" for="rsa-jwk">JWK</label>
+        <div class="pane-actions">
+          <select id="rsa-jwk-half" class="select rsa-mini" aria-label="Which half of the pair to show as JWK">
+            <option value="public" selected>Public</option>
+            <option value="private">Private</option>
+          </select>
+          <button class="btn btn-ghost btn-sm" type="button" data-copy-target="#rsa-jwk" aria-label="Copy JWK">Copy</button>
+          <button id="rsa-dl-jwk" class="btn btn-ghost btn-sm" type="button">Download</button>
+        </div>
+      </div>
+      <textarea
+        id="rsa-jwk"
+        class="pane pane-mono rsa-pem"
+        rows="10"
+        readonly
+        spellcheck="false"
+        placeholder={'{ "kty": "RSA", "n": "…", "e": "AQAB" }'}></textarea>
+    </div>
+  </div>
+
+  <style>
+    [data-tool='rsa-key-generator'] .rsa-opts {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--s-4);
+    }
+    @media (max-width: 560px) {
+      [data-tool='rsa-key-generator'] .rsa-opts {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+    [data-tool='rsa-key-generator'] .rsa-opt {
+      min-width: 0;
+    }
+    [data-tool='rsa-key-generator'] .rsa-stats {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+    [data-tool='rsa-key-generator'] .rsa-stats .stat {
+      padding: 0.7rem 0.8rem;
+    }
+    [data-tool='rsa-key-generator'] #rsa-error:empty {
+      display: none;
+    }
+    [data-tool='rsa-key-generator'] .rsa-opt .select {
+      width: 100%;
+    }
+    [data-tool='rsa-key-generator'] .rsa-actions {
+      align-items: center;
+      gap: var(--s-3);
+    }
+    [data-tool='rsa-key-generator'] .rsa-actions .field-hint {
+      margin: 0;
+      flex: 1 1 14rem;
+    }
+    [data-tool='rsa-key-generator'] #rsa-generate {
+      min-width: 12.5rem;
+      font-variant-numeric: tabular-nums;
+    }
+    [data-tool='rsa-key-generator'] .rsa-outputs {
+      display: flex;
+      flex-direction: column;
+      gap: var(--s-5);
+    }
+    [data-tool='rsa-key-generator'] .rsa-outputs[aria-busy='true'] textarea {
+      opacity: 0.55;
+    }
+    [data-tool='rsa-key-generator'] .rsa-fp .stat-value {
+      font-size: 0.95rem;
+    }
+    [data-tool='rsa-key-generator'] .rsa-pem {
+      font-size: 0.78rem;
+      line-height: 1.45;
+      word-break: break-all;
+    }
+    [data-tool='rsa-key-generator'] .rsa-ssh {
+      font-size: 0.78rem;
+      min-height: 0;
+      overflow-wrap: anywhere;
+      word-break: break-all;
+    }
+    [data-tool='rsa-key-generator'] .rsa-jwk-bar {
+      flex-wrap: wrap;
+    }
+    [data-tool='rsa-key-generator'] .rsa-mini {
+      padding-top: 0.28rem;
+      padding-bottom: 0.28rem;
+      font-size: 0.82rem;
+    }
+    [data-tool='rsa-key-generator'] .rsa-jwk-bar .pane-actions {
+      align-items: center;
+    }
+  </style>
+</div>
+
+<script src="./client.ts"></script>
