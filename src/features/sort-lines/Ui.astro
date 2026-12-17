@@ -1,0 +1,120 @@
+<div class="tool" data-tool="sort-lines">
+  <div class="pane-group">
+    <div class="pane-toolbar srt-toolbar">
+      <label class="pane-label" for="srt-input">Lines to sort</label>
+      <div class="pane-actions">
+        <button id="srt-sample" class="btn btn-ghost btn-sm" type="button">Try a sample</button>
+        <button id="srt-clear" class="btn btn-ghost btn-sm" type="button">Clear</button>
+      </div>
+    </div>
+    <textarea
+      id="srt-input"
+      class="pane pane-mono"
+      rows="9"
+      placeholder="Paste a list, one item per line, and it is sorted as you type"
+      spellcheck="false"
+      autocomplete="off"
+      autocapitalize="off"></textarea>
+  </div>
+
+  <div class="field-row">
+    <div class="field srt-mode">
+      <label for="srt-mode">Sort order</label>
+      <select id="srt-mode" class="select">
+        <optgroup label="Alphabetical">
+          <option value="az" selected>A to Z</option>
+          <option value="za">Z to A</option>
+        </optgroup>
+        <optgroup label="Natural (numbers inside text by value)">
+          <option value="nat-asc">Natural A to Z (item 2 before item 10)</option>
+          <option value="nat-desc">Natural Z to A</option>
+        </optgroup>
+        <optgroup label="Numbers">
+          <option value="num-asc">Numeric value, smallest first</option>
+          <option value="num-desc">Numeric value, largest first</option>
+        </optgroup>
+        <optgroup label="Length">
+          <option value="len-asc">Shortest line first</option>
+          <option value="len-desc">Longest line first</option>
+        </optgroup>
+        <optgroup label="Rearrange">
+          <option value="reverse">Reverse the current order</option>
+          <option value="shuffle">Random shuffle</option>
+        </optgroup>
+      </select>
+    </div>
+    <div class="action-row srt-reshuffle-row">
+      <button id="srt-reshuffle" class="btn btn-sm" type="button" hidden>Shuffle again</button>
+    </div>
+  </div>
+
+  <fieldset class="field" style="border:none;padding:0;margin:0">
+    <legend class="field-hint" style="padding:0 0 var(--s-1)">Options</legend>
+    <div class="field-row">
+      <label class="checkbox-row"><input type="checkbox" id="srt-case" checked /> Ignore case</label>
+      <label class="checkbox-row"><input type="checkbox" id="srt-empty" checked /> Remove empty lines</label>
+      <label class="checkbox-row"><input type="checkbox" id="srt-dupes" /> Remove duplicates</label>
+      <label class="checkbox-row"><input type="checkbox" id="srt-trim" /> Trim spaces from each line</label>
+    </div>
+  </fieldset>
+
+  <p id="srt-error" class="field-error" role="alert"></p>
+
+  <div class="stat-row" aria-live="polite">
+    <div class="stat">
+      <div class="stat-label">Lines in</div>
+      <div class="stat-value" id="srt-in">–</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Lines out</div>
+      <div class="stat-value" id="srt-out">–</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Empty lines removed</div>
+      <div class="stat-value" id="srt-empty-n">–</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Duplicates removed</div>
+      <div class="stat-value" id="srt-dupes-n">–</div>
+    </div>
+  </div>
+
+  <div class="pane-group">
+    <div class="pane-toolbar srt-toolbar">
+      <label class="pane-label" for="srt-output">Sorted lines</label>
+      <div class="pane-actions">
+        <button id="srt-copy" class="btn btn-ghost btn-sm" type="button" data-copy-target="#srt-full" disabled>Copy</button>
+        <button id="srt-download" class="btn btn-ghost btn-sm" type="button" disabled>Download</button>
+      </div>
+    </div>
+    <textarea
+      id="srt-output"
+      class="pane pane-mono"
+      rows="9"
+      readonly
+      spellcheck="false"
+      placeholder="The sorted list appears here"></textarea>
+    <p id="srt-status" class="field-hint" aria-live="polite"></p>
+    <pre id="srt-full" hidden></pre>
+  </div>
+
+  <style>
+    [data-tool='sort-lines'] .srt-toolbar {
+      flex-wrap: wrap;
+    }
+    [data-tool='sort-lines'] .srt-mode {
+      flex: 1 1 16rem;
+      min-width: 0;
+    }
+    [data-tool='sort-lines'] .srt-reshuffle-row:has(> [hidden]) {
+      display: none;
+    }
+    /* Keeps a multi-megabyte paste from being re-laid-out and repainted
+       every time a stat or option elsewhere in the tool changes. */
+    [data-tool='sort-lines'] textarea {
+      contain: layout paint;
+    }
+  </style>
+</div>
+
+<script src="./client.ts"></script>
