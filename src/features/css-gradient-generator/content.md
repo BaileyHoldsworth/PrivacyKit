@@ -19,6 +19,10 @@ related:
   - color-converter
   - contrast-checker
   - image-color-picker
+  - box-shadow-generator
+  - color-palette-generator
+  - tint-shade-generator
+  - px-to-rem-converter
 privacy: local
 popular: false
 updated: 2026-12-17

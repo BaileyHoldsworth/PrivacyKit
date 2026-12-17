@@ -1,0 +1,113 @@
+---
+// The sample CSS is converted at build time with the client's own function,
+// so the output and counts are on the page before any script runs.
+import { DEFAULT_BULK, SAMPLE_CSS, convertCss } from './client';
+
+const bulk = convertCss(SAMPLE_CSS, DEFAULT_BULK);
+---
+
+<div class="tool" data-tool="px-to-rem-converter">
+  <div class="field-row">
+    <div class="field rem-num">
+      <label for="rem-root">Root font size (px)</label>
+      <input id="rem-root" class="pane pane-mono" type="number" min="1" max="1000" step="any" value="16" inputmode="decimal" aria-describedby="rem-size-error" />
+    </div>
+    <div class="field rem-num">
+      <label for="rem-parent">Parent font size for em (px)</label>
+      <input id="rem-parent" class="pane pane-mono" type="number" min="1" max="1000" step="any" value="16" inputmode="decimal" aria-describedby="rem-size-error" />
+    </div>
+  </div>
+  <p id="rem-size-error" class="field-error" role="alert"></p>
+
+  <div class="pane-group">
+    <span class="pane-label" id="rem-convert-label">Convert a value</span>
+    <div class="field-row rem-trio" role="group" aria-labelledby="rem-convert-label">
+      <div class="field rem-num">
+        <label for="rem-px">Pixels (px)</label>
+        <input id="rem-px" class="pane pane-mono rem-big" type="number" step="any" value="24" inputmode="decimal" />
+      </div>
+      <div class="field rem-num">
+        <label for="rem-rem">rem</label>
+        <input id="rem-rem" class="pane pane-mono rem-big" type="number" step="any" value="1.5" inputmode="decimal" />
+      </div>
+      <div class="field rem-num">
+        <label for="rem-em">em</label>
+        <input id="rem-em" class="pane pane-mono rem-big" type="number" step="any" value="1.5" inputmode="decimal" />
+      </div>
+    </div>
+    <ul class="result-list">
+      <li>
+        <code id="rem-summary" aria-live="polite">24px = 1.5rem = 1.5em</code>
+        <button class="btn btn-ghost btn-sm" type="button" data-copy-target="#rem-summary">Copy</button>
+      </li>
+    </ul>
+    <p class="field-hint">Type in any of the three boxes and the other two follow. rem is relative to the root size, em to the parent size.</p>
+  </div>
+
+  <div class="pane-group">
+    <div class="pane-toolbar">
+      <label class="pane-label" for="rem-css-in">Convert a block of CSS</label>
+      <div class="pane-actions">
+        <button id="rem-clear" class="btn btn-ghost btn-sm" type="button">Clear</button>
+      </div>
+    </div>
+    <textarea id="rem-css-in" class="pane pane-mono" rows="10" spellcheck="false" autocomplete="off" placeholder="Paste CSS here">{SAMPLE_CSS}</textarea>
+    <div class="field-row">
+      <div class="field">
+        <label for="rem-direction">Direction</label>
+        <select id="rem-direction" class="select">
+          <option value="px-rem" selected>px to rem</option>
+          <option value="rem-px">rem to px</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="rem-places">Decimal places</label>
+        <select id="rem-places" class="select">
+          <option value="2">2</option>
+          <option value="3">3</option>
+          <option value="4" selected>4</option>
+          <option value="5">5</option>
+        </select>
+      </div>
+    </div>
+    <label class="checkbox-row"><input id="rem-hairline" type="checkbox" checked /> Leave 1px and smaller values in px (hairline borders, outlines)</label>
+    <label class="checkbox-row"><input id="rem-media" type="checkbox" checked /> Leave @media and @container queries unchanged</label>
+    <p id="rem-bulk-error" class="field-error" role="alert"></p>
+  </div>
+
+  <div class="pane-group">
+    <div class="pane-toolbar">
+      <label class="pane-label" for="rem-css-out">Converted CSS</label>
+      <div class="pane-actions">
+        <button class="btn btn-ghost btn-sm" type="button" data-copy-target="#rem-css-out">Copy</button>
+        <button id="rem-download" class="btn btn-ghost btn-sm" type="button">Download</button>
+      </div>
+    </div>
+    <textarea id="rem-css-out" class="pane pane-mono" rows="10" readonly spellcheck="false">{bulk.out}</textarea>
+    <div class="stat-row" aria-live="polite">
+      <div class="stat">
+        <div class="stat-label">Values converted</div>
+        <div class="stat-value" id="rem-stat-converted">{bulk.converted}</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">Left as they were</div>
+        <div class="stat-value" id="rem-stat-skipped">{bulk.skipped}</div>
+      </div>
+    </div>
+  </div>
+
+  <style is:global>
+    [data-tool='px-to-rem-converter'] .rem-num {
+      flex: 1 1 10rem;
+      min-width: 0;
+    }
+    [data-tool='px-to-rem-converter'] .rem-big {
+      font-size: 1.15rem;
+    }
+    [data-tool='px-to-rem-converter'] #rem-summary {
+      min-width: 0;
+    }
+  </style>
+</div>
+
+<script src="./client.ts"></script>

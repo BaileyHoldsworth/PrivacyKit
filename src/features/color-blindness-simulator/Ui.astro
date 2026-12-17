@@ -1,0 +1,157 @@
+---
+const sims = [
+  { kind: 'protan', name: 'Protanopia', note: 'Red cones missing. About 1% of men.' },
+  { kind: 'deutan', name: 'Deuteranopia', note: 'Green cones missing. About 1% of men; the milder form affects about 5%.' },
+  { kind: 'tritan', name: 'Tritanopia', note: 'Blue cones missing. Rare: no more than about 1 in 10,000 people.' },
+  { kind: 'achroma', name: 'Achromatopsia', note: 'No working cones, so brightness only. About 1 in 30,000.' },
+];
+---
+
+<div class="tool" data-tool="color-blindness-simulator">
+  <div class="cbs-stack">
+    <div
+      id="cbs-dropzone"
+      class="dropzone"
+      tabindex="0"
+      role="button"
+      aria-label="Choose an image to simulate. Press Enter to browse, drag and drop a file onto this area, or paste an image."
+    >
+      <strong>Drop an image here, click to browse, or paste one</strong><br />
+      <span class="field-hint">JPEG, PNG, WebP, GIF, BMP, AVIF or SVG · up to 50 MB · processed on this device, never uploaded</span>
+    </div>
+    <div id="cbs-file-bar" class="pane-toolbar cbs-bar" hidden>
+      <span id="cbs-file-name" class="pane-label"></span>
+      <span class="pane-actions">
+        <button id="cbs-replace" class="btn btn-ghost btn-sm" type="button">Open an image</button>
+        <button id="cbs-sample" class="btn btn-ghost btn-sm" type="button">Test card</button>
+      </span>
+    </div>
+    <p id="cbs-load-error" class="field-error" role="alert"></p>
+  </div>
+
+  <div class="field-row cbs-controls">
+    <div class="field">
+      <span class="pane-label" id="cbs-view-label">View</span>
+      <div class="action-row" role="group" aria-labelledby="cbs-view-label">
+        <button class="btn btn-sm btn-primary" type="button" data-cbs-view="grid" aria-pressed="true">Side by side</button>
+        <button class="btn btn-sm" type="button" data-cbs-view="single" aria-pressed="false">One at a time</button>
+      </div>
+    </div>
+    <div class="field cbs-grow">
+      <label for="cbs-severity">Severity: <span id="cbs-severity-value" class="range-value">100%</span></label>
+      <div class="range-row"><input id="cbs-severity" type="range" min="10" max="100" step="5" value="100" aria-describedby="cbs-severity-hint" /></div>
+      <span id="cbs-severity-hint" class="field-hint">100% is the full deficiency (-opia); lower values model the milder -omaly forms.</span>
+    </div>
+  </div>
+
+  <div id="cbs-show" class="action-row" role="group" aria-label="Simulation to show" hidden>
+    <button class="btn btn-sm" type="button" data-cbs-show="original" aria-pressed="false">Original</button>
+    {
+      sims.map((s) => (
+        <button class={`btn btn-sm${s.kind === 'deutan' ? ' btn-primary' : ''}`} type="button" data-cbs-show={s.kind} aria-pressed={s.kind === 'deutan' ? 'true' : 'false'}>
+          {s.name}
+        </button>
+      ))
+    }
+  </div>
+
+  <div id="cbs-grid" class="cbs-grid" data-view="grid">
+    <figure class="cbs-fig" data-kind="original">
+      <canvas id="cbs-canvas-original" class="cbs-canvas" width="960" height="600" role="img" aria-label="Original image"></canvas>
+      <figcaption>
+        <span class="cbs-cap-text"><strong id="cbs-cap-original">Original</strong><span class="cbs-note">Typical colour vision.</span></span>
+      </figcaption>
+    </figure>
+    {
+      sims.map((s) => (
+        <figure class="cbs-fig" data-kind={s.kind}>
+          <canvas id={`cbs-canvas-${s.kind}`} class="cbs-canvas" width="960" height="600" role="img" aria-label={`Image as seen with ${s.name.toLowerCase()}`} />
+          <figcaption>
+            <span class="cbs-cap-text">
+              <strong id={`cbs-cap-${s.kind}`}>{s.name}</strong>
+              <span class="cbs-note">{s.note}</span>
+            </span>
+            <button class="btn btn-ghost btn-sm" type="button" data-cbs-download={s.kind} disabled>
+              Download PNG
+            </button>
+          </figcaption>
+        </figure>
+      ))
+    }
+  </div>
+  <p id="cbs-status" class="field-hint" aria-live="polite">Drawing the test card…</p>
+
+  <style is:global>
+    [data-tool='color-blindness-simulator'] .cbs-stack {
+      display: flex;
+      flex-direction: column;
+      gap: var(--s-2);
+    }
+    [data-tool='color-blindness-simulator'] .cbs-bar {
+      flex-wrap: wrap;
+    }
+    [data-tool='color-blindness-simulator'] .cbs-controls {
+      align-items: start;
+    }
+    [data-tool='color-blindness-simulator'] .cbs-controls .pane-label {
+      display: block;
+      margin-bottom: 0.35rem;
+    }
+    [data-tool='color-blindness-simulator'] .cbs-grow {
+      flex: 1 1 16rem;
+      min-width: 0;
+    }
+    [data-tool='color-blindness-simulator'] .cbs-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
+      gap: var(--s-4);
+    }
+    [data-tool='color-blindness-simulator'] .cbs-grid[data-view='single'] {
+      grid-template-columns: 1fr;
+    }
+    [data-tool='color-blindness-simulator'] .cbs-fig {
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+      gap: var(--s-2);
+      min-width: 0;
+    }
+    [data-tool='color-blindness-simulator'] .cbs-fig[hidden] {
+      display: none;
+    }
+    [data-tool='color-blindness-simulator'] .cbs-canvas {
+      display: block;
+      width: 100%;
+      height: auto;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--r-m);
+      background: var(--bg-inset);
+    }
+    [data-tool='color-blindness-simulator'] .cbs-fig figcaption {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: var(--s-2);
+      font-size: 0.88rem;
+    }
+    [data-tool='color-blindness-simulator'] .cbs-cap-text {
+      display: flex;
+      flex-direction: column;
+      gap: 0.1rem;
+      min-width: 0;
+    }
+    [data-tool='color-blindness-simulator'] .cbs-cap-text strong {
+      font-weight: 600;
+    }
+    [data-tool='color-blindness-simulator'] .cbs-note {
+      color: var(--text-faint);
+      font-size: 0.8rem;
+      line-height: 1.4;
+    }
+    [data-tool='color-blindness-simulator'] .cbs-fig .btn {
+      flex-shrink: 0;
+    }
+  </style>
+</div>
+
+<script src="./client.ts"></script>
