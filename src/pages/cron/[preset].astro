@@ -2,47 +2,364 @@
 import cronstrue from 'cronstrue';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import Breadcrumbs from '../../components/Breadcrumbs.astro';
-import RelatedTools from '../../components/RelatedTools.astro';
-import { CRON_PRESETS } from '../../data/cron-presets';
+import { CRON_PRESETS, type CronPreset } from '../../data/cron-presets';
 import { toolVariantPageLd, breadcrumbLd, clip } from '../../lib/jsonld';
+import {
+  FIELDS, DAY_NAMES, MONTH_NAMES, parseCron, yearStats, runDaysIn, dayMatches, eventBridge, eventBridgeMisread,
+  systemdCalendar, dstChanges, runsInWindow, hhmm, gapText, offsetMinutes, type Cron, type DstChange,
+} from '../../lib/cron-info';
 
 export function getStaticPaths() {
   return CRON_PRESETS.map((preset) => ({ params: { preset: preset.slug }, props: { preset } }));
 }
 
+interface Props {
+  preset: CronPreset;
+}
+
 const { preset } = Astro.props;
+const expr = preset.expr;
+const c = parseCron(expr);
 let explanation = '';
 try {
-  explanation = cronstrue.toString(preset.expr, { verbose: true });
+  explanation = cronstrue.toString(expr, { verbose: true, use24HourTimeFormat: true });
 } catch {
-  explanation = 'an invalid schedule';
+  explanation = 'An invalid schedule';
 }
-const fields = preset.expr.split(/\s+/);
-const fieldNames = ['Minute', 'Hour', 'Day of month', 'Month', 'Day of week'];
+const expl = explanation.charAt(0).toLowerCase() + explanation.slice(1);
+const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+const plural = (n: number, one: string, many = `${one}s`) => `${n.toLocaleString('en-AU')} ${n === 1 ? one : many}`;
+const listJoin = (items: string[]) =>
+  items.length <= 1 ? items.join('') : `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}`;
+
+// Statistics are for the next full calendar year after the build (45 days of slack).
+const year = new Date(Date.now() + 45 * 86400000).getUTCFullYear();
+const stats = yearStats(c, year);
+const times = c.hours.flatMap((h) => c.minutes.map((m) => h * 60 + m));
+const perDay = times.length;
+const subHourly = c.minutes.length > 1;
+const dayRestricted = !c.domStar || !c.dowStar || c.months.length < 12;
+
+// ------------------------------------------------------------ field table
+const monthShort = (m: number) => MONTH_NAMES[m - 1]!.slice(0, 3);
+function fieldMeaning(i: number): string {
+  const f = c.fields[i]!;
+  const spec = FIELDS[i]!;
+  const vals = [c.minutes, c.hours, c.doms, c.months, c.dows][i]!;
+  const total = spec.max - spec.min + 1;
+  const show = (v: number) => (i === 3 ? monthShort(v) : i === 4 ? DAY_NAMES[v]!.slice(0, 3) : i === 1 ? `${String(v).padStart(2, '0')}:00` : String(v));
+  if (f === '*') return `all ${total}`;
+  const listed = vals.length > 8 ? `${vals.slice(0, 4).map(show).join(', ')} … ${show(vals[vals.length - 1]!)}` : vals.map(show).join(', ');
+  if (f.startsWith('*/')) return `every ${ordinal(Number(f.slice(2)))} value: ${listed} (${vals.length} of ${total})`;
+  return `${listed} (${vals.length} of ${total})`;
+}
+function ordinal(n: number): string {
+  const v = n % 100;
+  if (v >= 11 && v <= 13) return `${n}th`;
+  return `${n}${['th', 'st', 'nd', 'rd'][n % 10] ?? 'th'}`;
+}
+
+// ------------------------------------------------------------ run stats
+const fmtUTC = (t: number, withYear = false) => {
+  const d = new Date(t);
+  return `${DAY_NAMES[d.getUTCDay()]!.slice(0, 3)} ${d.getUTCDate()} ${monthShort(d.getUTCMonth() + 1)}${withYear ? ` ${d.getUTCFullYear()}` : ''} ${hhmm(d.getUTCHours() * 60 + d.getUTCMinutes())}`;
+};
+const avgGap = Math.round((365 * 1440) / Math.max(stats.runs, 1));
+const timesText = perDay <= 6 ? listJoin(times.map(hhmm)) : `${hhmm(times[0]!)}, ${hhmm(times[1]!)} and so on to ${hhmm(times[times.length - 1]!)}`;
+const lastMonth = [...stats.perMonth].reverse().find((m) => m.days.length)!;
+const lastRun = Date.UTC(year, lastMonth.month - 1, lastMonth.days[lastMonth.days.length - 1]!) + times[times.length - 1]! * 60000;
+const busyDays = stats.runDays > 60;
+let statsText: string;
+if (stats.minGap === stats.maxGap) {
+  statsText =
+    perDay > 1
+      ? `${stats.minGap === 1 ? 'Every minute' : `Every ${gapText(stats.minGap)}`}, ${perDay.toLocaleString('en-AU')} times a day (${timesText} UTC): ${plural(stats.runs, 'run')} in ${year}, from ${fmtUTC(stats.first[0]!)} to ${fmtUTC(lastRun)}.`
+      : `${stats.minGap === 1440 ? 'Once a day' : `Once every ${gapText(stats.minGap)}`} at ${timesText} UTC: ${plural(stats.runs, 'run')} in ${year}, from ${fmtUTC(stats.first[0]!)} to ${fmtUTC(lastRun)}.`;
+} else {
+  statsText =
+    (perDay === 1
+      ? `At ${timesText} UTC on ${plural(stats.runDays, 'day')} of ${year}, on average once every ${gapText(avgGap)}. `
+      : `At ${timesText} UTC on ${plural(stats.runDays, 'day')}, it fires ${plural(stats.runs, 'time')} in ${year}, on average once every ${gapText(avgGap)}. `) +
+    `Gaps run from ${gapText(stats.minGap)} to ${gapText(stats.maxGap)}, the first long one from ${fmtUTC(stats.maxGapFrom)} to ${fmtUTC(stats.maxGapTo, new Date(stats.maxGapTo).getUTCFullYear() !== year)}.`;
+}
+const firstRuns = stats.first.map((t) => fmtUTC(t));
+const monthLen = (m: number) => new Date(Date.UTC(year, m, 0)).getUTCDate();
+let domText = '';
+const prevLens = c.months.map((m) => monthLen(m === 1 ? 12 : m - 1));
+const prevSpan = Math.min(...prevLens) === Math.max(...prevLens) ? `all ${prevLens[0]}` : `${Math.min(...prevLens)} to ${Math.max(...prevLens)}`;
+const domOwner = CRON_PRESETS.find((p) => p.expr.split(/\s+/)[2] === c.fields[2])!;
+if (!c.domStar && c.dowStar && domOwner === preset) {
+  const dom = c.doms[0]!;
+  const lens = c.months.map(monthLen);
+  const after = lens.map((n) => n - dom);
+  const minA = Math.min(...after), maxA = Math.max(...after);
+  domText =
+    dom === 1
+      ? `Day 1 follows straight on from the last day of the month before, so a ${hhmm(times[0]!)} run on the 1st sees the whole previous month, ${prevSpan} days of it.`
+      : `Day ${dom} sits ${dom - 1} days into each month, with ${minA === maxA ? minA : `${minA} to ${maxA}`} days still to come, so a report run then covers ${dom > 15 ? 'most' : 'about half'} of the month so far.`;
+}
+
+// ------------------------------------------------------------ other platforms
+const eb = eventBridge(c);
+const ebMisread = eventBridgeMisread(c);
+const sysd = systemdCalendar(c);
+const sysBlock = `[Timer]\nOnCalendar=${sysd}\nPersistent=true\n\n# check: systemd-analyze calendar '${sysd}'`;
+const ghYaml = `on:\n  schedule:\n    - cron: '${expr}'   # UTC`;
+const k8sYaml = `apiVersion: batch/v1\nkind: CronJob\nmetadata:\n  name: ${preset.slug}\nspec:\n  schedule: "${expr}"\n  timeZone: "Etc/UTC"   # else the controller's zone\n  concurrencyPolicy: Forbid   # no overlap\n  startingDeadlineSeconds: ${Math.min(300, Math.max(30, Math.round(stats.minGap * 30)))}   # recent misses only`;
+const shiftedMinute = c.fields[0] === '0' ? expr.replace(/^0 /, '7 ') : null;
+const stepField = [c.fields[0]!, c.fields[1]!].find((f) => f.startsWith('*/'));
+const occurrence = (!c.dowStar && c.dows.length === 1 ? `${DAY_NAMES[c.dows[0]!]} ` : c.domStar && c.dowStar ? 'daily ' : '') + timesText;
+let ghText: string;
+if (stats.minGap < 5) {
+  ghText = `${expr} asks for a run every ${stats.minGap === 1 ? 'minute' : gapText(stats.minGap)}, below GitHub's 5-minute floor, so a workflow fires at most ${1440 / 5} times a day instead of ${plural(perDay, 'time')}.`;
+} else if (shiftedMinute) {
+  ghText = `GitHub warns that top-of-the-hour runs like ${expr} may be delayed or dropped under load; ${shiftedMinute} avoids that slot by 7 minutes.`;
+} else {
+  ghText = `Every ${gapText(stats.minGap)}, ${expr} clears GitHub's 5-minute floor${stats.minGap === 5 ? ' exactly' : ` by ${gapText(stats.minGap - 5)}`}, but its ${hhmm(times[0]!)} run each hour still meets the top-of-hour queue.`;
+}
+const missed100 = gapText(Math.round(avgGap * 100));
+const deadline = Math.min(300, Math.max(30, Math.round(stats.minGap * 30)));
+const k8sText =
+  `${cap(missed100)} of controller downtime is enough to miss 100 starts of ${expr}, the point where Kubernetes stops scheduling it` +
+  (deadline < 300 ? `; with runs ${gapText(stats.minGap)} apart, the deadline above is ${deadline} seconds rather than the usual few minutes.` : '.');
+const ebText = !eb.supported
+  ? `EventBridge cannot express ${expr}: it allows only one of the two day fields.`
+  : `${eb.expr} ` +
+    (c.dowStar
+      ? `puts the ? in day of week, since ${expr} restricts neither day field`
+      : `swaps day of month for ? and spells the days out; ${ebMisread}`) +
+    (stepField ? `, and ${stepField} becomes 0/${stepField.slice(2)}, the step form AWS documents.` : '.');
+const sysText =
+  perDay >= 24
+    ? `${sysd} UTC pins the zone. With Persistent=true, any of the ${perDay.toLocaleString('en-AU')} daily runs missed during downtime collapse into one at boot.`
+    : `Powered off at ${fmtUTC(stats.first[perDay > 1 ? 1 : 0]!)}? Persistent=true fires that run at the next boot. ${sysd} UTC pins the zone.`;
+
+// ------------------------------------------------------------ daylight saving
+const ZONES: [string, string][] = [['Europe/London', 'London'], ['America/New_York', 'New York'], ['Australia/Sydney', 'Sydney']];
+const changes: DstChange[] = ZONES.flatMap(([z, city]) => dstChanges(z, city, year));
+const longDate = (iso: string) => {
+  const [y, m, d] = iso.split('-').map(Number);
+  return `${DAY_NAMES[new Date(Date.UTC(y!, m! - 1, d!)).getUTCDay()]} ${d} ${MONTH_NAMES[m! - 1]}`;
+};
+const affected = changes
+  .map((ch) => ({ ch, hits: runsInWindow(c, ch) }))
+  .filter((x) => x.hits.length > 0);
+const windowLo = Math.min(...changes.map((ch) => ch.from));
+const windowHi = Math.max(...changes.map((ch) => ch.to));
+const dstItems = affected.map(({ ch, hits }) => {
+  const which = hits.length > 4 ? `All ${hits.length} runs from ${hhmm(hits[0]!)} to ${hhmm(hits[hits.length - 1]!)}` : listJoin(hits.map(hhmm));
+  const effect =
+    ch.kind === 'skip'
+      ? c.wildcardTime
+        ? `${which} never happen`
+        : `${which} starts just after the jump instead`
+      : c.wildcardTime
+        ? `${which} happen twice`
+        : `${which} runs once, not twice`;
+  const d = longDate(ch.date).split(' ');
+  return `${effect}: ${ch.city} ${ch.kind === 'skip' ? 'skips' : 'repeats'} ${hhmm(ch.from)} to ${hhmm(ch.to)} on ${d[0]!.slice(0, 3)} ${d[1]} ${d[2]!.slice(0, 3)}`;
+});
+const dstTail = `Run on UTC (GitHub Actions, EventBridge, or a daemon or spec.timeZone set to UTC), ${expr} avoids all ${plural(affected.length, 'case')}.`;
+const timesInWindow = times.filter((t) => t >= windowLo && t < windowHi);
+const sydJan = offsetMinutes('Australia/Sydney', Date.UTC(year, 0, 15));
+const sydJul = offsetMinutes('Australia/Sydney', Date.UTC(year, 6, 15));
+const asUtc = (local: number, off: number) => {
+  const t = local - off;
+  return `${hhmm(((t % 1440) + 1440) % 1440)}${t < 0 ? ' the day before' : ''}`;
+};
+const DAY_MS = 86400000;
+const runDayNear = (from: number, dir: 1 | -1) => {
+  for (let t = from, i = 0; i < 800; i++, t += dir * DAY_MS) {
+    const d = new Date(t);
+    if (dayMatches(c, d.getUTCFullYear(), d.getUTCMonth() + 1, d.getUTCDate())) return t;
+  }
+  return from;
+};
+const shortDay = (t: number) => {
+  const d = new Date(t);
+  return `${DAY_NAMES[d.getUTCDay()]!.slice(0, 3)} ${d.getUTCDate()} ${monthShort(d.getUTCMonth() + 1)}${d.getUTCFullYear() !== year ? ` ${d.getUTCFullYear()}` : ''}`;
+};
+const dstMoves = ZONES.map(([zone, city]) => {
+  const ch = changes.find((x) => x.zone === zone);
+  if (!ch) return null;
+  const [y, m, d] = ch.date.split('-').map(Number);
+  const day = Date.UTC(y!, m! - 1, d!);
+  const before = runDayNear(day - DAY_MS, -1);
+  const after = runDayNear(day + DAY_MS, 1);
+  const t0 = times[0]!;
+  const offBefore = offsetMinutes(zone, day - 2 * DAY_MS);
+  const offAfter = offsetMinutes(zone, day + 2 * DAY_MS);
+  return `${fmtUTC(before + (t0 - offBefore) * 60000)} UTC, then ${fmtUTC(after + (t0 - offAfter) * 60000)} UTC: ${city} changes clocks on ${longDate(ch.date)}`;
+}).filter((x): x is string => x !== null);
+let dstText: string;
+if (affected.length === 0) {
+  const t0 = times[0]!;
+  const away = t0 >= windowHi ? `${gapText(t0 - windowHi)} after` : `${gapText(windowLo - t0)} before`;
+  dstText =
+    timesInWindow.length === 0
+      ? (perDay === 1
+          ? `${cap(timesText)} local is ${away} the ${hhmm(windowLo)} to ${hhmm(windowHi)} changeover, so all ${stats.runs.toLocaleString('en-AU')} runs in ${year} happen once each, at shifting UTC times:`
+          : `None of the ${perDay} daily times falls in the ${hhmm(windowLo)} to ${hhmm(windowHi)} changeover, so all ${stats.runs.toLocaleString('en-AU')} runs in ${year} survive it. The ${hhmm(times[0]!)} run's UTC moment shifts instead:`)
+      : `Its ${listJoin(timesInWindow.map(hhmm))} ${timesInWindow.length > 1 ? 'runs fall' : 'run falls'} inside the ${hhmm(windowLo)} to ${hhmm(windowHi)} changeover window, but ${year}'s changes in London, New York and Sydney land on ${listJoin([...new Set(changes.map((ch) => longDate(ch.date)))])}, none of them a day ${expr} runs.`;
+} else {
+  dstText = `Vixie cron and cronie on a local-time server treat ${expr} as a ${c.wildcardTime ? 'wildcard job, matched against the new clock' : 'fixed-time job'}; ${year}'s clock changes catch it ${plural(affected.length, 'time')}:`;
+}
+
+// ------------------------------------------------------------ around the world
+const WORLD: [string, string][] = [
+  ['Pacific/Auckland', 'Auckland'], ['Australia/Sydney', 'Sydney'], ['Asia/Tokyo', 'Tokyo'], ['Asia/Singapore', 'Singapore'],
+  ['Asia/Kolkata', 'India'], ['Asia/Dubai', 'Dubai'], ['Europe/Berlin', 'Berlin'], ['Europe/London', 'London'],
+  ['America/Sao_Paulo', 'São Paulo'], ['America/New_York', 'New York'], ['America/Chicago', 'Chicago'], ['America/Los_Angeles', 'Los Angeles'],
+];
+const localAt = (zone: string, t: number, withDay: boolean) => {
+  const off = offsetMinutes(zone, t);
+  const d = new Date(t + off * 60000);
+  return `${withDay ? `${DAY_NAMES[d.getUTCDay()]!.slice(0, 3)} ` : ''}${hhmm(d.getUTCHours() * 60 + d.getUTCMinutes())}`;
+};
+const firstRunFrom = (startMs: number) => {
+  for (let t = startMs; t < startMs + 400 * 86400000; t += 86400000) {
+    const d = new Date(t);
+    if (dayMatches(c, d.getUTCFullYear(), d.getUTCMonth() + 1, d.getUTCDate())) return t;
+  }
+  return startMs;
+};
+const fixedTimes = c.minutes.length === 1 && c.hours.length <= 4;
+const STEP_ZONES: [string, string][] = [['Australia/Sydney', 'Sydney'], ['Asia/Kolkata', 'India'], ['Europe/London', 'London'], ['America/New_York', 'New York']];
+const stepTable = !fixedTimes && !subHourly && perDay <= 24;
+const janDay = firstRunFrom(Date.UTC(year, 0, 15));
+const julDay = firstRunFrom(Date.UTC(year, 6, 15));
+const showDay = !c.dowStar || !c.domStar;
+const worldRows = WORLD.map(([zone, city]) => ({
+  city,
+  jan: times.map((m) => localAt(zone, janDay + m * 60000, showDay || times.length > 1)).join(', '),
+  jul: times.map((m) => localAt(zone, julDay + m * 60000, showDay || times.length > 1)).join(', '),
+}));
+const localMinute = (zone: string, t: number) => {
+  const d = new Date(t + offsetMinutes(zone, t) * 60000);
+  return d.getUTCHours() * 60 + d.getUTCMinutes();
+};
+const office = WORLD.filter(([z]) => { const m = localMinute(z, janDay + times[0]! * 60000); return m >= 540 && m < 1020; }).map(([, city]) => city);
+const night = WORLD.filter(([z]) => { const m = localMinute(z, janDay + times[0]! * 60000); return m >= 1320 || m < 360; }).map(([, city]) => city);
+const dayPartText =
+  perDay === 1 && c.domStar && c.dowStar
+    ? `Office hours (09:00 to 17:00) in January: ${office.length ? listJoin(office) : 'none of these cities'}. ` +
+      `Overnight (22:00 to 06:00): ${night.length ? listJoin(night) : 'none of them'}.`
+    : '';
+const fmtDay = (t: number) => `${new Date(t).getUTCDate()} ${monthShort(new Date(t).getUTCMonth() + 1)}`;
+let worldText: string;
+if (fixedTimes) {
+  worldText = `Local times for ${times.map(hhmm).join(' and ')} UTC:`;
+} else if (!subHourly) {
+  const syd = times.map((m) => localAt('Australia/Sydney', janDay + m * 60000, false));
+  const ind = times.map((m) => localAt('Asia/Kolkata', janDay + m * 60000, false));
+  const short = (xs: string[]) => (xs.length > 8 ? `${xs.slice(0, 6).join(', ')} and so on` : listJoin(xs));
+  worldText =
+    `Read as UTC, the ${perDay} daily runs land in Sydney in January at ${short(syd)}, and in India (UTC+5:30) at ${short(ind)}. ` +
+    `Each run in four zones, on ${fmtDay(janDay)}:`;
+} else {
+  const marks = (shift: number) => [...new Set(c.minutes.map((m) => (m + shift) % 60))].sort((a, b) => a - b);
+  const same = (shift: number) => marks(shift).join() === c.minutes.join();
+  const fmtMarks = (ms: number[]) => (ms.length > 6 ? `:${String(ms[0]).padStart(2, '0')}, :${String(ms[1]).padStart(2, '0')} and every ${ms[1]! - ms[0]!} minutes after` : ms.map((m) => `:${String(m).padStart(2, '0')}`).join(', '));
+  worldText =
+    `Read as UTC, ${expr} fires at ${fmtMarks(c.minutes)} past each hour. ` +
+    (same(30)
+      ? `India's half-hour offset (UTC+5:30) leaves those marks unchanged, since 30 is a multiple of ${c.minutes[1]! - c.minutes[0]!}`
+      : `India's half-hour offset (UTC+5:30) moves them to ${fmtMarks(marks(30))}`) +
+    (same(45) ? `, and Nepal's UTC+5:45 does too.` : `, and Nepal's UTC+5:45 to ${fmtMarks(marks(45))}.`);
+}
+
+// ------------------------------------------------------------ the OR rule
+let orText: string | null = null;
+let orExpr: string | null = null;
+let andCount = 0;
+const dayKey = (p: CronPreset) => {
+  const f = p.expr.split(/\s+/);
+  return `${f[2]} ${f[4]}`;
+};
+const orOwner = CRON_PRESETS.find((p) => dayKey(p) === dayKey(preset))!;
+if (c.domStar !== c.dowStar && orOwner === preset) {
+  const f = c.fields;
+  orExpr = c.dowStar ? `${f[0]} ${f[1]} ${f[2]} ${f[3]} 1` : `${f[0]} ${f[1]} 13 ${f[3]} ${f[4]}`;
+  const orDays = runDaysIn(orExpr, year);
+  const extra = parseCron(orExpr);
+  for (let t = Date.UTC(year, 0, 1); t < Date.UTC(year + 1, 0, 1); t += 86400000) {
+    const d = new Date(t);
+    if (extra.months.includes(d.getUTCMonth() + 1) && extra.doms.includes(d.getUTCDate()) && extra.dows.includes(d.getUTCDay())) andCount++;
+  }
+  const meant = c.dowStar
+    ? `"day ${listJoin(c.doms.map(String))}, but only on a Monday"`
+    : `"${listJoin(c.dows.map((v) => DAY_NAMES[v]!))} the 13th"`;
+  const both: string[] = [];
+  for (let t = Date.UTC(year, 0, 1); t < Date.UTC(year + 1, 0, 1); t += 86400000) {
+    const d = new Date(t);
+    if (extra.months.includes(d.getUTCMonth() + 1) && extra.doms.includes(d.getUTCDate()) && extra.dows.includes(d.getUTCDay()))
+      both.push(`${DAY_NAMES[d.getUTCDay()]!.slice(0, 3)} ${d.getUTCDate()} ${monthShort(d.getUTCMonth() + 1)}`);
+  }
+  orText =
+    `${orExpr} reads like ${meant}, yet it fires on ${plural(orDays, 'day')} in ${year}, because cron ORs the two day fields when both are set. ` +
+    (andCount === 0
+      ? `No day in ${year} satisfies both, so the intended run never happens at all; keep ${expr} and test the weekday inside the job instead.`
+      : `Only ${plural(andCount, 'day')} ${andCount === 1 ? 'satisfies' : 'satisfy'} both${both.length ? ` (${listJoin(both)})` : ''}; to get just ${andCount === 1 ? 'that one' : 'those'}, keep ${expr} and test the date inside the job.`);
+}
+
+// ------------------------------------------------------------ related
+const others = CRON_PRESETS.filter((p) => p !== preset).map((p) => ({ p, runs: yearStats(parseCron(p.expr), year).runs }));
+const seenRuns = new Map<number, number>();
+const related = others
+  .map((o) => ({ ...o, d: Math.abs(Math.log(o.runs) - Math.log(stats.runs)) + (o.p.expr.split(' ')[4] === c.fields[4] ? 0 : 0.3) }))
+  .sort((a, b) => a.d - b.d)
+  .filter((o) => {
+    // At most two neighbours with the same yearly count, so the list spans different cadences.
+    const n = seenRuns.get(o.runs) ?? 0;
+    seenRuns.set(o.runs, n + 1);
+    return n < 2;
+  })
+  .slice(0, 5);
+const relation = (r: (typeof related)[number]) => {
+  const other = parseCron(r.p.expr);
+  if (r.runs === stats.runs) {
+    const diff = other.hours[0]! * 60 + other.minutes[0]! - times[0]!;
+    if (diff !== 0) return `as often, ${gapText(Math.abs(diff))} ${diff > 0 ? 'later' : 'earlier'} in the day`;
+    if (!other.dowStar) return `as often, on ${listJoin(other.dows.map((v) => DAY_NAMES[v]!))} instead`;
+    return `as often, on day ${listJoin(other.doms.map(String))} instead`;
+  }
+  const ratio = r.runs / stats.runs;
+  return ratio > 1 ? `${+ratio.toFixed(1)} times as often (${r.runs.toLocaleString('en-AU')} a year)` : `${r.runs.toLocaleString('en-AU')} runs a year against ${stats.runs.toLocaleString('en-AU')}`;
+};
+const lastZoneNote = `${hhmm(times[0]!)} UTC`;
+const headingOf = (p: CronPreset) => cap(p.slug.replace(/-/g, ' '));
+
+// ------------------------------------------------------------ head
 const path = `/cron/${preset.slug}/`;
-const heading = preset.slug.replace(/-/g, ' ').replace(/^\w/, (c) => c.toUpperCase());
-const title = `Cron ${preset.expr}: ${explanation} | PrivacyKit`;
-const description = `The cron expression ${preset.expr} means "${explanation}". See the field-by-field breakdown and the next scheduled run times.`;
+const heading = headingOf(preset);
+const title = `Cron ${expr}: ${heading} | PrivacyKit`;
+const descHead = `Cron ${expr} runs ${expl}: ${plural(stats.runs, 'time')} in ${year}.`;
+const description = [
+  ' Field breakdown, next runs, and GitHub Actions, Kubernetes, EventBridge and systemd versions.',
+  ' Field breakdown, next runs and versions for other schedulers.',
+  ' Field breakdown and next runs.',
+].map((t) => descHead + t).find((d) => d.length <= 165) ?? clip(descHead, 165);
+const lede = `This cron expression runs ${expl}: ${plural(stats.runs, 'time')} in ${year}${perDay > 1 ? `, ${perDay.toLocaleString('en-AU')} a day` : ''}${stats.minGap !== stats.maxGap ? `, with gaps of ${gapText(stats.minGap)} to ${gapText(stats.maxGap)}` : ''}.`;
 const crumbs = [
   { name: 'Home', path: '/' },
   { name: 'Cron examples', path: '/cron/' },
-  { name: preset.expr, path },
+  { name: expr, path },
 ];
 ---
 
 <BaseLayout
-  title={title.length > 60 ? `Cron ${preset.expr}: ${heading} | PrivacyKit` : title}
-  description={clip(description, 165)}
+  title={title}
+  description={description}
   path={path}
   jsonLd={[
-    toolVariantPageLd({ name: `Cron ${preset.expr}`, description: clip(description, 165), path, parentToolSlug: 'cron-parser' }),
+    toolVariantPageLd({ name: `Cron ${expr}`, description, path, parentToolSlug: 'cron-parser' }),
     breadcrumbLd(crumbs),
   ]}
 >
   <main class="container tool-page">
     <Breadcrumbs crumbs={crumbs} />
-    <h1><code>{preset.expr}</code></h1>
-    <p class="tool-lede">This cron expression runs {explanation.toLowerCase()}.</p>
+    <h1><code>{expr}</code></h1>
+    <p class="tool-lede">{lede}</p>
 
     <div class="tool">
       <div class="pane-group">
@@ -52,44 +369,133 @@ const crumbs = [
             <button class="btn btn-ghost btn-sm" type="button" data-copy-target="#cron-expr">Copy</button>
           </div>
         </div>
-        <input id="cron-expr" class="pane pane-mono" type="text" readonly value={preset.expr} />
+        <input id="cron-expr" class="pane pane-mono" type="text" readonly value={expr} aria-label="Cron expression" />
       </div>
       <div>
         <p class="pane-label" style="margin-bottom:var(--s-2)">Next runs (your local time)</p>
-        <ul id="cron-next" class="result-list" data-expr={preset.expr}><li>Calculating…</li></ul>
+        <ul id="cron-next" class="result-list" data-expr={expr} aria-live="polite"><li>Calculating…</li></ul>
       </div>
     </div>
 
     <article class="prose tool-content">
-      <h2>What {preset.expr} means</h2>
+      <h2>What {expr} means</h2>
       <p>{preset.note}</p>
-      <p>In plain English, cron reads this as: <strong>{explanation.toLowerCase()}</strong>.</p>
-
-      <h2>Field-by-field breakdown</h2>
       <table>
-        <thead><tr><th>Field</th><th>Value</th><th>Meaning</th></tr></thead>
+        <thead><tr><th scope="col">Field</th><th scope="col">Value</th><th scope="col">Matches</th></tr></thead>
         <tbody>
-          {fields.map((f, i) => (
-            <tr>
-              <td>{fieldNames[i]}</td>
-              <td><code>{f}</code></td>
-              <td>{f === '*' ? 'every value' : f.includes('/') ? `every ${f.split('/')[1]}` : f.includes('-') ? `range ${f}` : f.includes(',') ? `values ${f}` : `at ${f}`}</td>
-            </tr>
+          {c.fields.map((f, i) => (
+            <tr><td>{FIELDS[i]!.name}</td><td><code>{f}</code></td><td>{fieldMeaning(i)}</td></tr>
           ))}
         </tbody>
       </table>
 
-      <h2>Editing this schedule</h2>
+      <h2>How often {expr} runs</h2>
+      <p>{statsText}{domText && ` ${domText}`}</p>
+      {dayRestricted && (
+        <table>
+          <caption class="cron-caption">Run dates in {year} (UTC)</caption>
+          {busyDays ? (
+            <>
+              <thead><tr><th scope="col">Month</th><th scope="col">Runs</th><th scope="col">First</th><th scope="col">Last</th></tr></thead>
+              <tbody>
+                {stats.perMonth.map((m) => (
+                  <tr>
+                    <td>{MONTH_NAMES[m.month - 1]}</td><td>{m.runs}</td>
+                    <td>{fmtUTC(Date.UTC(year, m.month - 1, m.days[0]!) + times[0]! * 60000)}</td>
+                    <td>{fmtUTC(Date.UTC(year, m.month - 1, m.days[m.days.length - 1]!) + times[times.length - 1]! * 60000)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </>
+          ) : (
+            <>
+              <thead><tr><th scope="col">Month</th><th scope="col">Days</th><th scope="col">Runs</th></tr></thead>
+              <tbody>
+                {stats.perMonth.map((m) => (
+                  <tr><td>{MONTH_NAMES[m.month - 1]}</td><td>{m.days.length ? m.days.join(', ') : 'none'}</td><td>{m.runs}</td></tr>
+                ))}
+              </tbody>
+            </>
+          )}
+        </table>
+      )}
+      {stats.minGap !== stats.maxGap && <p>The first runs of {year}, in UTC: {firstRuns.join('; ')}.</p>}
+
+      <h2>{expr} on other schedulers</h2>
+      <h3>GitHub Actions</h3>
+      <pre><code>{ghYaml}</code></pre>
+      <p>{ghText}</p>
+      <h3>Kubernetes CronJob</h3>
+      <pre><code>{k8sYaml}</code></pre>
+      <p>{k8sText}</p>
+      <h3>AWS EventBridge</h3>
+      {eb.supported && <pre><code>{eb.expr}</code></pre>}
+      <p>{ebText}</p>
+      <h3>systemd timer</h3>
+      <pre><code>{sysBlock}</code></pre>
+      <p>{sysText}</p>
+
+      <h2>Daylight saving and {expr}</h2>
+      <p>{dstText}</p>
+      {affected.length === 0 && timesInWindow.length === 0 && <ul>{dstMoves.map((t) => <li>{t}.</li>)}</ul>}
+      {dstItems.length > 0 && (
+        <>
+          <ul>{dstItems.map((t) => <li>{t}.</li>)}</ul>
+          <p>{dstTail}</p>
+        </>
+      )}
+
+      <h2>When {expr} runs around the world</h2>
+      <p>{worldText}</p>
+      {fixedTimes && (
+        <table>
+          <thead><tr><th scope="col">City</th><th scope="col">{fmtDay(janDay)}</th><th scope="col">{fmtDay(julDay)}</th></tr></thead>
+          <tbody>
+            {worldRows.map((r) => <tr><td>{r.city}</td><td>{r.jan}</td><td>{r.jul}</td></tr>)}
+          </tbody>
+        </table>
+      )}
+      {stepTable && (
+        <table>
+          <thead><tr><th scope="col">UTC</th>{STEP_ZONES.map(([, city]) => <th scope="col">{city}</th>)}</tr></thead>
+          <tbody>
+            {times.map((m) => (
+              <tr><td>{hhmm(m)}</td>{STEP_ZONES.map(([zone]) => <td>{localAt(zone, janDay + m * 60000, false)}</td>)}</tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+      {dayPartText && <p>{dayPartText}</p>}
+
+      {orText && (
+        <>
+          <h2>The day-of-month and day-of-week trap</h2>
+          <p>{orText}</p>
+        </>
+      )}
+      {!orText && c.domStar !== c.dowStar && (
+        <p>
+          Adding a day of the month to {expr} widens it rather than narrowing it; the
+          {' '}<a href={`/cron/${orOwner.slug}/`}>{headingOf(orOwner).toLowerCase()}</a> page counts the extra runs for this
+          {' '}{c.dowStar ? 'date' : 'weekday'} pattern.
+        </p>
+      )}
+
+      <h2>Similar schedules</h2>
+      <ul>
+        {related.map((r) => (
+          <li><a href={`/cron/${r.p.slug}/`}><code>{r.p.expr}</code></a>, {headingOf(r.p).toLowerCase()}: {relation(r)}</li>
+        ))}
+      </ul>
       <p>
-        To adjust this expression or explain a different one, open the full
-        <a href="/tools/cron-parser/"> cron expression parser</a>, which explains any crontab line,
-        lists upcoming runs and breaks down each field as you type. New to the syntax? The
-        <a href="/guides/cron-expressions-guide/">practical guide to cron expressions</a> walks
-        through every field with worked examples.
+        Edit {expr} in the <a href="/tools/cron-parser/">cron expression parser</a>, build a new line field by field in the
+        <a href="/tools/cron-builder/">cron builder</a>, or read the <a href="/guides/cron-expressions-guide/">guide to cron expressions</a>.
+        To compare {lastZoneNote} with other cities, use the <a href="/tools/timezone-converter/">timezone converter</a>; to turn the
+        {' '}{fmtUTC(stats.first[0]!)} run into an epoch number for a log query, the <a href="/tools/unix-timestamp-converter/">Unix timestamp converter</a>
+        {' '}gives {Math.floor(stats.first[0]! / 1000)}.
       </p>
     </article>
 
-    <RelatedTools slugs={['cron-parser', 'unix-timestamp-converter', 'timezone-converter']} />
   </main>
 
   <script>
@@ -115,3 +521,13 @@ const crumbs = [
     }
   </script>
 </BaseLayout>
+
+<style>
+  .cron-caption {
+    caption-side: top;
+    text-align: left;
+    font-weight: 600;
+    color: var(--text);
+    padding-bottom: var(--s-2);
+  }
+</style>
