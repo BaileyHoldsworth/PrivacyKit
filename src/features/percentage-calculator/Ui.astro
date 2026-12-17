@@ -1,0 +1,310 @@
+---
+// Default answers are computed at build time with the same functions the
+// client uses, so every calculator shows a worked result before any script runs.
+import { DEFAULTS, evaluate, makeFmt, type CalcId, type Answer } from './client';
+
+const f = makeFmt('en-AU', 2);
+const ids: CalcId[] = ['of', 'what', 'change', 'apply', 'diff', 'reverse'];
+const pre = Object.fromEntries(
+  ids.map((id) => {
+    const d = DEFAULTS[id] as { a: string; b: string; dir?: 'up' | 'down' };
+    return [id, evaluate(id, d.a, d.b, d.dir ?? 'up', f) as Answer];
+  })
+) as Record<CalcId, Answer>;
+const dpOptions = [0, 1, 2, 3, 4, 6, 8, 10];
+---
+
+<div class="tool" data-tool="percentage-calculator">
+  <div class="pct-top">
+    <p class="field-hint pct-lead">Type into any calculator; the answer and its working update as you go.</p>
+    <div class="pct-dp-field">
+      <label for="pct-dp">Round answers to</label>
+      <select id="pct-dp" class="select">
+        {dpOptions.map((n) => <option value={n} selected={n === 2}>{n} decimal place{n === 1 ? '' : 's'}</option>)}
+      </select>
+    </div>
+  </div>
+
+  <div class="pct-grid">
+    <!-- 1. X% of Y -->
+    <section class="pct-calc" data-pct="of" aria-labelledby="pct-of-title">
+      <h2 id="pct-of-title" class="pct-title">Percentage of a number</h2>
+      <div class="pct-sentence">
+        <span class="pct-g">
+          <span aria-hidden="true">What is</span>
+          <label for="pct-of-a" class="visually-hidden">Percentage</label>
+          <input id="pct-of-a" class="pane pane-mono pct-in pct-in-short" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" value={DEFAULTS.of.a} />
+          <span aria-hidden="true">% of</span>
+        </span>
+        <span class="pct-g">
+          <label for="pct-of-b" class="visually-hidden">Number to take the percentage of</label>
+          <input id="pct-of-b" class="pane pane-mono pct-in" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" value={DEFAULTS.of.b} />
+          <span aria-hidden="true">?</span>
+        </span>
+      </div>
+      <div class="pct-answer">
+        <output id="pct-of-out" class="pct-result" for="pct-of-a pct-of-b" aria-live="polite">{pre.of.main}</output>
+        <button id="pct-of-copy" class="btn btn-ghost btn-sm" type="button" data-copy-target="#pct-of-out" aria-label="Copy the percentage of a number">Copy</button>
+      </div>
+      <p id="pct-of-formula" class="pct-formula">{pre.of.formula}</p>
+      <p id="pct-of-error" class="field-error" role="alert"></p>
+    </section>
+
+    <!-- 2. X is what % of Y -->
+    <section class="pct-calc" data-pct="what" aria-labelledby="pct-what-title">
+      <h2 id="pct-what-title" class="pct-title">What percent one number is of another</h2>
+      <div class="pct-sentence">
+        <span class="pct-g">
+          <label for="pct-what-a" class="visually-hidden">Part</label>
+          <input id="pct-what-a" class="pane pane-mono pct-in" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" value={DEFAULTS.what.a} />
+          <span aria-hidden="true">is what percent of</span>
+        </span>
+        <span class="pct-g">
+          <label for="pct-what-b" class="visually-hidden">Whole</label>
+          <input id="pct-what-b" class="pane pane-mono pct-in" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" value={DEFAULTS.what.b} />
+          <span aria-hidden="true">?</span>
+        </span>
+      </div>
+      <div class="pct-answer">
+        <output id="pct-what-out" class="pct-result" for="pct-what-a pct-what-b" aria-live="polite">{pre.what.main}</output>
+        <button id="pct-what-copy" class="btn btn-ghost btn-sm" type="button" data-copy-target="#pct-what-out" aria-label="Copy the percentage one number is of another">Copy</button>
+      </div>
+      <p id="pct-what-formula" class="pct-formula">{pre.what.formula}</p>
+      <p id="pct-what-error" class="field-error" role="alert"></p>
+    </section>
+
+    <!-- 3. Percentage change -->
+    <section class="pct-calc" data-pct="change" aria-labelledby="pct-change-title">
+      <h2 id="pct-change-title" class="pct-title">Percentage change (increase or decrease)</h2>
+      <div class="pct-sentence">
+        <span class="pct-g">
+          <span aria-hidden="true">From</span>
+          <label for="pct-change-a" class="visually-hidden">Starting value</label>
+          <input id="pct-change-a" class="pane pane-mono pct-in" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" value={DEFAULTS.change.a} />
+        </span>
+        <span class="pct-g">
+          <span aria-hidden="true">to</span>
+          <label for="pct-change-b" class="visually-hidden">New value</label>
+          <input id="pct-change-b" class="pane pane-mono pct-in" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" value={DEFAULTS.change.b} />
+        </span>
+      </div>
+      <div class="pct-answer">
+        <output id="pct-change-out" class="pct-result" for="pct-change-a pct-change-b" aria-live="polite">{pre.change.main}<span class="pct-tail"> {pre.change.tail}</span></output>
+        <button id="pct-change-copy" class="btn btn-ghost btn-sm" type="button" data-copy-target="#pct-change-out" aria-label="Copy the percentage change">Copy</button>
+      </div>
+      <p id="pct-change-formula" class="pct-formula">{pre.change.formula}</p>
+      <p id="pct-change-note" class="field-hint">{pre.change.note}</p>
+      <p id="pct-change-error" class="field-error" role="alert"></p>
+    </section>
+
+    <!-- 4. Increase or decrease by a percentage -->
+    <section class="pct-calc" data-pct="apply" aria-labelledby="pct-apply-title">
+      <h2 id="pct-apply-title" class="pct-title">Add or take off a percentage</h2>
+      <div class="pct-sentence">
+        <label for="pct-apply-dir" class="visually-hidden">Increase or decrease</label>
+        <select id="pct-apply-dir" class="select pct-select">
+          <option value="up" selected>Increase</option>
+          <option value="down">Decrease</option>
+        </select>
+        <span class="pct-g">
+          <label for="pct-apply-a" class="visually-hidden">Starting value</label>
+          <input id="pct-apply-a" class="pane pane-mono pct-in" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" value={DEFAULTS.apply.a} />
+        </span>
+        <span class="pct-g">
+          <span aria-hidden="true">by</span>
+          <label for="pct-apply-b" class="visually-hidden">Percentage</label>
+          <input id="pct-apply-b" class="pane pane-mono pct-in pct-in-short" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" value={DEFAULTS.apply.b} />
+          <span aria-hidden="true">%</span>
+        </span>
+      </div>
+      <div class="pct-answer">
+        <output id="pct-apply-out" class="pct-result" for="pct-apply-dir pct-apply-a pct-apply-b" aria-live="polite">{pre.apply.main}</output>
+        <button id="pct-apply-copy" class="btn btn-ghost btn-sm" type="button" data-copy-target="#pct-apply-out" aria-label="Copy the increased or decreased value">Copy</button>
+      </div>
+      <p id="pct-apply-formula" class="pct-formula">{pre.apply.formula}</p>
+      <p id="pct-apply-note" class="field-hint">{pre.apply.note}</p>
+      <p id="pct-apply-error" class="field-error" role="alert"></p>
+    </section>
+
+    <!-- 5. Percentage difference -->
+    <section class="pct-calc" data-pct="diff" aria-labelledby="pct-diff-title">
+      <h2 id="pct-diff-title" class="pct-title">Percentage difference</h2>
+      <div class="pct-sentence">
+        <span class="pct-g">
+          <span aria-hidden="true">Between</span>
+          <label for="pct-diff-a" class="visually-hidden">First value</label>
+          <input id="pct-diff-a" class="pane pane-mono pct-in" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" value={DEFAULTS.diff.a} />
+        </span>
+        <span class="pct-g">
+          <span aria-hidden="true">and</span>
+          <label for="pct-diff-b" class="visually-hidden">Second value</label>
+          <input id="pct-diff-b" class="pane pane-mono pct-in" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" value={DEFAULTS.diff.b} />
+        </span>
+      </div>
+      <div class="pct-answer">
+        <output id="pct-diff-out" class="pct-result" for="pct-diff-a pct-diff-b" aria-live="polite">{pre.diff.main}</output>
+        <button id="pct-diff-copy" class="btn btn-ghost btn-sm" type="button" data-copy-target="#pct-diff-out" aria-label="Copy the percentage difference">Copy</button>
+      </div>
+      <p id="pct-diff-formula" class="pct-formula">{pre.diff.formula}</p>
+      <p id="pct-diff-note" class="field-hint">{pre.diff.note}</p>
+      <p id="pct-diff-error" class="field-error" role="alert"></p>
+    </section>
+
+    <!-- 6. Reverse percentage -->
+    <section class="pct-calc" data-pct="reverse" aria-labelledby="pct-reverse-title">
+      <h2 id="pct-reverse-title" class="pct-title">Reverse percentage (find the original)</h2>
+      <div class="pct-sentence">
+        <span class="pct-g">
+          <label for="pct-reverse-a" class="visually-hidden">Value after the change</label>
+          <input id="pct-reverse-a" class="pane pane-mono pct-in" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" value={DEFAULTS.reverse.a} />
+          <span aria-hidden="true">is</span>
+        </span>
+        <span class="pct-g">
+          <label for="pct-reverse-b" class="visually-hidden">Percentage</label>
+          <input id="pct-reverse-b" class="pane pane-mono pct-in pct-in-short" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" value={DEFAULTS.reverse.b} />
+          <span aria-hidden="true">%</span>
+        </span>
+        <span class="pct-g">
+          <label for="pct-reverse-dir" class="visually-hidden">More or less than the original</label>
+          <select id="pct-reverse-dir" class="select pct-select">
+            <option value="up" selected>more</option>
+            <option value="down">less</option>
+          </select>
+          <span aria-hidden="true">than what?</span>
+        </span>
+      </div>
+      <div class="pct-answer">
+        <output id="pct-reverse-out" class="pct-result" for="pct-reverse-a pct-reverse-b pct-reverse-dir" aria-live="polite">{pre.reverse.main}</output>
+        <button id="pct-reverse-copy" class="btn btn-ghost btn-sm" type="button" data-copy-target="#pct-reverse-out" aria-label="Copy the original value">Copy</button>
+      </div>
+      <p id="pct-reverse-formula" class="pct-formula">{pre.reverse.formula}</p>
+      <p id="pct-reverse-note" class="field-hint">{pre.reverse.note}</p>
+      <p id="pct-reverse-error" class="field-error" role="alert"></p>
+    </section>
+  </div>
+
+  <style is:global>
+    [data-tool='percentage-calculator'] .pct-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--s-2) var(--s-4);
+    }
+    [data-tool='percentage-calculator'] .pct-lead {
+      margin: 0;
+      flex: 1 1 16rem;
+    }
+    [data-tool='percentage-calculator'] .pct-dp-field {
+      display: flex;
+      align-items: center;
+      gap: var(--s-2);
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: var(--text);
+    }
+    [data-tool='percentage-calculator'] .pct-dp-field .select {
+      font-weight: 400;
+      padding-top: 0.35rem;
+      padding-bottom: 0.35rem;
+      font-size: 0.88rem;
+    }
+    [data-tool='percentage-calculator'] .pct-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 21rem), 1fr));
+      column-gap: var(--s-6);
+      margin-top: calc(-1 * var(--s-2));
+    }
+    [data-tool='percentage-calculator'] .pct-calc {
+      display: flex;
+      flex-direction: column;
+      gap: var(--s-2);
+      min-width: 0;
+      border-top: 1px solid var(--rule);
+      padding: var(--s-3) 0 var(--s-2);
+    }
+    [data-tool='percentage-calculator'] .pct-title {
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: var(--text);
+      letter-spacing: 0;
+      margin: 0;
+    }
+    [data-tool='percentage-calculator'] .pct-sentence {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--s-2);
+      color: var(--text-body);
+      font-size: 0.95rem;
+    }
+    [data-tool='percentage-calculator'] .pct-g {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--s-2);
+      white-space: nowrap;
+    }
+    [data-tool='percentage-calculator'] .pct-in {
+      width: 6.75rem;
+      padding: 0.45rem 0.6rem;
+    }
+    [data-tool='percentage-calculator'] .pct-in-short {
+      width: 4.5rem;
+    }
+    @media (max-width: 560px) {
+      [data-tool='percentage-calculator'] .pct-in {
+        width: 5.75rem;
+      }
+      [data-tool='percentage-calculator'] .pct-in-short {
+        width: 4rem;
+      }
+    }
+    [data-tool='percentage-calculator'] .pct-select {
+      padding-top: 0.45rem;
+      padding-bottom: 0.45rem;
+    }
+    [data-tool='percentage-calculator'] .pct-answer {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: var(--s-3);
+      margin-top: var(--s-1);
+    }
+    [data-tool='percentage-calculator'] .pct-result {
+      font-family: var(--font-display);
+      font-size: clamp(1.8rem, 5vw, 2.3rem);
+      line-height: 1.1;
+      letter-spacing: -0.015em;
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+      overflow-wrap: anywhere;
+      min-width: 0;
+    }
+    [data-tool='percentage-calculator'] .pct-tail {
+      font-family: var(--font-ui);
+      font-size: 0.95rem;
+      letter-spacing: 0;
+      color: var(--text-muted);
+    }
+    [data-tool='percentage-calculator'] .pct-formula {
+      margin: 0;
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      line-height: 1.5;
+      color: var(--text-muted);
+      overflow-wrap: anywhere;
+    }
+    [data-tool='percentage-calculator'] .pct-calc .field-hint,
+    [data-tool='percentage-calculator'] .pct-calc .field-error {
+      margin: 0;
+    }
+    [data-tool='percentage-calculator'] .pct-calc .field-hint:empty {
+      display: none;
+    }
+    [data-tool='percentage-calculator'] .pct-calc .field-error:empty {
+      min-height: 0;
+    }
+  </style>
+</div>
+
+<script src="./client.ts"></script>
