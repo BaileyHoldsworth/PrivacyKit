@@ -52,6 +52,7 @@ export const GET: APIRoute = async () => {
     `- [Week numbers by year](${SITE.url}/week-numbers/): every ISO week with its dates, 2025 to 2030`,
     `- [Subnet cheat sheet](${SITE.url}/subnet/): every CIDR prefix from /0 to /32 with masks and host counts`,
     `- [Port numbers](${SITE.url}/port/): what commonly used TCP and UDP ports are for and whether to expose them`,
+    `- [HTTP status codes](${SITE.url}/http-status/): every registered status code with causes, fixes and example responses`,
     '',
     '## Optional',
     '',
