@@ -1,7 +1,7 @@
 ---
 name: Google SERP Preview
 title: Google SERP Preview & Snippet Simulator | PrivacyKit
-description: Google SERP preview for desktop and mobile. See where your title and meta description get cut, measured in pixels, with keyword and length checks as you type.
+description: 'Google SERP preview for desktop and mobile: see where your title and meta description get cut, by pixel width, with keyword checks. Runs in your browser.'
 category: developer
 keywords:
   - google serp preview

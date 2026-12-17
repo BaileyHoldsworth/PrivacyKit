@@ -1,7 +1,7 @@
 ---
 name: Robots.txt Generator
 title: 'Robots.txt Generator: Block AI Bots and Test Rules | PrivacyKit'
-description: Robots.txt generator with one-click rules for GPTBot, ClaudeBot and ten more AI crawlers, plus a tester that checks any URL the way RFC 9309 says crawlers must.
+description: 'Robots.txt generator with one-click rules for GPTBot, ClaudeBot and ten more AI crawlers, plus an RFC 9309 tester for any URL. Runs in your browser.'
 category: developer
 keywords:
   - robots.txt generator

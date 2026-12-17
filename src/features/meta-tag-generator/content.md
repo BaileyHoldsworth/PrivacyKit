@@ -1,7 +1,7 @@
 ---
 name: Meta Tag Generator
 title: 'Meta Tag Generator: SEO, Open Graph & X Cards | PrivacyKit'
-description: Meta tag generator for title, description, canonical, robots, Open Graph and X cards, with pixel-width counters and checks for common mistakes. Works offline.
+description: 'Meta tag generator for title, description, canonical, robots, Open Graph and X cards, with pixel-width counters and checks for mistakes. Runs in your browser.'
 category: developer
 keywords:
   - meta tag generator
