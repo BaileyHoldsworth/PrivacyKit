@@ -1,0 +1,294 @@
+---
+import { COLOURS, DEFAULT_CUSTOM } from './client';
+---
+
+<div class="tool" data-tool="dead-pixel-test">
+  <div class="pane-group">
+    <span class="pane-label" id="dpx-colours-label">Start the test on a colour</span>
+    <div class="action-row" role="group" aria-labelledby="dpx-colours-label">
+      {
+        COLOURS.map((c, i) => (
+          <button class="btn dpx-swatch" type="button" data-dpx-index={i} disabled>
+            <span class="dpx-chip" style={`background: ${c.hex}`} />
+            {c.name}
+          </button>
+        ))
+      }
+      <button class="btn dpx-swatch" type="button" data-dpx-index={COLOURS.length} disabled>
+        <span id="dpx-custom-chip" class="dpx-chip" style={`background: ${DEFAULT_CUSTOM}`}></span>
+        Custom
+      </button>
+    </div>
+  </div>
+
+  <div class="field-row dpx-row">
+    <div class="field">
+      <label for="dpx-custom">Custom colour</label>
+      <input id="dpx-custom" class="dpx-color" type="color" value={DEFAULT_CUSTOM} />
+    </div>
+    <button id="dpx-start" class="btn btn-primary" type="button" disabled>Start full-screen test</button>
+  </div>
+
+  <p id="dpx-error" class="field-error" role="alert"></p>
+  <p id="dpx-status" class="field-hint" aria-live="polite">
+    In the test, click, tap or press Space for the next colour, Left arrow to go back and Esc to leave. Look at
+    each colour from a normal viewing distance, section by section.
+  </p>
+
+  <ul class="result-list dpx-legend">
+    <li><span>Dead pixel</span><span>Black on every colour, clearest on white</span></li>
+    <li><span>Stuck pixel</span><span>Always red, green or blue, clearest on black</span></li>
+    <li><span>Hot pixel</span><span>Always white, clearest on black</span></li>
+  </ul>
+
+  <details class="dpx-ex">
+    <summary>Stuck pixel exerciser (flashing, off by default)</summary>
+    <div class="dpx-ex-body">
+      <p class="dpx-warning" id="dpx-warning">
+        <strong>Photosensitivity warning.</strong> The exerciser flashes red, green, blue, white and black many times
+        a second. Do not use it if you, or anyone who can see the screen, has photosensitive epilepsy or has ever
+        had a seizure or migraine triggered by flashing light. Look away while it runs, and stop at once if you
+        feel dizzy, sick or unwell.
+      </p>
+      <label class="checkbox-row">
+        <input type="checkbox" id="dpx-consent" aria-describedby="dpx-warning" />
+        I have read the warning and want to enable the flashing exerciser
+      </label>
+      <div class="field-row">
+        <div class="field">
+          <label for="dpx-size">Square size</label>
+          <select id="dpx-size" class="select">
+            <option value="30">30 px</option>
+            <option value="60" selected>60 px</option>
+            <option value="100">100 px</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="dpx-minutes">Stop after</label>
+          <select id="dpx-minutes" class="select">
+            <option value="1">1 minute</option>
+            <option value="5" selected>5 minutes</option>
+            <option value="10">10 minutes</option>
+            <option value="20">20 minutes</option>
+          </select>
+        </div>
+        <button id="dpx-ex-start" class="btn" type="button" disabled>Open exerciser</button>
+      </div>
+      <p class="field-hint">
+        The exerciser opens on a black screen with a still grey square. Drag the square over the stuck pixel (or
+        tap where it is), then press Start flashing. Only the square flashes; the rest of the screen stays black.
+      </p>
+      <p id="dpx-motion-note" class="field-hint" hidden>
+        Your device is set to reduce motion. The exerciser never starts by itself; it flashes only after you press
+        Start flashing.
+      </p>
+    </div>
+  </details>
+
+  <div
+    id="dpx-screen"
+    class="dpx-screen"
+    role="dialog"
+    aria-modal="true"
+    aria-label="Dead pixel test screen"
+    tabindex="-1"
+    hidden
+  >
+    <p id="dpx-label" class="dpx-label dpx-faded" aria-live="polite"></p>
+    <div id="dpx-square" class="dpx-square" hidden></div>
+    <div id="dpx-bar" class="dpx-bar" hidden>
+      <span id="dpx-bar-text"></span>
+      <button id="dpx-flash" class="btn btn-sm" type="button" hidden>Start flashing</button>
+      <button id="dpx-exit" class="btn btn-sm" type="button">Exit</button>
+    </div>
+  </div>
+</div>
+
+<style>
+  .dpx-swatch {
+    gap: var(--s-2);
+  }
+
+  .dpx-chip {
+    width: 0.95rem;
+    height: 0.95rem;
+    border-radius: 3px;
+    box-shadow: inset 0 0 0 1px var(--border-strong);
+    flex-shrink: 0;
+  }
+
+  .dpx-row {
+    align-items: end;
+  }
+
+  #dpx-error:empty {
+    display: none;
+  }
+
+  .dpx-color {
+    width: 4.5rem;
+    height: 2.4rem;
+    padding: 0.2rem;
+    background: var(--bg-inset);
+    border: 1px solid var(--border);
+    border-radius: var(--r-m);
+    cursor: pointer;
+  }
+
+  .dpx-color:focus-visible {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-subtle);
+  }
+
+  .dpx-legend li > span:first-child {
+    font-family: var(--font-ui);
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  .dpx-legend li > span:last-child {
+    font-family: var(--font-ui);
+    color: var(--text-muted);
+    text-align: right;
+  }
+
+  .dpx-ex {
+    border-top: 1px solid var(--border);
+    padding-top: var(--s-4);
+  }
+
+  .dpx-ex summary {
+    cursor: pointer;
+    font-weight: 600;
+    font-size: 0.92rem;
+    color: var(--text);
+  }
+
+  .dpx-ex-body {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s-4);
+    margin-top: var(--s-4);
+  }
+
+  .dpx-warning {
+    margin: 0;
+    padding: var(--s-3) var(--s-4);
+    border-left: 3px solid var(--danger);
+    background: var(--danger-subtle);
+    border-radius: var(--r-s);
+    color: var(--text-body);
+    font-size: 0.9rem;
+    line-height: 1.5;
+  }
+
+  .dpx-warning strong {
+    color: var(--danger);
+  }
+
+  .dpx-screen {
+    position: fixed;
+    inset: 0;
+    z-index: 2147483000;
+    width: 100vw;
+    height: 100vh;
+    height: 100dvh;
+    background: #000000;
+    outline: none;
+    touch-action: none;
+    user-select: none;
+    overflow: hidden;
+  }
+
+  .dpx-screen[hidden] {
+    display: none;
+  }
+
+  .dpx-screen.dpx-nocursor,
+  .dpx-screen.dpx-nocursor * {
+    cursor: none;
+  }
+
+  .dpx-label {
+    position: absolute;
+    top: var(--s-4);
+    left: 50%;
+    transform: translateX(-50%);
+    max-width: calc(100% - 2rem);
+    margin: 0;
+    padding: 0.35rem 0.8rem;
+    font-size: 0.85rem;
+    color: var(--text);
+    background: var(--bg-raised);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--r-m);
+    pointer-events: none;
+    transition: opacity 400ms var(--ease-ui);
+  }
+
+  .dpx-label:empty,
+  .dpx-label.dpx-faded {
+    opacity: 0;
+  }
+
+  .dpx-square {
+    position: absolute;
+    top: 0;
+    left: 0;
+    background: #808080;
+    box-shadow: 0 0 0 1px var(--border-strong);
+    cursor: grab;
+  }
+
+  .dpx-square[hidden] {
+    display: none;
+  }
+
+  .dpx-bar {
+    position: absolute;
+    left: 50%;
+    bottom: var(--s-4);
+    transform: translateX(-50%);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: var(--s-2) var(--s-3);
+    width: max-content;
+    max-width: calc(100% - 2rem);
+    padding: var(--s-2) var(--s-3);
+    font-size: 0.85rem;
+    color: var(--text);
+    background: var(--bg-raised);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--r-m);
+    box-shadow: var(--shadow-pop);
+  }
+
+  .dpx-bar[hidden] {
+    display: none;
+  }
+
+  .dpx-bar #dpx-bar-text {
+    max-width: 42ch;
+  }
+
+  :global(html.dpx-lock) {
+    overflow: hidden;
+  }
+
+  @media (max-width: 34rem) {
+    .dpx-legend li {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 0.1rem;
+    }
+
+    .dpx-legend li > span:last-child {
+      text-align: left;
+    }
+  }
+</style>
+
+<script src="./client.ts"></script>
