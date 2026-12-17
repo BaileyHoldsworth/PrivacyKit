@@ -1,0 +1,283 @@
+<div class="tool" data-tool="fill-pdf-form">
+  <div
+    id="fpf-dropzone"
+    class="dropzone"
+    tabindex="0"
+    role="button"
+    aria-label="Choose a PDF form to fill. Press Enter to browse, or drag and drop one PDF onto this area."
+  >
+    <strong id="fpf-drop-title">Drop a PDF form here or click to browse</strong><br />
+    <span class="field-hint">One file at a time, up to 200 MB. Filled in and saved on this device.</span>
+  </div>
+
+  <div class="stat-row" aria-live="polite">
+    <div class="stat fpf-stat-file">
+      <div class="stat-label">File</div>
+      <div class="stat-value fpf-stat-name" id="fpf-stat-name">–</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Pages</div>
+      <div class="stat-value" id="fpf-stat-pages">–</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Fillable fields</div>
+      <div class="stat-value" id="fpf-stat-fields">–</div>
+    </div>
+  </div>
+
+  <p id="fpf-error" class="field-error fpf-error" role="alert"></p>
+  <p id="fpf-note" class="fpf-note" aria-live="polite" hidden></p>
+
+  <div class="fpf-layout">
+    <div class="pane-group fpf-fields-wrap">
+      <div class="pane-toolbar">
+        <span class="pane-label" id="fpf-fields-label">Form fields</span>
+        <div class="pane-actions">
+          <button id="fpf-reset" class="btn btn-ghost btn-sm" type="button" disabled>Reset to original</button>
+        </div>
+      </div>
+      <div id="fpf-form" class="fpf-fields" role="group" aria-labelledby="fpf-fields-label">
+        <p class="fpf-empty">
+          Each fillable field in the PDF appears here as an ordinary input: text boxes, tick boxes, option buttons and
+          drop-down lists, grouped by page in reading order. Focus one to see where it sits on the page.
+        </p>
+      </div>
+    </div>
+
+    <div class="pane-group fpf-preview-wrap">
+      <div class="pane-toolbar">
+        <span class="pane-label" id="fpf-preview-label">Preview</span>
+        <div class="pane-actions fpf-pager">
+          <button id="fpf-prev" class="btn btn-ghost btn-sm" type="button" disabled>Previous page</button>
+          <span id="fpf-page-label" class="fpf-page-label">Page – of –</span>
+          <button id="fpf-next" class="btn btn-ghost btn-sm" type="button" disabled>Next page</button>
+        </div>
+      </div>
+      <div id="fpf-preview" class="fpf-preview" role="img" aria-label="Page preview. Open a PDF form to see its first page.">
+        <span class="fpf-preview-empty">The first page of your form shows here.</span>
+      </div>
+      <button id="fpf-refresh" class="btn btn-sm" type="button" disabled>Show my answers in the preview</button>
+    </div>
+  </div>
+
+  <div class="pane-group">
+    <label class="checkbox-row">
+      <input id="fpf-flatten" type="checkbox" aria-describedby="fpf-flatten-hint" />
+      Flatten the form after filling
+    </label>
+    <p id="fpf-flatten-hint" class="field-hint">
+      Flattening draws each answer into the page itself and removes the fields, so nobody can change the answers later
+      and every viewer shows them the same way. Leave it off if you or someone else still needs to edit the form.
+    </p>
+  </div>
+
+  <div class="action-row">
+    <button id="fpf-save" class="btn btn-primary" type="button" disabled>Fill and download</button>
+    <button id="fpf-clear" class="btn btn-ghost" type="button" disabled>Clear</button>
+  </div>
+
+  <p id="fpf-status" class="field-hint" aria-live="polite">
+    Open a PDF that has fillable fields. Nothing is saved until you press Fill and download.
+  </p>
+</div>
+
+<style>
+  .dropzone.is-compact {
+    padding: var(--s-4) var(--s-5);
+  }
+
+  .fpf-error:empty {
+    display: none;
+  }
+
+  .fpf-stat-name {
+    font-size: 0.95rem;
+  }
+
+  @media (max-width: 560px) {
+    .fpf-stat-file {
+      grid-column: 1 / -1;
+    }
+  }
+
+  .fpf-note {
+    margin: 0;
+    padding: var(--s-3) var(--s-4);
+    border: 1px solid var(--warn);
+    border-radius: var(--r-m);
+    background: var(--warn-subtle);
+    color: var(--text-body);
+    font-size: 0.9rem;
+    line-height: 1.5;
+  }
+
+  /* Fields on the left, the page on the right; stacked on narrow screens with
+     the preview first so the page is visible while filling. */
+  .fpf-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-areas: 'fields preview';
+    gap: var(--s-5);
+    align-items: start;
+  }
+
+  .fpf-fields-wrap {
+    grid-area: fields;
+    min-width: 0;
+  }
+
+  .fpf-preview-wrap {
+    grid-area: preview;
+    min-width: 0;
+    position: sticky;
+    top: calc(var(--header-h) + var(--s-3));
+  }
+
+  @media (max-width: 760px) {
+    .fpf-layout {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-areas:
+        'preview'
+        'fields';
+    }
+
+    .fpf-preview-wrap {
+      position: static;
+    }
+  }
+
+  .fpf-fields {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s-4);
+  }
+
+  .fpf-empty {
+    margin: 0;
+    padding: var(--s-5) var(--s-4);
+    border: 1px dashed var(--border-strong);
+    border-radius: var(--r-m);
+    color: var(--text-muted);
+    font-size: 0.9rem;
+    line-height: 1.5;
+  }
+
+  .fpf-fields :global(.fpf-page) {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s-4);
+    margin: 0;
+    padding: var(--s-4);
+    border: 1px solid var(--border);
+    border-radius: var(--r-m);
+    min-width: 0;
+  }
+
+  .fpf-fields :global(.fpf-page > legend) {
+    padding: 0 var(--s-1);
+    font-size: 0.84rem;
+    font-weight: 600;
+    color: var(--text-muted);
+  }
+
+  .fpf-fields :global(.fpf-field.is-active > label),
+  .fpf-fields :global(.fpf-field.is-active > legend) {
+    color: var(--accent);
+  }
+
+  .fpf-fields :global(fieldset.fpf-field) {
+    margin: 0;
+    padding: 0;
+    border: none;
+    min-width: 0;
+  }
+
+  .fpf-fields :global(fieldset.fpf-field > legend) {
+    padding: 0 0 0.35rem;
+    font-size: 0.84rem;
+    font-weight: 600;
+    color: var(--text);
+  }
+
+  .fpf-fields :global(.fpf-choices) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-2) var(--s-4);
+  }
+
+  .fpf-fields :global(.fpf-name) {
+    font-family: var(--font-mono);
+    font-size: 0.74rem;
+    overflow-wrap: anywhere;
+  }
+
+  .fpf-fields :global(.field-error:empty) {
+    display: none;
+  }
+
+  .fpf-fields :global(select[multiple]) {
+    padding-right: 0.75rem;
+    background-image: none;
+  }
+
+  .fpf-preview-wrap > .pane-toolbar {
+    flex-wrap: wrap;
+  }
+
+  .fpf-pager {
+    align-items: center;
+    flex-wrap: wrap;
+  }
+
+  .fpf-pager .btn {
+    white-space: nowrap;
+  }
+
+  .fpf-page-label {
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .fpf-preview {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 14rem;
+    background: var(--bg-inset);
+    border: 1px solid var(--border);
+    border-radius: var(--r-m);
+    overflow: hidden;
+  }
+
+  .fpf-preview-empty {
+    padding: var(--s-5);
+    color: var(--text-faint);
+    font-size: 0.88rem;
+    text-align: center;
+  }
+
+  .fpf-preview :global(.fpf-sheet) {
+    position: relative;
+    width: 100%;
+    line-height: 0;
+  }
+
+  .fpf-preview :global(.fpf-sheet canvas) {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+
+  .fpf-preview :global(.fpf-hit) {
+    position: absolute;
+    border: 2px solid var(--accent);
+    border-radius: 2px;
+    background: var(--accent-subtle);
+    pointer-events: none;
+  }
+</style>
+
+<script src="./client.ts"></script>
