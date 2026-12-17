@@ -1,0 +1,232 @@
+---
+import { KEYBOARD, placeKeys } from './client';
+
+const CHEVRONS = {
+  up: 'M6 15l6 -6l6 6',
+  down: 'M6 9l6 6l6 -6',
+  left: 'M15 6l-6 6l6 6',
+  right: 'M9 6l6 6l-6 6',
+} as const;
+
+const blocks = KEYBOARD.map((b) => ({ id: b.id, cols: b.width * 4, keys: placeKeys(b) }));
+const total = blocks.reduce((n, b) => n + b.keys.length, 0);
+---
+
+<div class="tool" data-tool="keyboard-tester">
+  <div class="pane-toolbar kbt-toolbar">
+    <p id="kbt-status" class="field-hint kbt-status">
+      Click the keyboard below, or press Tab until it is outlined, then press any key. Keys are only captured while
+      it has focus.
+    </p>
+    <button id="kbt-reset" class="btn btn-sm" type="button" disabled>Reset test</button>
+  </div>
+
+  <div
+    id="kbt-area"
+    class="kbt-area"
+    tabindex="0"
+    role="application"
+    aria-label="Keyboard test area. Press keys to test them; press Escape twice to leave."
+    aria-describedby="kbt-status"
+  >
+    <div class="kbt-blocks" aria-hidden="true">
+      {
+        blocks.map((b) => (
+          <div class={`kbt-block kbt-block-${b.id}`} style={`--cols: ${b.cols}`}>
+            {b.keys.map(({ key, col, span, row, rowSpan }) => (
+              <span
+                class={`kbt-k${key.label.length === 1 ? ' kbt-char' : ''}`}
+                data-code={key.code}
+                title={key.code}
+                style={`grid-column: ${col} / span ${span}; grid-row: ${row} / span ${rowSpan}`}
+              >
+                {key.chevron ? (
+                  <svg class="kbt-chev" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                    <path d={CHEVRONS[key.chevron]} />
+                  </svg>
+                ) : key.short ? (
+                  <>
+                    <span class="kbt-l kbt-long">{key.label}</span>
+                    <span class="kbt-short">{key.short}</span>
+                  </>
+                ) : (
+                  <span class="kbt-l">{key.label}</span>
+                )}
+              </span>
+            ))}
+          </div>
+        ))
+      }
+    </div>
+  </div>
+
+  <div class="kbt-lines">
+    <p id="kbt-held-list" class="field-hint">Holding: nothing. Press and hold several keys to check rollover.</p>
+    <p id="kbt-locks" class="field-hint"></p>
+    <p id="kbt-note" class="field-hint"></p>
+  </div>
+
+  <div class="pane-group">
+    <span class="pane-label" id="kbt-last-label">Last key event</span>
+    <div class="stat-row kbt-stats" aria-labelledby="kbt-last-label" aria-live="polite">
+      <div class="stat"><div class="stat-label">event.key</div><div class="stat-value" id="kbt-key">–</div></div>
+      <div class="stat"><div class="stat-label">event.code</div><div class="stat-value" id="kbt-code">–</div></div>
+      <div class="stat"><div class="stat-label">keyCode (legacy)</div><div class="stat-value" id="kbt-keycode">–</div></div>
+      <div class="stat"><div class="stat-label">Location</div><div class="stat-value" id="kbt-location">–</div></div>
+      <div class="stat"><div class="stat-label">Repeat</div><div class="stat-value" id="kbt-repeat">–</div></div>
+    </div>
+  </div>
+
+  <div class="stat-row kbt-stats">
+    <div class="stat"><div class="stat-label">Keys tested</div><div class="stat-value" id="kbt-tested">0 / {total}</div></div>
+    <div class="stat"><div class="stat-label">Held right now</div><div class="stat-value" id="kbt-held">0</div></div>
+    <div class="stat"><div class="stat-label">Most held at once</div><div class="stat-value" id="kbt-max">0</div></div>
+  </div>
+  <p id="kbt-other" class="field-hint" aria-live="polite"></p>
+</div>
+
+<style>
+  [data-tool='keyboard-tester'] .kbt-toolbar {
+    align-items: flex-start;
+  }
+
+  [data-tool='keyboard-tester'] .kbt-status {
+    max-width: 60ch;
+  }
+
+  [data-tool='keyboard-tester'] .kbt-toolbar .btn {
+    flex-shrink: 0;
+  }
+
+  .kbt-area {
+    container: kbt / inline-size;
+    padding: var(--s-3);
+    background: var(--bg-inset);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--r-m);
+    cursor: pointer;
+    transition:
+      border-color var(--dur-ui) var(--ease-ui),
+      box-shadow var(--dur-ui) var(--ease-ui);
+  }
+
+  .kbt-area:focus {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-subtle);
+  }
+
+  /* Narrow: the main block fills the width; navigation and numpad wrap below
+     at a slightly larger size so their labels stay legible. */
+  .kbt-blocks {
+    --u: min(2.6rem, calc(100cqi / 15.1));
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: calc(var(--u) * 0.5);
+  }
+
+  .kbt-block-nav,
+  .kbt-block-pad {
+    --u: min(2.6rem, calc(100cqi / 15.1 * 1.4));
+  }
+
+  @container kbt (min-width: 40rem) {
+    .kbt-blocks,
+    .kbt-block-nav,
+    .kbt-block-pad {
+      --u: min(2.6rem, calc(100cqi / 23.2));
+    }
+
+    .kbt-blocks {
+      flex-wrap: nowrap;
+    }
+
+    .kbt-short {
+      display: none;
+    }
+  }
+
+  @container kbt (max-width: 39.99rem) {
+    .kbt-long {
+      display: none;
+    }
+  }
+
+  .kbt-block {
+    display: grid;
+    grid-template-columns: repeat(var(--cols), calc(var(--u) / 4));
+    grid-template-rows: var(--u) calc(var(--u) * 0.5) repeat(5, var(--u));
+  }
+
+  .kbt-k {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 0;
+    margin: max(1px, calc(var(--u) * 0.05));
+    overflow: hidden;
+    white-space: nowrap;
+    font-size: max(0.5rem, calc(var(--u) * 0.3));
+    letter-spacing: -0.01em;
+    line-height: 1;
+    color: var(--text-muted);
+    background: var(--bg-raised);
+    border: 1px solid var(--border-strong);
+    border-bottom-width: 2px;
+    border-radius: var(--r-s);
+    user-select: none;
+    transition:
+      background 120ms var(--ease-ui),
+      color 120ms var(--ease-ui);
+  }
+
+  .kbt-char {
+    font-size: max(0.55rem, calc(var(--u) * 0.4));
+    font-family: var(--font-mono);
+  }
+
+  .kbt-chev {
+    width: calc(var(--u) * 0.42);
+    height: calc(var(--u) * 0.42);
+  }
+
+  .kbt-k.kbt-tested {
+    color: var(--text);
+    background: color-mix(in oklab, var(--accent) 20%, var(--bg-raised));
+    border-color: var(--accent-border);
+  }
+
+  .kbt-k.kbt-down {
+    color: var(--accent-contrast);
+    background: var(--accent);
+    border-color: var(--accent-strong);
+    border-bottom-width: 1px;
+    transition: none;
+  }
+
+  .kbt-lines {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s-1);
+    margin-top: calc(-1 * var(--s-2));
+  }
+
+  .kbt-lines p:empty,
+  [data-tool='keyboard-tester'] #kbt-other:empty {
+    display: none;
+  }
+
+  [data-tool='keyboard-tester'] .stat-value {
+    font-size: 1rem;
+  }
+
+  /* Two-column stat rows on phones: let an odd last stat take the full row. */
+  @media (max-width: 31rem) {
+    .kbt-stats > .stat:last-child:nth-child(odd) {
+      grid-column: 1 / -1;
+    }
+  }
+</style>
+
+<script src="./client.ts"></script>
