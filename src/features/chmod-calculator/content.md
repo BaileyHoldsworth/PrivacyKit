@@ -16,6 +16,7 @@ keywords:
   - symbolic permissions
 icon: lock-access
 related:
+  - docker-run-to-compose
   - number-base-converter
   - subnet-calculator
   - cron-builder
