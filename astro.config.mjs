@@ -32,6 +32,9 @@ export default defineConfig({
   output: 'static',
   build: {
     format: 'directory',
+    // Inline the CSS (about 9 KB gzipped) so first paint doesn't wait on a
+    // second round trip; mobile lab FCP was ~3s with the stylesheet blocking.
+    inlineStylesheets: 'always',
   },
   markdown: {
     rehypePlugins: [rehypeTableAlign],
