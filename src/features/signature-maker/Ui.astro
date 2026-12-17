@@ -1,0 +1,293 @@
+---
+/**
+ * Typed-signature styles. Every stack lists handwriting faces that ship with
+ * an operating system (macOS/iOS first, then Windows, then Linux) and ends in
+ * a generic family, so nothing is ever downloaded.
+ */
+const STYLES = [
+  { id: 'script', label: 'Flowing script', family: "'Snell Roundhand', 'Segoe Script', 'URW Chancery L', 'Z003', cursive", italic: false },
+  { id: 'copperplate', label: 'Formal copperplate', family: "'Savoye LET', Gabriola, 'Snell Roundhand', 'Segoe Script', cursive", italic: false },
+  { id: 'casual', label: 'Casual hand', family: "'Bradley Hand', 'Segoe Print', 'Ink Free', Noteworthy, cursive", italic: false },
+  { id: 'brush', label: 'Brush pen', family: "SignPainter, 'Brush Script MT', 'MV Boli', 'Segoe Print', cursive", italic: false },
+  { id: 'chancery', label: 'Calligraphic', family: "'Apple Chancery', 'Lucida Calligraphy', 'Monotype Corsiva', 'URW Chancery L', cursive", italic: false },
+  { id: 'italic', label: 'Formal italic', family: "'Palatino Linotype', Palatino, 'Book Antiqua', 'URW Palladio L', Georgia, serif", italic: true },
+];
+---
+
+<div class="tool" data-tool="signature-maker">
+  <div class="action-row" role="group" aria-label="How to make the signature">
+    <button id="sig-tab-draw" class="btn btn-primary btn-sm" type="button" aria-pressed="true" aria-controls="sig-panel-draw">Draw it</button>
+    <button id="sig-tab-type" class="btn btn-sm" type="button" aria-pressed="false" aria-controls="sig-panel-type">Type your name</button>
+  </div>
+
+  <div id="sig-panel-draw" class="pane-group">
+    <div class="sig-paper sig-pad-wrap">
+      <canvas
+        id="sig-pad"
+        class="sig-pad"
+        width="1000"
+        height="500"
+        role="img"
+        aria-label="Signature drawing area, empty. Sign with a mouse, pen or finger."
+        aria-describedby="sig-pad-hint"></canvas>
+      <span class="sig-line" aria-hidden="true">Sign above the line</span>
+    </div>
+    <div class="action-row">
+      <button id="sig-undo" class="btn btn-sm" type="button" disabled>Undo stroke</button>
+      <button id="sig-clear" class="btn btn-ghost btn-sm" type="button" disabled>Clear</button>
+    </div>
+    <p id="sig-pad-hint" class="field-hint">
+      Draw with a mouse, trackpad, stylus or finger; strokes are smoothed as you go. Using only a keyboard? Switch to Type your name.
+    </p>
+  </div>
+
+  <div id="sig-panel-type" class="pane-group" hidden>
+    <div class="field">
+      <label for="sig-name">Your name</label>
+      <input id="sig-name" class="pane" type="text" maxlength="60" autocomplete="name" spellcheck="false" placeholder="e.g. Marguerite Okafor" />
+    </div>
+    <fieldset class="sig-styles">
+      <legend class="pane-label">Handwriting style</legend>
+      <div class="sig-style-list">
+        {
+          STYLES.map((s, i) => (
+            <label class="sig-style">
+              <input type="radio" name="sig-style" value={s.id} checked={i === 0} data-family={s.family} data-italic={s.italic ? '1' : '0'} />
+              <span class="sig-style-body">
+                <span class="sig-sample" style={`font-family: ${s.family};${s.italic ? ' font-style: italic;' : ''}`}>Your name</span>
+                <span class="sig-style-meta">
+                  {s.label} · <span class="sig-font-used" data-style={s.id}>system font</span>
+                </span>
+              </span>
+            </label>
+          ))
+        }
+      </div>
+    </fieldset>
+    <p class="field-hint">
+      These styles use handwriting fonts already installed on your device (Snell Roundhand and Savoye on Apple systems, Segoe Script
+      and Segoe Print on Windows), so another computer may show different ones. No font files are downloaded.
+    </p>
+  </div>
+
+  <div class="field-row sig-options">
+    <fieldset class="sig-ink">
+      <legend class="pane-label">Pen colour</legend>
+      <div class="sig-ink-row">
+        <label class="checkbox-row"><input type="radio" name="sig-ink" value="#111111" checked /> Black</label>
+        <label class="checkbox-row"><input type="radio" name="sig-ink" value="#1b3a8c" /> Blue</label>
+        <label class="checkbox-row"><input type="radio" name="sig-ink" value="custom" id="sig-ink-custom" /> Custom</label>
+        <input id="sig-ink-pick" class="sig-swatch" type="color" value="#5a1f6b" aria-label="Custom pen colour" />
+      </div>
+    </fieldset>
+    <div class="field sig-grow" id="sig-width-field">
+      <label for="sig-width">Pen width: <span id="sig-width-value" class="range-value">3</span></label>
+      <div class="range-row">
+        <input id="sig-width" type="range" min="1" max="10" step="1" value="3" />
+      </div>
+    </div>
+    <label class="checkbox-row" id="sig-vary-row">
+      <input type="checkbox" id="sig-vary" checked /> Vary width with pressure or speed
+    </label>
+  </div>
+
+  <div class="field-row">
+    <label class="checkbox-row"><input type="checkbox" id="sig-trim" checked /> Trim empty space around the signature</label>
+    <div class="field">
+      <label for="sig-scale">PNG resolution</label>
+      <select id="sig-scale" class="select">
+        <option value="1">Standard (1×)</option>
+        <option value="2" selected>High (2×)</option>
+        <option value="4">Print (4×)</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="pane-group">
+    <div class="pane-toolbar sig-toolbar">
+      <span class="pane-label">Your signature</span>
+      <div class="pane-actions">
+        <button id="sig-copy" class="btn btn-ghost btn-sm" type="button" disabled>Copy image</button>
+        <button id="sig-svg" class="btn btn-ghost btn-sm" type="button" disabled>Download SVG</button>
+        <button id="sig-png" class="btn btn-primary btn-sm" type="button" disabled>Download PNG</button>
+      </div>
+    </div>
+    <div class="stat-row" aria-live="polite">
+      <div class="stat">
+        <div class="stat-label">PNG size</div>
+        <div class="stat-value" id="sig-stat-size">–</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label" id="sig-stat-count-label">Strokes</div>
+        <div class="stat-value" id="sig-stat-count">0</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">Line width from</div>
+        <div class="stat-value sig-stat-small" id="sig-stat-input">–</div>
+      </div>
+    </div>
+    <p id="sig-status" class="field-hint" aria-live="polite">Draw your signature in the box above, or type your name instead.</p>
+    <p id="sig-error" class="field-error" role="alert"></p>
+    <p class="field-hint">
+      Both downloads have a transparent background, so the signature sits on any document colour. To place it straight onto a
+      contract, use <a href="/tools/sign-pdf/">Sign PDF</a>.
+    </p>
+  </div>
+</div>
+
+<style>
+  /* The signing surface stays paper-white in both themes: the ink colour is
+     the real output colour and must be judged against white. */
+  .sig-paper {
+    position: relative;
+    background: #fbfaf6;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--r-m);
+  }
+
+  .sig-pad {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 2 / 1;
+    touch-action: none;
+    cursor: crosshair;
+    border-radius: var(--r-m);
+  }
+
+  .sig-line {
+    position: absolute;
+    left: 7%;
+    right: 7%;
+    top: 74%;
+    border-top: 1px solid rgb(0 0 0 / 0.22);
+    padding-top: 0.3rem;
+    font-size: 0.72rem;
+    color: #8a8478;
+    pointer-events: none;
+    user-select: none;
+  }
+
+  .sig-styles {
+    border: none;
+    margin: 0;
+    padding: 0;
+    min-width: 0;
+  }
+
+  .sig-styles > legend {
+    padding: 0;
+    margin-bottom: var(--s-2);
+  }
+
+  .sig-style-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+    gap: var(--s-2);
+  }
+
+  .sig-style {
+    display: flex;
+    align-items: center;
+    gap: var(--s-3);
+    padding: var(--s-2) var(--s-3);
+    background: #fbfaf6;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--r-m);
+    cursor: pointer;
+    min-width: 0;
+  }
+
+  .sig-style:has(input:checked) {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 2px var(--accent-border);
+  }
+
+  .sig-style input {
+    width: 1.05rem;
+    height: 1.05rem;
+    flex: none;
+    accent-color: var(--accent);
+  }
+
+  .sig-style-body {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  .sig-sample {
+    font-size: var(--sig-sample-size, 2rem);
+    line-height: 1.35;
+    min-height: 2.7rem;
+    color: var(--sig-ink, #111111);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .sig-style-meta {
+    font-size: 0.75rem;
+    color: #6b665c;
+  }
+
+  .sig-options {
+    align-items: center;
+  }
+
+  .sig-ink {
+    border: none;
+    margin: 0;
+    padding: 0;
+    min-width: 0;
+  }
+
+  .sig-ink > legend {
+    padding: 0;
+    margin-bottom: var(--s-2);
+  }
+
+  .sig-ink-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--s-3);
+  }
+
+  .sig-swatch {
+    width: 2.4rem;
+    height: 2rem;
+    padding: 2px;
+    border: 1px solid var(--border);
+    border-radius: var(--r-s);
+    background: var(--bg-inset);
+    cursor: pointer;
+  }
+
+  .sig-grow {
+    flex: 1 1 12rem;
+  }
+
+  .sig-toolbar {
+    flex-wrap: wrap;
+  }
+
+  .sig-toolbar .pane-actions {
+    flex-wrap: wrap;
+  }
+
+  .sig-toolbar .btn {
+    white-space: nowrap;
+  }
+
+  .sig-stat-small {
+    font-family: var(--font-ui);
+    font-size: 0.95rem;
+  }
+
+  .pane-group > .field-error:empty {
+    min-height: 0;
+  }
+</style>
+
+<script src="./client.ts"></script>
