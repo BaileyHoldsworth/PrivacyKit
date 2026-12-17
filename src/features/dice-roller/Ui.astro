@@ -1,0 +1,318 @@
+---
+import { distribution, mean, parseNotation, range, type Term } from './client';
+
+const sides = [4, 6, 8, 10, 12, 20, 100];
+const presets = [
+  { label: 'Advantage', expr: '2d20kh1' },
+  { label: 'Disadvantage', expr: '2d20kl1' },
+  { label: 'Ability score', expr: '4d6dl1' },
+  { label: 'Percentile', expr: '1d100' },
+];
+// Default roll facts, computed at build time with the client's own maths.
+const terms = (parseNotation('2d6') as { terms: Term[] }).terms;
+const [lo, hi] = range(terms);
+const avg = mean(distribution(terms)!);
+---
+
+<div class="tool" data-tool="dice-roller">
+  <div class="dice-pick">
+    <div class="field dice-count-field">
+      <label for="dice-count">Dice</label>
+      <select id="dice-count" class="select" disabled>
+        {Array.from({ length: 12 }, (_, i) => <option value={i + 1} selected={i === 1}>{i + 1}</option>)}
+      </select>
+    </div>
+    <div class="field dice-type-field">
+      <span class="dice-field-label" id="dice-type-label">Type</span>
+      <div class="action-row dice-types" role="group" aria-labelledby="dice-type-label">
+        {
+          sides.map((s) => (
+            <button
+              class={`btn btn-sm${s === 6 ? ' btn-primary' : ''}`}
+              type="button"
+              data-dice-sides={s}
+              aria-pressed={s === 6 ? 'true' : 'false'}
+              disabled
+            >
+              d{s}
+            </button>
+          ))
+        }
+      </div>
+    </div>
+  </div>
+
+  <div class="dice-roll-row">
+    <div class="field dice-notation-field">
+      <label for="dice-notation">Dice notation</label>
+      <input
+        id="dice-notation"
+        class="pane pane-mono"
+        type="text"
+        value="2d6"
+        autocomplete="off"
+        autocapitalize="off"
+        spellcheck="false"
+        aria-describedby="dice-notation-hint dice-error"
+      />
+    </div>
+    <button id="dice-roll" class="btn btn-primary dice-go" type="button" disabled>Roll</button>
+  </div>
+  <p id="dice-notation-hint" class="field-hint dice-hint">
+    Examples: <code>3d6+2</code>, <code>1d8+1d6</code>, <code>2d20kh1</code> keeps the highest, <code>4d6dl1</code> drops the lowest.
+    Up to 100 dice per roll.
+  </p>
+  <p id="dice-error" class="field-error" role="alert"></p>
+
+  <div class="dice-presets" role="group" aria-label="Common rolls">
+    {
+      presets.map((p) => (
+        <button class="btn btn-ghost btn-sm" type="button" data-dice-preset={p.expr} disabled>
+          {p.label} <code>{p.expr}</code>
+        </button>
+      ))
+    }
+  </div>
+
+  <div class="dice-result">
+    <ul id="dice-tray" class="dice-tray" aria-label="Dice rolled">
+      <li class="dice-die dice-blank"><span class="visually-hidden">d6, not rolled yet</span></li>
+      <li class="dice-die dice-blank"><span class="visually-hidden">d6, not rolled yet</span></li>
+    </ul>
+    <div class="dice-total-wrap" aria-live="polite">
+      <p id="dice-total" class="dice-total">–</p>
+      <p id="dice-detail" class="dice-detail">Press Roll, or Space when nothing else has focus.</p>
+    </div>
+  </div>
+
+  <div class="stat-row dice-stats" aria-live="polite">
+    <div class="stat"><div class="stat-label">Possible totals</div><div class="stat-value" id="dice-s-range">{lo}–{hi}</div></div>
+    <div class="stat"><div class="stat-label">Average total</div><div class="stat-value" id="dice-s-mean">{avg}</div></div>
+    <div class="stat"><div class="stat-label" id="dice-s-odds-label">Chance of this or more</div><div class="stat-value" id="dice-s-odds">–</div></div>
+  </div>
+
+  <div class="pane-group">
+    <div class="pane-toolbar">
+      <span class="pane-label" id="dice-history-label">History</span>
+      <div class="pane-actions">
+        <button id="dice-copy" class="btn btn-ghost btn-sm" type="button" data-copy-target="#dice-history-text" disabled>Copy</button>
+        <button id="dice-clear" class="btn btn-ghost btn-sm" type="button" disabled>Clear</button>
+      </div>
+    </div>
+    <ol id="dice-history" class="result-list dice-history" aria-labelledby="dice-history-label"></ol>
+    <span id="dice-history-text" hidden></span>
+  </div>
+
+  <style is:global>
+    [data-tool='dice-roller'] .dice-pick {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: end;
+      gap: var(--s-3) var(--s-4);
+    }
+    [data-tool='dice-roller'] .dice-count-field {
+      width: 5.5rem;
+    }
+    [data-tool='dice-roller'] .dice-field-label {
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: var(--text);
+    }
+    [data-tool='dice-roller'] .dice-types {
+      gap: var(--s-1);
+    }
+    [data-tool='dice-roller'] .dice-types .btn {
+      min-width: 2.65rem;
+      padding: 0.5rem 0.4rem;
+      font-family: var(--font-mono);
+    }
+    [data-tool='dice-roller'] .dice-roll-row {
+      display: flex;
+      align-items: end;
+      gap: var(--s-3);
+    }
+    [data-tool='dice-roller'] .dice-notation-field {
+      flex: 1 1 auto;
+      min-width: 0;
+      max-width: 24rem;
+    }
+    [data-tool='dice-roller'] .dice-notation-field .pane {
+      font-size: 1rem;
+    }
+    [data-tool='dice-roller'] .dice-go {
+      min-width: 7rem;
+      padding-block: 0.68rem;
+      font-size: 1rem;
+    }
+    [data-tool='dice-roller'] .dice-hint {
+      margin: calc(-1 * var(--s-3)) 0 0;
+    }
+    [data-tool='dice-roller'] #dice-error {
+      margin: calc(-1 * var(--s-4)) 0 0;
+    }
+    [data-tool='dice-roller'] #dice-error:empty {
+      display: none;
+    }
+    [data-tool='dice-roller'] .dice-presets {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--s-1) var(--s-2);
+      margin-top: calc(-1 * var(--s-2));
+    }
+    [data-tool='dice-roller'] .dice-presets .btn {
+      border-color: var(--border);
+    }
+    [data-tool='dice-roller'] .dice-presets code {
+      font-size: 0.78rem;
+      color: var(--text-faint);
+    }
+    [data-tool='dice-roller'] .dice-result {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: var(--s-4);
+      padding: var(--s-5) var(--s-3);
+      border-block: 1px solid var(--rule);
+    }
+    [data-tool='dice-roller'] .dice-tray {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: var(--s-3);
+      min-height: 4rem;
+    }
+    [data-tool='dice-roller'] .dice-die {
+      --die: 4rem;
+      width: var(--die);
+      height: var(--die);
+      position: relative;
+    }
+    [data-tool='dice-roller'] .dice-tray:has(> li:nth-child(13)) .dice-die {
+      --die: 2.9rem;
+    }
+    [data-tool='dice-roller'] .dice-tray:has(> li:nth-child(41)) .dice-die {
+      --die: 2.3rem;
+    }
+    [data-tool='dice-roller'] .dice-d6,
+    [data-tool='dice-roller'] .dice-blank {
+      display: grid;
+      grid-template: repeat(3, 1fr) / repeat(3, 1fr);
+      padding: calc(var(--die) * 0.15);
+      gap: calc(var(--die) * 0.03);
+      background: var(--bg-raised);
+      border: 2px solid var(--text);
+      border-radius: 18%;
+      box-shadow: 0 2px 0 var(--text);
+    }
+    [data-tool='dice-roller'] .dice-blank {
+      border-style: dashed;
+      border-color: var(--border-strong);
+      box-shadow: none;
+      background: var(--bg-inset);
+    }
+    [data-tool='dice-roller'] .dice-pip {
+      align-self: center;
+      justify-self: center;
+      width: 78%;
+      height: 78%;
+      border-radius: 50%;
+      background: var(--text);
+    }
+    [data-tool='dice-roller'] .dice-poly svg {
+      display: block;
+      width: 100%;
+      height: 100%;
+      overflow: visible;
+    }
+    [data-tool='dice-roller'] .dice-body {
+      fill: var(--bg-raised);
+      stroke: var(--text);
+      stroke-width: 4;
+      stroke-linejoin: round;
+    }
+    [data-tool='dice-roller'] .dice-facet {
+      fill: none;
+      stroke: var(--border-strong);
+      stroke-width: 2;
+      stroke-linejoin: round;
+    }
+    [data-tool='dice-roller'] .dice-num {
+      font-family: var(--font-display);
+      font-size: 34px;
+      font-weight: 500;
+      fill: var(--text);
+    }
+    [data-tool='dice-roller'] .dice-num-sm {
+      font-size: 27px;
+    }
+    [data-tool='dice-roller'] .dice-max.dice-d6 {
+      border-color: var(--accent);
+      box-shadow: 0 2px 0 var(--accent);
+    }
+    [data-tool='dice-roller'] .dice-max.dice-d6 .dice-pip {
+      background: var(--accent);
+    }
+    [data-tool='dice-roller'] .dice-max .dice-body {
+      stroke: var(--accent);
+    }
+    [data-tool='dice-roller'] .dice-max .dice-num {
+      fill: var(--accent);
+    }
+    [data-tool='dice-roller'] .dice-dropped {
+      opacity: 0.32;
+    }
+    [data-tool='dice-roller'] .dice-total-wrap {
+      text-align: center;
+    }
+    [data-tool='dice-roller'] .dice-total {
+      margin: 0;
+      font-family: var(--font-display);
+      font-size: clamp(3rem, 12vw, 4.5rem);
+      line-height: 1;
+      letter-spacing: -0.03em;
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+      transition: opacity var(--dur-ui) var(--ease-ui);
+    }
+    [data-tool='dice-roller'] .dice-total-pending {
+      opacity: 0.2;
+    }
+    [data-tool='dice-roller'] .dice-detail {
+      margin: var(--s-2) 0 0;
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      overflow-wrap: anywhere;
+    }
+    [data-tool='dice-roller'] .dice-stats {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+    [data-tool='dice-roller'] .dice-history {
+      max-height: 16rem;
+      overflow-y: auto;
+    }
+    [data-tool='dice-roller'] .dice-history li {
+      animation: none;
+      font-size: 0.82rem;
+    }
+    @media (max-width: 560px) {
+      [data-tool='dice-roller'] .dice-die {
+        --die: 3.3rem;
+      }
+      [data-tool='dice-roller'] .dice-tray:has(> li:nth-child(13)) .dice-die {
+        --die: 2.5rem;
+      }
+      [data-tool='dice-roller'] .dice-stats .stat {
+        padding: 0.65rem 0.7rem;
+      }
+      [data-tool='dice-roller'] .dice-stats .stat-value {
+        font-size: 1rem;
+      }
+    }
+  </style>
+</div>
+
+<script src="./client.ts"></script>
