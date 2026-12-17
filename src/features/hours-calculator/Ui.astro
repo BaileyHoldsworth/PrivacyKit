@@ -1,0 +1,201 @@
+<div class="tool" data-tool="hours-calculator">
+  <div class="action-row" role="group" aria-label="Calculator mode">
+    <button id="hrs-mode-shifts" class="btn btn-primary btn-sm" type="button" aria-pressed="true" disabled>Shifts</button>
+    <button id="hrs-mode-week" class="btn btn-sm" type="button" aria-pressed="false" disabled>Weekly timesheet</button>
+  </div>
+
+  <div class="pane-group">
+    <ol id="hrs-rows" class="hrs-rows" aria-label="Shifts">
+      <li class="hrs-row">
+        <span class="hrs-day">Shift 1</span>
+        <div class="field hrs-f">
+          <label for="hrs-start-0">Start</label>
+          <input id="hrs-start-0" class="pane pane-mono" type="time" value="09:00" />
+        </div>
+        <div class="field hrs-f">
+          <label for="hrs-end-0">End</label>
+          <input id="hrs-end-0" class="pane pane-mono" type="time" value="17:30" />
+        </div>
+        <div class="field hrs-f">
+          <label for="hrs-brk-0">Break (min)</label>
+          <input id="hrs-brk-0" class="pane pane-mono" type="number" inputmode="numeric" min="0" step="1" value="30" />
+        </div>
+        <output id="hrs-out-0" class="hrs-out" for="hrs-start-0 hrs-end-0 hrs-brk-0"><strong>8:00</strong> <span>8.00 h</span></output>
+        <button class="btn btn-ghost btn-sm hrs-del" type="button" disabled aria-label="Remove shift 1">Remove</button>
+      </li>
+    </ol>
+    <div class="action-row">
+      <button id="hrs-add" class="btn btn-sm" type="button" disabled>Add shift</button>
+      <button id="hrs-clear" class="btn btn-ghost btn-sm" type="button" disabled>Clear all</button>
+    </div>
+    <p id="hrs-error" class="field-error" role="alert"></p>
+  </div>
+
+  <fieldset class="hrs-opts">
+    <legend class="pane-label">Pay and overtime (optional)</legend>
+    <div class="field-row">
+      <div class="field hrs-opt">
+        <label for="hrs-rate">Hourly rate</label>
+        <input id="hrs-rate" class="pane pane-mono" type="number" inputmode="decimal" min="0" step="0.01" placeholder="e.g. 32.50" />
+      </div>
+      <div class="field hrs-opt">
+        <label for="hrs-ot">Overtime after (hours)</label>
+        <input id="hrs-ot" class="pane pane-mono" type="number" inputmode="decimal" min="0" step="0.25" placeholder="e.g. 38" />
+      </div>
+      <div class="field hrs-opt">
+        <label for="hrs-ot-basis">Overtime counted</label>
+        <select id="hrs-ot-basis" class="select">
+          <option value="week" selected>On the total</option>
+          <option value="day">Each shift</option>
+        </select>
+      </div>
+      <div class="field hrs-opt">
+        <label for="hrs-ot-mult">Overtime pay</label>
+        <select id="hrs-ot-mult" class="select">
+          <option value="1.25">1.25×</option>
+          <option value="1.5" selected>1.5×</option>
+          <option value="2">2×</option>
+        </select>
+      </div>
+    </div>
+    <p class="field-hint">Overtime is the time past the threshold, counted on the total or on each shift (each day in the weekly card), and paid at the chosen multiple of the rate: 1.5× is time and a half, 2× double time.</p>
+    <p id="hrs-opt-error" class="field-error" role="alert"></p>
+  </fieldset>
+
+  <div class="stat-row" aria-live="polite">
+    <div class="stat"><div class="stat-label">Total hours</div><div class="stat-value" id="hrs-total">8:00</div></div>
+    <div class="stat"><div class="stat-label">Decimal hours</div><div class="stat-value" id="hrs-decimal">8.00</div></div>
+    <div class="stat"><div class="stat-label">Overtime</div><div class="stat-value" id="hrs-overtime">–</div></div>
+    <div class="stat"><div class="stat-label">Total pay</div><div class="stat-value" id="hrs-pay">–</div></div>
+  </div>
+  <p id="hrs-detail" class="field-hint" aria-live="polite">1 shift counted. Add an hourly rate to see pay.</p>
+
+  <div class="pane-group">
+    <div class="pane-toolbar">
+      <span class="pane-label" id="hrs-summary-label">Summary</span>
+      <div class="pane-actions">
+        <button id="hrs-copy" class="btn btn-ghost btn-sm" type="button" data-copy-target="#hrs-summary" aria-label="Copy the summary as text">Copy</button>
+        <button id="hrs-csv" class="btn btn-ghost btn-sm" type="button" disabled>Download CSV</button>
+      </div>
+    </div>
+    <pre id="hrs-summary" class="pane pane-mono hrs-summary">Shift 1  09:00 to 17:30, 30 min break  8:00  (8.00 h)
+Total  8:00  (8.00 h)</pre>
+  </div>
+
+  <style is:global>
+    [data-tool='hours-calculator'] .hrs-rows {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      border: 1px solid var(--border);
+      border-radius: var(--r-m);
+      background: var(--bg-inset);
+    }
+    [data-tool='hours-calculator'] .hrs-row {
+      display: grid;
+      grid-template-columns: 6.5rem repeat(3, minmax(0, 1fr)) 8.5rem auto;
+      gap: var(--s-3);
+      align-items: end;
+      padding: var(--s-3) var(--s-4);
+    }
+    [data-tool='hours-calculator'] .hrs-row + .hrs-row {
+      border-top: 1px solid var(--border);
+    }
+    [data-tool='hours-calculator'] .hrs-day {
+      font-weight: 600;
+      font-size: 0.92rem;
+      padding-bottom: 0.7rem;
+      color: var(--text);
+    }
+    [data-tool='hours-calculator'] .hrs-f {
+      min-width: 0;
+    }
+    [data-tool='hours-calculator'] .hrs-f > label {
+      font-size: 0.76rem;
+      font-weight: 500;
+      color: var(--text-muted);
+    }
+    [data-tool='hours-calculator'] .hrs-f .pane {
+      min-width: 0;
+      padding-left: 0.6rem;
+      padding-right: 0.5rem;
+    }
+    [data-tool='hours-calculator'] .hrs-out {
+      display: flex;
+      flex-direction: column;
+      padding-bottom: 0.45rem;
+      font-family: var(--font-mono);
+      font-size: 0.85rem;
+      font-variant-numeric: tabular-nums;
+      color: var(--text-muted);
+      line-height: 1.3;
+    }
+    [data-tool='hours-calculator'] .hrs-out strong {
+      font-size: 1.05rem;
+      color: var(--text);
+    }
+    [data-tool='hours-calculator'] .hrs-out .hrs-bad {
+      font-family: var(--font-ui);
+      color: var(--danger);
+    }
+    [data-tool='hours-calculator'] .hrs-out .hrs-dim {
+      font-family: var(--font-ui);
+      color: var(--text-faint);
+    }
+    [data-tool='hours-calculator'] .hrs-del {
+      margin-bottom: 0.4rem;
+    }
+    [data-tool='hours-calculator'] .hrs-opts {
+      border: none;
+      margin: 0;
+      padding: 0;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: var(--s-2);
+    }
+    [data-tool='hours-calculator'] .hrs-opts legend {
+      padding: 0;
+      margin-bottom: var(--s-2);
+    }
+    [data-tool='hours-calculator'] .hrs-opt {
+      flex: 1 1 9.5rem;
+      min-width: 0;
+    }
+    [data-tool='hours-calculator'] #hrs-error:empty,
+    [data-tool='hours-calculator'] #hrs-opt-error:empty {
+      display: none;
+    }
+    [data-tool='hours-calculator'] .hrs-summary {
+      margin: 0;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      font-size: 0.82rem;
+    }
+    @media (max-width: 720px) {
+      [data-tool='hours-calculator'] .hrs-row {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        row-gap: var(--s-2);
+      }
+      [data-tool='hours-calculator'] .hrs-day {
+        grid-column: 1;
+        grid-row: 1;
+        padding-bottom: 0;
+        align-self: center;
+      }
+      [data-tool='hours-calculator'] .hrs-del {
+        grid-column: 2;
+        grid-row: 1;
+        justify-self: end;
+        margin: 0;
+      }
+      [data-tool='hours-calculator'] .hrs-out {
+        padding-bottom: 0.4rem;
+      }
+    }
+  </style>
+</div>
+
+<script src="./client.ts"></script>
