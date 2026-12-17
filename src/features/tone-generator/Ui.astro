@@ -1,0 +1,331 @@
+---
+const modes = [
+  { id: 'tone', label: 'Steady tone' },
+  { id: 'sweep', label: 'Sweep' },
+  { id: 'noise', label: 'Noise' },
+];
+const waves = [
+  { id: 'sine', label: 'Sine' },
+  { id: 'square', label: 'Square' },
+  { id: 'triangle', label: 'Triangle' },
+  { id: 'sawtooth', label: 'Sawtooth' },
+];
+const notes = ['C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'A♯', 'B'];
+const octaves = [0, 1, 2, 3, 4, 5, 6, 7, 8];
+const sliderStart = Math.round((Math.log(440) / Math.log(22000)) * 10000);
+const ticks = [
+  { f: 1, label: '1' },
+  { f: 10, label: '10' },
+  { f: 100, label: '100' },
+  { f: 1000, label: '1k' },
+  { f: 10000, label: '10k' },
+].map((t) => ({ ...t, pos: ((Math.log(t.f) / Math.log(22000)) * 100).toFixed(2) }));
+---
+
+<div class="tool" data-tool="tone-generator">
+  <div class="action-row" role="group" aria-label="What to play">
+    {
+      modes.map((m, i) => (
+        <button
+          class={`btn btn-sm${i === 0 ? ' btn-primary' : ''}`}
+          type="button"
+          data-tone-mode={m.id}
+          aria-pressed={i === 0 ? 'true' : 'false'}
+        >
+          {m.label}
+        </button>
+      ))
+    }
+  </div>
+
+  <div class="tone-readout-box">
+    <p class="tone-readout"><span id="tone-readout">440</span> <span id="tone-unit" class="tone-unit">Hz</span></p>
+    <p id="tone-detail" class="tone-detail">A4, exactly in tune · period 2.273 ms · wavelength 78.0 cm</p>
+    <p id="tone-error" class="field-error" role="alert"></p>
+
+    <div class="action-row tone-play-row">
+      <button id="tone-play" class="btn btn-primary" type="button" disabled>Play tone</button>
+    </div>
+    <p id="tone-status" class="field-hint" aria-live="polite">Stopped. Changes you make while a tone plays are heard straight away.</p>
+  </div>
+
+  <div class="field-row">
+    <div class="field tone-vol">
+      <label for="tone-volume">Volume: <span id="tone-volume-value" class="range-value">-20 dB</span></label>
+      <div class="range-row">
+        <input id="tone-volume" type="range" min="-60" max="0" step="1" value="-20" aria-valuetext="-20 decibels" aria-describedby="tone-hearing" />
+      </div>
+    </div>
+    <fieldset class="tone-fieldset">
+      <legend class="pane-label">Channel</legend>
+      <div class="field-row tone-radios">
+        <label class="checkbox-row"><input type="radio" name="tone-channel" value="left" /> Left</label>
+        <label class="checkbox-row"><input type="radio" name="tone-channel" value="both" checked /> Both</label>
+        <label class="checkbox-row"><input type="radio" name="tone-channel" value="right" /> Right</label>
+      </div>
+    </fieldset>
+  </div>
+
+  <p id="tone-hearing" class="field-hint">
+    <strong>Protect your hearing.</strong> Turn your device volume down before pressing play, especially on
+    headphones, then raise it slowly. Tones are played at the level set here, which starts at -20 dB below full
+    scale.<span id="tone-loud" hidden>
+      Above -10 dB a steady tone is close to the loudest your device can produce, and it gets tiring fast.</span
+    >
+  </p>
+
+  <fieldset id="tone-wave-set" class="tone-fieldset">
+    <legend class="pane-label">Waveform</legend>
+    <div class="field-row tone-radios">
+      {
+        waves.map((w, i) => (
+          <label class="checkbox-row">
+            <input type="radio" name="tone-wave" value={w.id} checked={i === 0} /> {w.label}
+          </label>
+        ))
+      }
+    </div>
+  </fieldset>
+
+  <!-- Steady tone -->
+  <div data-tone-panel="tone" class="tone-panel">
+    <div class="field">
+      <label for="tone-slider">Frequency (logarithmic slider, 1 to 22,000 Hz)</label>
+      <div class="range-row">
+        <input id="tone-slider" type="range" min="0" max="10000" step="1" value={sliderStart} aria-valuetext="440 Hz" />
+      </div>
+      <div class="tone-ticks" aria-hidden="true">
+        {ticks.map((t) => <span style={`left:${t.pos}%`}>{t.label}</span>)}
+        <span style="left:100%">22k</span>
+      </div>
+    </div>
+
+    <div class="field-row">
+      <div class="field tone-num">
+        <label for="tone-freq">Exact frequency (Hz)</label>
+        <input id="tone-freq" class="pane pane-mono" type="number" min="1" max="22000" step="0.01" value="440" inputmode="decimal" />
+      </div>
+      <div class="field">
+        <span class="pane-label" id="tone-steps-label">Fine steps</span>
+        <div class="action-row tone-steps" role="group" aria-labelledby="tone-steps-label">
+          <button class="btn btn-sm" type="button" data-tone-step="-10" aria-label="Lower by 10 Hz">-10</button>
+          <button class="btn btn-sm" type="button" data-tone-step="-1" aria-label="Lower by 1 Hz">-1</button>
+          <button class="btn btn-sm" type="button" data-tone-step="-0.1" aria-label="Lower by 0.1 Hz">-0.1</button>
+          <button class="btn btn-sm" type="button" data-tone-step="0.1" aria-label="Raise by 0.1 Hz">+0.1</button>
+          <button class="btn btn-sm" type="button" data-tone-step="1" aria-label="Raise by 1 Hz">+1</button>
+          <button class="btn btn-sm" type="button" data-tone-step="10" aria-label="Raise by 10 Hz">+10</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="field-row">
+      <div class="action-row">
+        <button class="btn btn-sm" type="button" data-tone-octave="0.5">Octave down</button>
+        <button class="btn btn-sm" type="button" data-tone-octave="2">Octave up</button>
+      </div>
+      <div class="field">
+        <label for="tone-preset">Preset</label>
+        <select id="tone-preset" class="select">
+          <option value="" selected>Choose a preset…</option>
+          <optgroup label="Musical notes">
+            <option value="440">A4, concert pitch (440 Hz)</option>
+            <option value="261.6256">Middle C, C4 (261.63 Hz)</option>
+            <option value="82.4069">Low E guitar string, E2 (82.41 Hz)</option>
+            <option value="27.5">Lowest piano key, A0 (27.5 Hz)</option>
+            <option value="4186.009">Highest piano key, C8 (4,186 Hz)</option>
+          </optgroup>
+          <optgroup label="Test tones">
+            <option value="50">Mains hum, 50 Hz</option>
+            <option value="60">Mains hum, 60 Hz</option>
+            <option value="100">Bass check, 100 Hz</option>
+            <option value="1000">Reference tone, 1 kHz</option>
+            <option value="10000">High check, 10 kHz</option>
+            <option value="15000">Hearing check, 15 kHz</option>
+            <option value="17400">Mosquito tone, 17.4 kHz</option>
+          </optgroup>
+        </select>
+      </div>
+      <div class="field">
+        <label for="tone-note">Note</label>
+        <div class="tone-note-row">
+          <select id="tone-note" class="select" aria-label="Note name">
+            {notes.map((n, i) => <option value={i} selected={n === 'A'}>{n}</option>)}
+          </select>
+          <select id="tone-octave" class="select" aria-label="Octave">
+            {octaves.map((o) => <option value={o} selected={o === 4}>{o}</option>)}
+          </select>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Sweep -->
+  <div data-tone-panel="sweep" class="tone-panel" hidden>
+    <div class="field-row">
+      <div class="field tone-num">
+        <label for="tone-sw-start">Start (Hz)</label>
+        <input id="tone-sw-start" class="pane pane-mono" type="number" min="1" max="22000" step="any" value="20" inputmode="decimal" />
+      </div>
+      <div class="field tone-num">
+        <label for="tone-sw-end">End (Hz)</label>
+        <input id="tone-sw-end" class="pane pane-mono" type="number" min="1" max="22000" step="any" value="20000" inputmode="decimal" />
+      </div>
+      <div class="field tone-num">
+        <label for="tone-sw-dur">Duration (seconds)</label>
+        <input id="tone-sw-dur" class="pane pane-mono" type="number" min="0.5" max="600" step="any" value="20" inputmode="decimal" />
+      </div>
+      <div class="field tone-num">
+        <label for="tone-sw-curve">Curve</label>
+        <select id="tone-sw-curve" class="select">
+          <option value="log" selected>Logarithmic</option>
+          <option value="linear">Linear</option>
+        </select>
+      </div>
+    </div>
+    <p class="field-hint">Logarithmic spends equal time on every octave, the way pitch is heard. Linear covers equal hertz each second, so it rushes through the low notes.</p>
+    <label class="checkbox-row"><input type="checkbox" id="tone-sw-loop" /> Repeat the sweep until stopped</label>
+  </div>
+
+  <!-- Noise -->
+  <div data-tone-panel="noise" class="tone-panel" hidden>
+    <fieldset class="tone-fieldset">
+      <legend class="pane-label">Noise colour</legend>
+      <div class="field-row tone-radios">
+        <label class="checkbox-row"><input type="radio" name="tone-noise" value="white" checked /> White (equal energy per Hz)</label>
+        <label class="checkbox-row"><input type="radio" name="tone-noise" value="pink" /> Pink (equal energy per octave)</label>
+      </div>
+    </fieldset>
+  </div>
+
+</div>
+
+<style>
+  .tone-readout-box {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--s-1);
+    padding: var(--s-4);
+    background: var(--bg-inset);
+    border: 1px solid var(--border);
+    border-radius: var(--r-m);
+    text-align: center;
+  }
+
+  .tone-readout {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: clamp(2.6rem, 10vw, 3.8rem);
+    line-height: 1;
+    letter-spacing: -0.02em;
+    font-variant-numeric: tabular-nums;
+    color: var(--text);
+    overflow-wrap: anywhere;
+  }
+
+  .tone-unit {
+    font-size: 0.5em;
+    color: var(--text-muted);
+  }
+
+  .tone-detail {
+    margin: 0;
+    font-size: 0.85rem;
+    color: var(--text-muted);
+  }
+
+  .tone-fieldset {
+    border: none;
+    padding: 0;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--s-2);
+    min-width: 0;
+  }
+
+  .tone-fieldset legend {
+    padding: 0 0 var(--s-2);
+  }
+
+  .tone-fieldset[hidden],
+  .tone-panel[hidden] {
+    display: none;
+  }
+
+  .tone-radios {
+    gap: var(--s-2) var(--s-5);
+  }
+
+  .tone-panel {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s-4);
+  }
+
+  .tone-ticks {
+    position: relative;
+    height: 1.1rem;
+    margin: 0 0.5rem;
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    color: var(--text-faint);
+  }
+
+  .tone-ticks span {
+    position: absolute;
+    top: 0;
+    transform: translateX(-50%);
+    white-space: nowrap;
+  }
+
+  .tone-num {
+    flex: 1 1 9rem;
+    min-width: 0;
+  }
+
+  .tone-steps .btn {
+    min-width: 3.1rem;
+    font-family: var(--font-mono);
+  }
+
+  .tone-play-row {
+    justify-content: center;
+    margin-top: var(--s-2);
+  }
+
+  .tone-play-row .btn {
+    min-width: 9rem;
+  }
+
+  .tone-readout-box #tone-status {
+    text-align: center;
+  }
+
+  @media (max-width: 560px) {
+    .tone-steps {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+    }
+  }
+
+  .tone-note-row {
+    display: flex;
+    gap: var(--s-2);
+  }
+
+  .tone-vol {
+    flex: 1 1 16rem;
+    min-width: 0;
+  }
+
+  #tone-loud {
+    color: var(--warn);
+  }
+
+  #tone-error:empty {
+    display: none;
+  }
+</style>
+
+<script src="./client.ts"></script>
