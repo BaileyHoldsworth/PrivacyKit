@@ -1,0 +1,137 @@
+<div class="tool" data-tool="base32-encoder">
+  <div class="field-row">
+    <div class="field b32-grow">
+      <label for="b32-scheme">Scheme</label>
+      <select id="b32-scheme" class="select">
+        <optgroup label="Base32">
+          <option value="b32" selected>Base32 (RFC 4648)</option>
+          <option value="b32hex">base32hex (RFC 4648 extended hex)</option>
+        </optgroup>
+        <optgroup label="Base58">
+          <option value="b58">Base58 (Bitcoin alphabet)</option>
+          <option value="b58check">Base58Check (with checksum)</option>
+        </optgroup>
+        <optgroup label="Base85">
+          <option value="a85">Ascii85 (Adobe, PDF and PostScript)</option>
+          <option value="z85">Z85 (ZeroMQ)</option>
+        </optgroup>
+      </select>
+    </div>
+    <div class="field">
+      <label for="b32-mode">Direction</label>
+      <select id="b32-mode" class="select">
+        <option value="decode" selected>Decode</option>
+        <option value="encode">Encode</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="b32-bytes" id="b32-bytes-label">Show decoded bytes as</label>
+      <select id="b32-bytes" class="select">
+        <option value="text" selected>UTF-8 text</option>
+        <option value="hex">Hex</option>
+      </select>
+    </div>
+    <button id="b32-swap" class="btn" type="button" title="Move the output into the input and reverse direction">Swap</button>
+  </div>
+
+  <div class="field-row" id="b32-opts" hidden>
+    <label class="checkbox-row" id="b32-pad-row"><input type="checkbox" id="b32-pad" checked /> Add “=” padding to a multiple of 8</label>
+    <label class="checkbox-row" id="b32-delim-row"><input type="checkbox" id="b32-delim" checked /> Wrap in &lt;~ and ~&gt; delimiters</label>
+  </div>
+
+  <p class="field-hint b32-alpha" id="b32-alpha">
+    Alphabet (32 symbols, case-insensitive when decoding): <code>ABCDEFGHIJKLMNOPQRSTUVWXYZ234567</code>, padded with “=”.
+  </p>
+
+  <div class="pane-group">
+    <div class="pane-toolbar">
+      <label class="pane-label" id="b32-input-label" for="b32-input">Base32 to decode</label>
+      <div class="pane-actions">
+        <button id="b32-sample" class="btn btn-ghost btn-sm" type="button">Sample</button>
+        <button id="b32-clear" class="btn btn-ghost btn-sm" type="button">Clear</button>
+      </div>
+    </div>
+    <textarea
+      id="b32-input"
+      class="pane pane-mono"
+      rows="4"
+      spellcheck="false"
+      autocomplete="off"
+      autocapitalize="off"
+      aria-describedby="b32-error">KRQXG3LBNZUWC3RAMRSXM2LMOM======</textarea>
+  </div>
+
+  <p id="b32-error" class="field-error" role="alert"></p>
+
+  <div class="pane-group">
+    <div class="pane-toolbar">
+      <label class="pane-label" id="b32-output-label" for="b32-output">Decoded text</label>
+      <div class="pane-actions">
+        <button class="btn btn-ghost btn-sm" type="button" data-copy-target="#b32-output">Copy</button>
+        <button id="b32-download" class="btn btn-ghost btn-sm" type="button" disabled>Download</button>
+      </div>
+    </div>
+    <textarea
+      id="b32-output"
+      class="pane pane-mono"
+      rows="4"
+      readonly
+      spellcheck="false"
+      placeholder="The result appears here as you type">Tasmanian devils</textarea>
+    <p id="b32-note" class="field-hint" aria-live="polite"></p>
+  </div>
+
+  <div class="stat-row" aria-live="polite">
+    <div class="stat">
+      <div class="stat-label">Raw bytes</div>
+      <div class="stat-value" id="b32-stat-bytes">16</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Encoded characters</div>
+      <div class="stat-value" id="b32-stat-chars">32</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Size change</div>
+      <div class="stat-value" id="b32-stat-ratio">+100%</div>
+    </div>
+    <div class="stat" id="b32-check-stat" hidden>
+      <div class="stat-label">Checksum</div>
+      <div class="stat-value" id="b32-stat-check">–</div>
+    </div>
+  </div>
+</div>
+
+<style is:global>
+  .tool[data-tool='base32-encoder'] .b32-grow {
+    flex: 1 1 15rem;
+    min-width: 0;
+  }
+
+  .tool[data-tool='base32-encoder'] .b32-grow .select {
+    width: 100%;
+    min-width: 0;
+    text-overflow: ellipsis;
+  }
+
+  .tool[data-tool='base32-encoder'] .b32-alpha {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .tool[data-tool='base32-encoder'] .b32-alpha code {
+    font-family: var(--font-mono);
+    color: var(--text);
+  }
+
+  .tool[data-tool='base32-encoder'] #b32-input,
+  .tool[data-tool='base32-encoder'] #b32-output {
+    min-height: 6rem;
+    overflow-wrap: anywhere;
+  }
+
+  .tool[data-tool='base32-encoder'] #b32-note:empty {
+    display: none;
+  }
+</style>
+
+<script src="./client.ts"></script>
