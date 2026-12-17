@@ -1,0 +1,175 @@
+---
+// The sample document is formatted at build time by the same code the
+// client runs, so the page shows a real result before any script loads.
+import { SAMPLE, DEFAULT_PRETTY, beautifyHtml } from './client';
+import { formatBytes } from '../../lib/bytes';
+
+const result = beautifyHtml(SAMPLE, DEFAULT_PRETTY);
+const enc = new TextEncoder();
+const inBytes = enc.encode(SAMPLE).length;
+const outBytes = enc.encode(result.html).length;
+const change = (((outBytes - inBytes) / inBytes) * 100).toFixed(1);
+const lines = result.html.split('\n').length;
+---
+
+<div class="tool" data-tool="html-formatter">
+  <fieldset class="htmf-mode">
+    <legend class="visually-hidden">What to do with the HTML</legend>
+    <label class="checkbox-row"><input type="radio" name="htmf-mode" value="pretty" checked /> Format (beautify)</label>
+    <label class="checkbox-row"><input type="radio" name="htmf-mode" value="min" /> Minify</label>
+  </fieldset>
+
+  <div class="pane-group">
+    <div class="pane-toolbar">
+      <label class="pane-label" for="htmf-input">HTML input</label>
+      <div class="pane-actions">
+        <button id="htmf-sample" class="btn btn-ghost btn-sm" type="button">Sample</button>
+        <button id="htmf-open" class="btn btn-ghost btn-sm" type="button">Open file</button>
+        <button id="htmf-clear" class="btn btn-ghost btn-sm" type="button">Clear</button>
+      </div>
+    </div>
+    <textarea
+      id="htmf-input"
+      class="pane pane-mono"
+      rows="12"
+      spellcheck="false"
+      autocomplete="off"
+      autocapitalize="off"
+      placeholder="Paste HTML, e.g. <ul><li>First<li>Second</ul>">{SAMPLE}</textarea>
+    <input id="htmf-file" type="file" accept=".html,.htm,.xhtml,.svg,text/html,.txt" hidden />
+  </div>
+
+  <div class="field-row htmf-opts">
+    <div id="htmf-pretty-opts" class="htmf-group">
+      <div class="field">
+        <label for="htmf-indent">Indent</label>
+        <select id="htmf-indent" class="select">
+          <option value="2" selected>2 spaces</option>
+          <option value="4">4 spaces</option>
+          <option value="tab">Tab</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="htmf-width">Wrap lines at</label>
+        <select id="htmf-width" class="select">
+          <option value="80">80 chars</option>
+          <option value="100" selected>100 chars</option>
+          <option value="120">120 chars</option>
+          <option value="0">Never</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="htmf-attrs">Attributes</label>
+        <select id="htmf-attrs" class="select">
+          <option value="auto" selected>Wrap long tags</option>
+          <option value="each">One per line</option>
+          <option value="never">Keep on one line</option>
+        </select>
+      </div>
+    </div>
+    <div id="htmf-min-opts" class="htmf-group htmf-checks" hidden>
+      <label class="checkbox-row"><input type="checkbox" id="htmf-comments" checked /> Remove comments (conditional comments stay)</label>
+      <label class="checkbox-row"><input type="checkbox" id="htmf-unquote" /> Remove attribute quotes where safe</label>
+    </div>
+    <button id="htmf-run" class="btn btn-primary" type="button" disabled>Format HTML</button>
+  </div>
+
+  <p id="htmf-issues" class="field-hint htmf-issues" role="status" aria-live="polite"></p>
+
+  <div class="pane-group">
+    <div class="pane-toolbar">
+      <label class="pane-label" id="htmf-output-label" for="htmf-output">Formatted HTML</label>
+      <div class="pane-actions">
+        <button class="btn btn-ghost btn-sm" type="button" data-copy-target="#htmf-output">Copy</button>
+        <button id="htmf-download" class="btn btn-ghost btn-sm" type="button">Download .html</button>
+      </div>
+    </div>
+    <textarea
+      id="htmf-output"
+      class="pane pane-mono htmf-out"
+      rows="16"
+      readonly
+      spellcheck="false"
+      placeholder="The result appears here as you type">{result.html}</textarea>
+  </div>
+
+  <div class="stat-row" aria-live="polite">
+    <div class="stat">
+      <div class="stat-label">Original</div>
+      <div class="stat-value" id="htmf-stat-in">{formatBytes(inBytes)}</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Output</div>
+      <div class="stat-value" id="htmf-stat-out">{formatBytes(outBytes)}</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Size change</div>
+      <div class="stat-value" id="htmf-stat-change">+{change}%</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Output lines</div>
+      <div class="stat-value" id="htmf-stat-lines">{lines}</div>
+    </div>
+  </div>
+</div>
+
+<style is:global>
+  [data-tool='html-formatter'] .htmf-mode {
+    border: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-2) var(--s-5);
+  }
+  [data-tool='html-formatter'] .htmf-mode .checkbox-row {
+    font-weight: 600;
+    color: var(--text);
+  }
+  [data-tool='html-formatter'] .htmf-opts {
+    justify-content: space-between;
+    align-items: end;
+  }
+  [data-tool='html-formatter'] .htmf-group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-3) var(--s-4);
+    flex: 1 1 20rem;
+  }
+  [data-tool='html-formatter'] .htmf-group .field {
+    flex: 1 1 8.5rem;
+    min-width: 0;
+  }
+  [data-tool='html-formatter'] .htmf-group .select {
+    width: 100%;
+  }
+  [data-tool='html-formatter'] .htmf-checks {
+    flex-direction: column;
+    gap: var(--s-2);
+  }
+  [data-tool='html-formatter'] .htmf-group[hidden] {
+    display: none;
+  }
+  [data-tool='html-formatter'] .htmf-issues {
+    color: var(--warn);
+  }
+  [data-tool='html-formatter'] .htmf-issues:empty {
+    display: none;
+  }
+  [data-tool='html-formatter'] .pane-toolbar {
+    flex-wrap: wrap;
+  }
+  /* Formatted markup keeps its own line breaks; long lines scroll sideways
+     inside the pane instead of wrapping and hiding the indentation. */
+  [data-tool='html-formatter'] .htmf-out {
+    white-space: pre;
+    overflow-x: auto;
+  }
+  /* Minified HTML is one long line: wrap it anywhere instead. */
+  [data-tool='html-formatter'] .htmf-out[data-mode='min'] {
+    white-space: pre-wrap;
+    word-break: break-all;
+  }
+</style>
+
+<script src="./client.ts"></script>
