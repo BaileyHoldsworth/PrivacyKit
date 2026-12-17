@@ -1,0 +1,301 @@
+---
+import { MAX_COINS } from './client';
+
+// A beaded rim, like the milled edge on a real coin, drawn once at build time.
+const beads = Array.from({ length: 60 }, (_, i) => {
+  const a = (i / 60) * Math.PI * 2;
+  return { cx: (100 + 90 * Math.cos(a)).toFixed(2), cy: (100 + 90 * Math.sin(a)).toFixed(2) };
+});
+const edgeLayers = [-3, -2, -1, 0, 1, 2, 3];
+---
+
+<div class="tool" data-tool="coin-flip">
+  <div class="coin-stage">
+    <div id="coin-single" class="coin-single">
+      <button id="coin-coin" class="coin-button" type="button" aria-label="Flip the coin. Showing heads." disabled>
+        <span id="coin-toss" class="coin-toss">
+          <span id="coin-disc" class="coin-disc">
+            {edgeLayers.map((z) => <span class="coin-edge" style={`transform: translateZ(${z}px)`} />)}
+            <span class="coin-face coin-face-h">
+              <svg viewBox="0 0 200 200" aria-hidden="true" focusable="false">
+                <circle class="coin-fill" cx="100" cy="100" r="98" />
+                <circle class="coin-line" cx="100" cy="100" r="97" stroke-width="2.5" />
+                <circle class="coin-line" cx="100" cy="100" r="82" stroke-width="1.2" />
+                {beads.map((b) => <circle class="coin-ink" cx={b.cx} cy={b.cy} r="1.7" />)}
+                <text class="coin-letter coin-ink" x="100" y="124" text-anchor="middle">H</text>
+                <text class="coin-word coin-ink" x="100" y="156" text-anchor="middle">Heads</text>
+              </svg>
+            </span>
+            <span class="coin-face coin-face-t">
+              <svg viewBox="0 0 200 200" aria-hidden="true" focusable="false">
+                <circle class="coin-fill" cx="100" cy="100" r="98" />
+                <circle class="coin-line" cx="100" cy="100" r="97" stroke-width="2.5" />
+                <circle class="coin-line" cx="100" cy="100" r="82" stroke-width="1.2" />
+                {beads.map((b) => <circle class="coin-ink" cx={b.cx} cy={b.cy} r="1.7" />)}
+                <text class="coin-letter coin-ink" x="100" y="124" text-anchor="middle">T</text>
+                <text class="coin-word coin-ink" x="100" y="156" text-anchor="middle">Tails</text>
+              </svg>
+            </span>
+          </span>
+        </span>
+        <span id="coin-shadow" class="coin-shadow" aria-hidden="true"></span>
+      </button>
+    </div>
+    <ol id="coin-multi" class="coin-multi" aria-hidden="true" hidden></ol>
+    <p id="coin-result" class="coin-result">Ready to flip</p>
+    <p id="coin-status" class="visually-hidden" aria-live="polite"></p>
+  </div>
+
+  <div class="coin-controls">
+    <button id="coin-flip" class="btn btn-primary coin-go" type="button" disabled>Flip coin</button>
+    <div class="field coin-count-field">
+      <label for="coin-count">Coins per flip</label>
+      <input id="coin-count" class="pane pane-mono" type="number" inputmode="numeric" min="1" max={MAX_COINS} step="1" value="1" aria-describedby="coin-count-error" />
+    </div>
+  </div>
+  <p id="coin-count-error" class="field-error" role="alert"></p>
+
+  <div class="stat-row" aria-live="polite">
+    <div class="stat"><div class="stat-label">Coins flipped</div><div class="stat-value" id="coin-s-flips">0</div></div>
+    <div class="stat"><div class="stat-label">Heads</div><div class="stat-value" id="coin-s-heads">–</div></div>
+    <div class="stat"><div class="stat-label">Tails</div><div class="stat-value" id="coin-s-tails">–</div></div>
+    <div class="stat"><div class="stat-label">Longest run</div><div class="stat-value" id="coin-s-run">–</div></div>
+  </div>
+
+  <div class="pane-group">
+    <div class="pane-toolbar">
+      <span class="pane-label" id="coin-history-label">History</span>
+      <div class="pane-actions">
+        <button id="coin-copy" class="btn btn-ghost btn-sm" type="button" data-copy-target="#coin-seq" disabled>Copy</button>
+        <button id="coin-reset" class="btn btn-ghost btn-sm" type="button" disabled>Reset tally</button>
+      </div>
+    </div>
+    <ol id="coin-history" class="coin-history" aria-labelledby="coin-history-label"></ol>
+    <p id="coin-history-empty" class="field-hint coin-history-empty">Each result lands here, oldest first. Copy gives the full sequence as H and T.</p>
+    <span id="coin-seq" hidden></span>
+    <p class="field-hint">Press <kbd>Space</kbd> or <kbd>Enter</kbd> to flip when nothing else on the page has focus, or tap the coin.</p>
+  </div>
+
+  <style is:global>
+    [data-tool='coin-flip'] .coin-stage {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: var(--s-3);
+      padding-top: var(--s-7);
+    }
+    [data-tool='coin-flip'] .coin-single[hidden],
+    [data-tool='coin-flip'] .coin-multi[hidden] {
+      display: none;
+    }
+    [data-tool='coin-flip'] .coin-button {
+      --coin: clamp(9.5rem, 42vw, 13rem);
+      position: relative;
+      display: block;
+      width: var(--coin);
+      height: calc(var(--coin) + 1.4rem);
+      padding: 0;
+      border: 0;
+      background: none;
+      cursor: pointer;
+      perspective: 900px;
+      border-radius: 50%;
+    }
+    [data-tool='coin-flip'] .coin-button:disabled {
+      cursor: default;
+    }
+    [data-tool='coin-flip'] .coin-button:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 6px;
+    }
+    [data-tool='coin-flip'] .coin-toss {
+      position: absolute;
+      inset: 0 0 auto;
+      height: var(--coin);
+      z-index: 1;
+      transform-style: preserve-3d;
+    }
+    [data-tool='coin-flip'] .coin-disc {
+      position: absolute;
+      inset: 0;
+      transform-style: preserve-3d;
+    }
+    [data-tool='coin-flip'] .coin-edge {
+      position: absolute;
+      inset: 1px;
+      border-radius: 50%;
+      background: var(--n-5);
+    }
+    [data-tool='coin-flip'] .coin-face {
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+    }
+    [data-tool='coin-flip'] .coin-face-h {
+      transform: translateZ(4px);
+    }
+    [data-tool='coin-flip'] .coin-face-t {
+      transform: rotateX(180deg) translateZ(4px);
+    }
+    [data-tool='coin-flip'] .coin-face svg {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+    [data-tool='coin-flip'] .coin-face-h .coin-fill {
+      fill: var(--bg-raised);
+    }
+    [data-tool='coin-flip'] .coin-face-h .coin-line {
+      fill: none;
+      stroke: var(--text);
+    }
+    [data-tool='coin-flip'] .coin-face-h .coin-ink {
+      fill: var(--text);
+    }
+    [data-tool='coin-flip'] .coin-face-t .coin-fill {
+      fill: var(--text);
+    }
+    [data-tool='coin-flip'] .coin-face-t .coin-line {
+      fill: none;
+      stroke: var(--bg-raised);
+    }
+    [data-tool='coin-flip'] .coin-face-t .coin-ink {
+      fill: var(--bg-raised);
+    }
+    [data-tool='coin-flip'] .coin-letter {
+      font-family: var(--font-display);
+      font-size: 82px;
+      font-weight: 500;
+    }
+    [data-tool='coin-flip'] .coin-word {
+      font-family: var(--font-display);
+      font-size: 17px;
+      font-style: italic;
+      letter-spacing: 0.02em;
+    }
+    [data-tool='coin-flip'] .coin-shadow {
+      position: absolute;
+      left: 12%;
+      right: 12%;
+      bottom: 0;
+      height: 0.9rem;
+      border-radius: 50%;
+      background: radial-gradient(closest-side, oklch(0.21 0.012 70 / 0.22), transparent);
+    }
+    :root[data-theme='dark'] [data-tool='coin-flip'] .coin-shadow {
+      background: radial-gradient(closest-side, oklch(0 0 0 / 0.6), transparent);
+    }
+    [data-tool='coin-flip'] .coin-result {
+      margin: 0;
+      font-family: var(--font-display);
+      font-size: clamp(2rem, 7vw, 2.8rem);
+      line-height: 1.1;
+      letter-spacing: -0.02em;
+      color: var(--text);
+      text-align: center;
+      transition: opacity var(--dur-ui) var(--ease-ui);
+    }
+    [data-tool='coin-flip'] .coin-result-pending {
+      opacity: 0.25;
+    }
+    [data-tool='coin-flip'] .coin-multi {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: var(--s-2);
+      max-width: 36rem;
+      perspective: 600px;
+    }
+    [data-tool='coin-flip'] .coin-mini,
+    [data-tool='coin-flip'] .coin-chip {
+      display: grid;
+      place-items: center;
+      border-radius: 50%;
+      font-family: var(--font-display);
+      font-weight: 500;
+      line-height: 1;
+      border: 1.5px solid var(--text);
+    }
+    [data-tool='coin-flip'] .coin-mini {
+      width: 2.5rem;
+      height: 2.5rem;
+      font-size: 1.15rem;
+      box-shadow: inset 0 0 0 3px var(--bg-raised), inset 0 0 0 4px var(--text);
+    }
+    [data-tool='coin-flip'] .coin-mini-h,
+    [data-tool='coin-flip'] .coin-chip-h {
+      background: var(--bg-raised);
+      color: var(--text);
+    }
+    [data-tool='coin-flip'] .coin-mini-t,
+    [data-tool='coin-flip'] .coin-chip-t {
+      background: var(--text);
+      color: var(--bg-raised);
+    }
+    [data-tool='coin-flip'] .coin-mini-t {
+      box-shadow: inset 0 0 0 3px var(--text), inset 0 0 0 4px var(--bg-raised);
+    }
+    [data-tool='coin-flip'] .coin-mini-blank {
+      border-style: dashed;
+      border-color: var(--border-strong);
+      box-shadow: none;
+      background: var(--bg-inset);
+    }
+    [data-tool='coin-flip'] .coin-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: end;
+      justify-content: center;
+      gap: var(--s-3) var(--s-4);
+    }
+    [data-tool='coin-flip'] .coin-go {
+      min-width: 11rem;
+      padding-block: 0.7rem;
+      font-size: 1rem;
+    }
+    [data-tool='coin-flip'] .coin-count-field {
+      width: 7.5rem;
+    }
+    [data-tool='coin-flip'] .coin-count-field .pane {
+      padding-block: 0.55rem;
+    }
+    [data-tool='coin-flip'] #coin-count-error {
+      text-align: center;
+      margin: calc(-1 * var(--s-3)) 0 0;
+    }
+    [data-tool='coin-flip'] #coin-count-error:empty {
+      display: none;
+    }
+    [data-tool='coin-flip'] .coin-history {
+      list-style: none;
+      padding: var(--s-2);
+      margin: 0;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.3rem;
+      min-height: 2.6rem;
+      border: 1px solid var(--border);
+      border-radius: var(--r-m);
+      background: var(--bg-inset);
+    }
+    [data-tool='coin-flip'] .coin-history:empty {
+      display: none;
+    }
+    [data-tool='coin-flip'] .coin-history-empty[hidden] {
+      display: none;
+    }
+    [data-tool='coin-flip'] .coin-chip {
+      width: 1.6rem;
+      height: 1.6rem;
+      font-size: 0.85rem;
+      border-width: 1px;
+    }
+  </style>
+</div>
+
+<script src="./client.ts"></script>
