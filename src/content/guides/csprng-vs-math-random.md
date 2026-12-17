@@ -9,8 +9,16 @@ relatedGuides:
   - password-entropy
   - how-password-managers-work
   - diceware-passphrases
-updated: 2026-07-03
+updated: 2026-12-17
 ---
+
+`Math.random()` cannot make passwords because it is a fast, non-cryptographic
+generator (xorshift128+ in every major browser engine), and anyone who sees a
+modest run of its outputs can recover its internal state and predict every value
+that follows. For passwords, tokens and keys, use `crypto.getRandomValues()`,
+which draws from the operating system's cryptographically secure generator, and
+map its bytes onto characters with rejection sampling so no character is likelier
+than another.
 
 Two functions in your browser both hand back "random" numbers, and only one of
 them is safe to build a password on. `Math.random()` returns a float that looks
@@ -43,7 +51,8 @@ on, and an ordinary PRNG was never designed to keep it.
 ## Why Math.random() fails the test
 
 Every major JavaScript engine backs `Math.random()` with a variant of
-**xorshift128+**. Its state is two 64-bit integers. Each call shifts and XORs
+**xorshift128+**; the [V8 team's write-up](https://v8.dev/blog/math-random)
+covers Chrome's switch and notes that Firefox and Safari made the same one. Its state is two 64-bit integers. Each call shifts and XORs
 them together, updates the pair, and returns a double built from the top bits.
 The algorithm is excellent at what it is for: it is fast, has a long period,
 and passes standard randomness test suites.
@@ -61,7 +70,10 @@ replayed by anyone who watched enough of its siblings.
 ## Where the browser gets real entropy
 
 `crypto.getRandomValues()` does not run in JavaScript arithmetic at all. The
-browser asks the operating system's CSPRNG: `getrandom()` on Linux,
+[Web Cryptography API](https://www.w3.org/TR/webcrypto/) that defines it asks for
+a cryptographically strong generator seeded with high-quality entropy, and in
+practice the browser asks the operating system's CSPRNG:
+[`getrandom()`](https://man7.org/linux/man-pages/man2/getrandom.2.html) on Linux,
 `BCryptGenRandom` on Windows, the arc4random family on macOS. That pool is
 seeded from hardware and system noise: interrupt timings, the CPU's `RDRAND`
 instruction, device jitter. It is periodically reseeded, and its whole job is
@@ -132,7 +144,7 @@ exists to bias. The [UUID generator](/tools/uuid-generator/) fills a v4 UUID's
 122 random bits the same way, which is what makes such an identifier safe to
 use as an unguessable reset token.
 
-## What to do next
+## Three rules for generating secrets
 
 Three rules carry almost all of this:
 
@@ -149,3 +161,16 @@ it. If you want to see how bit counts translate into real crack times, read
 would rather never handle these strings by hand, [how password managers
 work](/guides/how-password-managers-work/) covers the tools that generate and
 store them for you.
+
+## Sources
+
+- [V8 blog, "There's Math.random(), and then there's Math.random()"](https://v8.dev/blog/math-random):
+  V8's move to xorshift128+ with 128 bits of state, Firefox and Safari
+  following, and the explicit warning that it is not cryptographically secure.
+- [W3C Web Cryptography API](https://www.w3.org/TR/webcrypto/): the
+  specification of `getRandomValues()` and its requirement for a
+  cryptographically strong, well-seeded generator.
+- [MDN Web Docs: `Crypto.getRandomValues()`](https://developer.mozilla.org/en-US/docs/Web/API/Crypto/getRandomValues):
+  usage, typed-array inputs and the per-call size limit.
+- [getrandom(2), Linux manual page](https://man7.org/linux/man-pages/man2/getrandom.2.html):
+  the kernel interface that supplies random bytes on Linux.

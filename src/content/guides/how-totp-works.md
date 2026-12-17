@@ -8,10 +8,12 @@ relatedGuides:
   - hibp-k-anonymity
   - password-entropy
 affiliateGroup: passwords
-updated: 2026-07-07
+updated: 2026-12-17
 ---
 
-Turn on two-factor authentication for an account and you are usually handed a QR code, told to scan it with an authenticator app, and from then on a fresh six-digit number appears every thirty seconds. The phone shows exactly the digits the login server expects even in aeroplane mode, never talking to the account you are signing in to, and still the numbers line up. There is no hidden network call. Behind it sits a shared secret, a clock, and a keyed hash, wired together by a specification called TOTP: the Time-based One-Time Password, defined in RFC 6238. Learning the mechanism draws a sharp line between the attacks it stops cold and the ones it does nothing about.
+An authenticator app and the login server hold the same secret key, and every 30 seconds each runs HMAC-SHA1 over that key and the current time step and truncates the result to six digits. Because both sides do the identical calculation from their own clocks, the codes match without any network connection. The scheme stops stolen-password reuse and SMS interception, but not a phishing page that relays your code to the real site in real time.
+
+Turn on two-factor authentication for an account and you are usually handed a QR code, told to scan it with an authenticator app, and from then on a fresh six-digit number appears every thirty seconds. The phone shows exactly the digits the login server expects even in aeroplane mode, never talking to the account you are signing in to, and still the numbers line up. There is no hidden network call. Behind it sits a shared secret, a clock, and a keyed hash, wired together by a specification called TOTP: the Time-based One-Time Password, defined in [RFC 6238](https://www.rfc-editor.org/rfc/rfc6238.html). Learning the mechanism draws a sharp line between the attacks it stops cold and the ones it does nothing about.
 
 ## The shared secret that never travels
 
@@ -21,7 +23,7 @@ Here is the part that makes it a genuine second factor. When you log in, you are
 
 ## From clock to code
 
-The algorithm is built in two layers. Underneath is HOTP (RFC 4226), which computes an HMAC over a moving counter. TOTP is the thin wrapper on top: it defines that counter as a function of the wall clock, so nobody has to keep a shared tally by hand. The full derivation runs like this:
+The algorithm is built in two layers. Underneath is HOTP ([RFC 4226](https://www.rfc-editor.org/rfc/rfc4226.html)), which computes an HMAC over a moving counter. TOTP is the thin wrapper on top: it defines that counter as a function of the wall clock, so nobody has to keep a shared tally by hand. The full derivation runs like this:
 
 1. Take the current Unix time in seconds and divide by the period (30 by default), discarding the remainder. That integer is the counter: `C = floor(unixtime / 30)`.
 2. Encode `C` as an 8-byte, big-endian value.
@@ -60,13 +62,13 @@ Rotation is the other consequence of folding the clock in. A code is valid for o
 
 ## The otpauth:// URI and QR enrolment
 
-The QR code you scan during setup is not itself the secret. It is a picture of a short text string in the `otpauth://` format, which packs the key together with every parameter needed to reproduce the codes:
+The QR code you scan during setup is not itself the secret. It is a picture of a short text string in the [`otpauth://` format](https://github.com/google/google-authenticator/wiki/Key-Uri-Format), which packs the key together with every parameter needed to reproduce the codes:
 
 ```
 otpauth://totp/PrivacyKit:ada@example.com?secret=MZ4WYY3Z5F2GK3TFEB4S65DFNVSW45DF&issuer=PrivacyKit&algorithm=SHA1&digits=6&period=30
 ```
 
-Everything after the `?` is configuration: the `issuer` and account label are cosmetic and never touch the maths, while `algorithm`, `digits` and `period` must match on both ends. A QR code is just this line drawn as a scannable grid by the same static encoder our [QR code generator](/tools/qr-code-generator/) uses, which means the picture carries the plaintext key. Anyone who photographs that QR, or reads it out of a screenshot, holds your second factor outright. Treat the image with the same care as the password it protects, and if a service lets you print backup codes, store those somewhere a camera in a café cannot reach.
+Everything after the `?` is configuration: the `issuer` and account label are cosmetic and never touch the maths, while `algorithm`, `digits` and `period` must match on both ends. The format's own documentation warns that Google Authenticator has ignored the `algorithm` and `period` parameters, which is why almost every service sticks to the SHA1, six-digit, 30-second defaults. A QR code is just this line drawn as a scannable grid by the same static encoder our [QR code generator](/tools/qr-code-generator/) uses, which means the picture carries the plaintext key. Anyone who photographs that QR, or reads it out of a screenshot, holds your second factor outright. Treat the image with the same care as the password it protects, and if a service lets you print backup codes, store those somewhere a camera in a café cannot reach.
 
 ## TOTP versus SMS versus passkeys
 
@@ -78,14 +80,22 @@ All three are marketed as "two-factor", but they fail in very different ways.
 | TOTP authenticator | Shared secret, held on both sides | Yes | Yes | No binding to the real site |
 | Passkey / FIDO2 | Public-private key pair | Yes | No | Requires a compatible device |
 
-SMS is the weakest of the three. The code travels over a network you do not control, and an attacker who convinces your carrier to move your number to their SIM (a SIM-swap) receives it directly. TOTP removes that channel entirely: the secret lives on your device and the code is computed locally, so there is nothing to intercept in transit and no carrier to social-engineer.
+SMS is the weakest of the three, and [NIST SP 800-63B](https://csrc.nist.gov/pubs/sp/800/63/b/4/final) classes codes sent over the phone network as a *restricted* authenticator for that reason. The code travels over a network you do not control, and an attacker who convinces your carrier to move your number to their SIM (a SIM-swap) receives it directly. TOTP removes that channel entirely: the secret lives on your device and the code is computed locally, so there is nothing to intercept in transit and no carrier to social-engineer.
 
 ## What a real-time phisher can still do
 
 TOTP closes the door on stolen-password reuse and on SMS interception, but it leaves one door open, and it is worth being blunt about it. A TOTP code is not tied to the website you are looking at. If a phishing page fools you into typing your password and your current six digits, an attacker running a reverse-proxy in the background can relay both to the genuine site within the same thirty-second window, complete the login, and walk away with your session cookie. Your code was valid; it was just spent on the wrong site. This is the same lesson as a leaked-but-unbroken password hash in [how a leak check stays private](/guides/hibp-k-anonymity/): a mechanism can be sound and still be defeated at a different layer.
 
-Passkeys, the consumer face of WebAuthn/FIDO2, are what shut that door. Instead of a shared secret, your device holds a private key and the site holds only the matching public key. Signing in means signing a challenge that is cryptographically bound to the real origin, so a signature produced on `paypa1-login.com` is meaningless to `paypal.com`. There is no transferable code to phish, because there is no code at all. A hardware security key (a YubiKey and its kin) is the same idea in a dedicated dongle. If an account supports passkeys or a hardware key, prefer it; keep TOTP as the strong fallback, and let SMS be the option of last resort.
+Passkeys, the consumer face of [WebAuthn](https://www.w3.org/TR/webauthn-3/)/FIDO2, are what shut that door. Instead of a shared secret, your device holds a private key and the site holds only the matching public key. Signing in means signing a challenge that is cryptographically bound to the real origin, so a signature produced on `paypa1-login.com` is meaningless to `paypal.com`. There is no transferable code to phish, because there is no code at all. A hardware security key (a YubiKey and its kin) is the same idea in a dedicated dongle. If an account supports passkeys or a hardware key, prefer it; keep TOTP as the strong fallback, and let SMS be the option of last resort.
 
-## What to do next
+## Setting up TOTP on your accounts
 
 Practise on the [TOTP generator](/tools/totp-generator/): paste the worked-example secret, watch the countdown drain and the digits roll, then open your browser's network tab and confirm the secret appears in no request, because the whole calculation runs on your device. For daily use, park your secrets in a dedicated app rather than a browser tab. Free, open-source options are the easy call here: **Aegis** on Android and **Ente Auth** across platforms both keep an encrypted, exportable vault, and password managers such as **Bitwarden** or **KeePassXC** can hold TOTP seeds beside the logins they belong to. Whatever you choose, the strength of the second factor still rests on the first: a unique, high-entropy password underneath it, which is exactly [what entropy measures](/guides/password-entropy/). Two-factor authentication buys you a great deal; it is not a licence to reuse `Summer2026!`.
+
+## Sources
+
+- [RFC 6238: TOTP: Time-Based One-Time Password Algorithm](https://www.rfc-editor.org/rfc/rfc6238.html) (IETF): the 30-second time step, the counter formula and the SHA-256 and SHA-512 options.
+- [RFC 4226: HOTP: An HMAC-Based One-Time Password Algorithm](https://www.rfc-editor.org/rfc/rfc4226.html) (IETF): HMAC-SHA1 over a counter, dynamic truncation and the 160-bit shared-secret recommendation.
+- [Google Authenticator wiki: Key Uri Format](https://github.com/google/google-authenticator/wiki/Key-Uri-Format): the `otpauth://` parameters, their defaults, and which ones some apps ignore.
+- [W3C Web Authentication Level 3](https://www.w3.org/TR/webauthn-3/): the passkey standard, in which signatures are scoped to the site's origin.
+- [NIST SP 800-63B-4](https://csrc.nist.gov/pubs/sp/800/63/b/4/final): out-of-band codes over the public phone network (SMS or voice) listed as a restricted authenticator.
