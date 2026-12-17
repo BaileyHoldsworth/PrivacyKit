@@ -16,11 +16,12 @@ keywords:
   - weekly hours calculator
 icon: clock-hour-4
 related:
+  - business-days-calculator
+  - military-time-converter
   - date-calculator
   - stopwatch
   - countdown-timer
   - week-number
-  - timezone-converter
 privacy: local
 popular: false
 updated: 2026-12-17
@@ -108,7 +109,7 @@ Decimal hours for the minute values that turn up most on time cards:
 
 ## Use cases & limitations
 
-Casual and shift workers check a payslip against their own record, small business owners total a roster before running payroll, and contractors turn a week of start and finish times into billable decimal hours. For the number of days in a period rather than hours, the [date calculator](/tools/date-calculator/) is the better fit.
+Casual and shift workers check a payslip against their own record, small business owners total a roster before running payroll, and contractors turn a week of start and finish times into billable decimal hours. When the question is days rather than hours, the [business days calculator](/tools/business-days-calculator/) counts working days between two dates and the [date calculator](/tools/date-calculator/) counts every day.
 
 The calculator is deliberately simple about rules. It applies one overtime threshold and one rate; awards and contracts with penalty rates for weekends, public holidays or night work, or with tiered overtime, need those parts worked out separately. It doesn't round punch times to the nearest 6 or 15 minutes as some payroll systems do, so its totals can differ slightly from a system that does. Currency is whatever your rate is in; no symbol is assumed.
 

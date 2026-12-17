@@ -18,10 +18,11 @@ keywords:
 icon: hourglass
 related:
   - stopwatch
+  - hours-calculator
+  - discord-timestamp-generator
+  - military-time-converter
   - date-calculator
   - timezone-converter
-  - unix-timestamp-converter
-  - week-number
 privacy: local
 popular: false
 updated: 2026-12-17
