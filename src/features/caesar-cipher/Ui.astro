@@ -1,0 +1,222 @@
+---
+import { caesar, bruteForce, formatChi } from './client';
+
+const sample = 'Wkh slfqlf pryhg wr Vxqgdb, eulqj d zdup mxpshu.';
+const startShift = 3;
+const decoded = caesar(sample, -startShift);
+const { ranked } = bruteForce(sample);
+const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+const mapText = `In   ${alphabet}\nOut  ${caesar(alphabet, -startShift)}`;
+const best = ranked[0]!;
+const next = ranked[1]!;
+---
+
+<div class="tool" data-tool="caesar-cipher">
+  <div class="pane-group">
+    <div class="pane-toolbar">
+      <label class="pane-label" for="cae-input">Text or ciphertext</label>
+      <div class="pane-actions">
+        <button id="cae-clear" class="btn btn-ghost btn-sm" type="button" disabled>Clear</button>
+      </div>
+    </div>
+    <textarea
+      id="cae-input"
+      class="pane cae-big"
+      rows="3"
+      spellcheck="false"
+      autocomplete="off"
+      placeholder="Paste a Caesar-shifted message to decode, or plain text to encode"
+      aria-describedby="cae-error">{sample}</textarea>
+    <p id="cae-error" class="field-error" role="alert"></p>
+  </div>
+
+  <div class="cae-controls">
+    <div class="action-row" role="group" aria-label="Direction">
+      <button class="btn btn-sm" type="button" data-cae-mode="encode" aria-pressed="false">Encode</button>
+      <button class="btn btn-sm btn-primary" type="button" data-cae-mode="decode" aria-pressed="true">Decode</button>
+    </div>
+    <div class="field cae-shift-field">
+      <label for="cae-shift">Shift: <span id="cae-shift-value" class="range-value">{startShift}</span></label>
+      <div class="range-row">
+        <input id="cae-shift" type="range" min="1" max="25" step="1" value={startShift} />
+      </div>
+    </div>
+    <div class="action-row">
+      <button id="cae-rot13" class="btn btn-sm" type="button" title="Set the shift to 13" disabled>ROT13</button>
+      <button id="cae-swap" class="btn btn-ghost btn-sm" type="button" title="Move the result into the input and reverse the direction" disabled>Swap</button>
+    </div>
+  </div>
+
+  <pre id="cae-map" class="cae-map">{mapText}</pre>
+
+  <div class="pane-group">
+    <div class="pane-toolbar">
+      <label id="cae-output-label" class="pane-label" for="cae-output">Decoded text</label>
+      <div class="pane-actions">
+        <button class="btn btn-ghost btn-sm" type="button" data-copy-target="#cae-output">Copy</button>
+      </div>
+    </div>
+    <textarea id="cae-output" class="pane cae-big" rows="3" readonly spellcheck="false">{decoded}</textarea>
+  </div>
+
+  <div class="pane-group cae-brute">
+    <div class="pane-toolbar">
+      <span class="pane-label" id="cae-brute-title">Brute force: all 25 shifts, most English-like first</span>
+    </div>
+    <p id="cae-summary" class="field-hint" aria-live="polite">
+      Best guess: shift {best.shift} (χ² {formatChi(best.chi)}), next shift {next.shift} (χ² {formatChi(next.chi)}).
+    </p>
+    <ol class="cae-ranks" aria-labelledby="cae-brute-title">
+      {
+        ranked.map((c, i) => (
+          <li data-cae-rank class:list={[{ 'cae-best': i === 0, 'cae-current': c.shift === startShift }]}>
+            <span class="cae-head">
+              <span class="cae-shift">Shift {c.shift}</span>
+              <span class="cae-tag">{i === 0 ? 'Best guess' : ''}</span>
+            </span>
+            <span class="cae-preview">{c.preview}</span>
+            <span class="cae-chi">χ² {formatChi(c.chi)}</span>
+            <button class="btn btn-ghost btn-sm" type="button" data-shift={c.shift} aria-label={`Decode with shift ${c.shift}`} disabled>Use</button>
+          </li>
+        ))
+      }
+    </ol>
+  </div>
+</div>
+
+<style is:global>
+  .tool[data-tool='caesar-cipher'] .cae-big {
+    font-size: 1.02rem;
+  }
+
+  .tool[data-tool='caesar-cipher'] textarea.cae-big {
+    min-height: 5.5rem;
+  }
+
+  .tool[data-tool='caesar-cipher'] .cae-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--s-3) var(--s-5);
+  }
+
+  .tool[data-tool='caesar-cipher'] .cae-shift-field {
+    flex: 1 1 12rem;
+    min-width: 0;
+  }
+
+  .tool[data-tool='caesar-cipher'] .cae-map {
+    margin: 0;
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    line-height: 1.6;
+    letter-spacing: 0.12em;
+    color: var(--text-muted);
+    overflow-x: auto;
+  }
+
+  .tool[data-tool='caesar-cipher'] .cae-ranks {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    border: 1px solid var(--border);
+    border-radius: var(--r-m);
+    background: var(--bg-inset);
+    max-height: 30rem;
+    overflow-y: auto;
+  }
+
+  .tool[data-tool='caesar-cipher'] .cae-ranks li {
+    display: grid;
+    grid-template-columns: 6.5rem minmax(0, 1fr) auto auto;
+    align-items: center;
+    gap: var(--s-3);
+    padding: 0.45rem 0.6rem 0.45rem 0.8rem;
+    border-left: 3px solid transparent;
+  }
+
+  .tool[data-tool='caesar-cipher'] .cae-ranks li + li {
+    border-top: 1px solid var(--border);
+  }
+
+  .tool[data-tool='caesar-cipher'] .cae-ranks li.cae-best {
+    background: var(--accent-subtle);
+    border-left-color: var(--accent);
+  }
+
+  .tool[data-tool='caesar-cipher'] .cae-head {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.25;
+  }
+
+  .tool[data-tool='caesar-cipher'] .cae-shift {
+    font-weight: 600;
+    font-size: 0.88rem;
+    color: var(--text);
+  }
+
+  .tool[data-tool='caesar-cipher'] .cae-current .cae-shift::after {
+    content: ' (in use)';
+    font-weight: 400;
+    color: var(--text-faint);
+  }
+
+  .tool[data-tool='caesar-cipher'] .cae-tag {
+    font-size: 0.76rem;
+    color: var(--accent);
+    font-weight: 600;
+  }
+
+  .tool[data-tool='caesar-cipher'] .cae-tag:empty {
+    display: none;
+  }
+
+  .tool[data-tool='caesar-cipher'] .cae-preview {
+    font-size: 0.9rem;
+    color: var(--text-body);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .tool[data-tool='caesar-cipher'] .cae-best .cae-preview {
+    color: var(--text);
+  }
+
+  .tool[data-tool='caesar-cipher'] .cae-chi {
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+    color: var(--text-faint);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    text-align: right;
+  }
+
+  @media (max-width: 560px) {
+    .tool[data-tool='caesar-cipher'] .cae-ranks li {
+      grid-template-columns: minmax(0, 1fr) auto auto;
+      grid-template-areas:
+        'head chi use'
+        'preview preview preview';
+      row-gap: 0.15rem;
+    }
+
+    .tool[data-tool='caesar-cipher'] .cae-head {
+      grid-area: head;
+      flex-direction: row;
+      gap: var(--s-2);
+      align-items: baseline;
+    }
+
+    .tool[data-tool='caesar-cipher'] .cae-preview {
+      grid-area: preview;
+    }
+
+    .tool[data-tool='caesar-cipher'] .cae-chi {
+      grid-area: chi;
+    }
+  }
+</style>
+
+<script src="./client.ts"></script>
