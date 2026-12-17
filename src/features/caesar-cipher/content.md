@@ -17,7 +17,9 @@ keywords:
 icon: rotate-clockwise
 related:
   - morse-code-translator
+  - nato-phonetic-alphabet
   - text-to-binary
+  - hex-to-text
   - text-encryption
   - case-converter
   - hash-generator

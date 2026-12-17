@@ -23,6 +23,7 @@ related:
   - passphrase-generator
   - case-converter
   - text-to-binary
+  - fancy-text-generator
 privacy: local
 popular: false
 updated: 2026-12-17
