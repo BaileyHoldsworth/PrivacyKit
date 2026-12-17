@@ -1,0 +1,155 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Breadcrumbs from '../../components/Breadcrumbs.astro';
+import RelatedTools from '../../components/RelatedTools.astro';
+import { WEEK_YEARS } from '../../data/week-years';
+import {
+  isoWeeks, isoWeek1Monday, isoWeeksInYear, usWeek1Sunday, usWeeksInYear, isLeap, longDate, shortDate, weekday,
+} from '../../lib/isoweek';
+import { toolVariantPageLd, breadcrumbLd } from '../../lib/jsonld';
+
+export function getStaticPaths() {
+  return WEEK_YEARS.map((year) => ({ params: { year: String(year) }, props: { year } }));
+}
+
+const { year } = Astro.props;
+const weeks = isoWeeks(year);
+const n = isoWeeksInYear(year);
+const first = isoWeek1Monday(year);
+const last = weeks.at(-1)!.end;
+const jan1 = new Date(Date.UTC(year, 0, 1));
+const jan1Dow = weekday(jan1);
+const leap = isLeap(year);
+const usFirst = usWeek1Sunday(year);
+const usN = usWeeksInYear(year);
+const startsInPrevYear = first.getUTCFullYear() < year;
+const endsInNextYear = last.getUTCFullYear() > year;
+// Week 1 under ISO can begin in late December; say so concretely.
+const why53 =
+  n === 53
+    ? `${year} has 53 ISO weeks because 1 January ${year} is a ${jan1Dow}${leap && jan1Dow === 'Wednesday' ? ' in a leap year' : ''}, which gives the year 53 Thursdays, and every ISO week belongs to the year that holds its Thursday. Only 71 years in every 400 are long like this, about one year in six.`
+    : `${year} has 52 ISO weeks. A year gets a 53rd only when 1 January is a Thursday, or a Wednesday in a leap year; 1 January ${year} is a ${jan1Dow}${leap ? ' and the year is a leap year' : ''}.`;
+const prev = WEEK_YEARS.includes(year - 1) ? year - 1 : null;
+const next = WEEK_YEARS.includes(year + 1) ? year + 1 : null;
+const months = Array.from({ length: 12 }, (_, i) =>
+  new Intl.DateTimeFormat('en-AU', { month: 'long', timeZone: 'UTC' }).format(new Date(Date.UTC(year, i, 1))),
+);
+const byMonth = months.map((name, i) => ({
+  name,
+  // ISO convention: a week belongs to the month that holds its Thursday.
+  weeks: weeks.filter((w) => new Date(w.start.getTime() + 3 * 86_400_000).getUTCMonth() === i).map((w) => w.week),
+}));
+
+const path = `/week-numbers/${year}/`;
+const title = `Week Numbers ${year}: All ${n} ISO Weeks with Dates | PrivacyKit`;
+const description = `Every ISO week number in ${year} with its Monday and Sunday dates. Week 1 starts ${shortDate(first, true)}; ${year} has ${n} weeks. Includes the US Sunday-start numbering.`;
+const crumbs = [
+  { name: 'Home', path: '/' },
+  { name: 'Week numbers by year', path: '/week-numbers/' },
+  { name: String(year), path },
+];
+---
+
+<BaseLayout
+  title={title}
+  description={description}
+  path={path}
+  jsonLd={[toolVariantPageLd({ name: `Week numbers ${year}`, description, path, parentToolSlug: 'week-number' }), breadcrumbLd(crumbs)]}
+>
+  <main class="container tool-page">
+    <Breadcrumbs crumbs={crumbs} />
+    <h1>Week numbers {year}</h1>
+    <p class="tool-lede">
+      {year} has <strong>{n} ISO weeks</strong>. Week 1 runs from {longDate(first)} to {longDate(weeks[0]!.end)},
+      and week {n} ends on {longDate(last)}.
+    </p>
+
+    <div class="tool">
+      <p class="pane-label" id="wn-now-label">This week</p>
+      <p id="wn-now" class="field-hint" aria-live="polite" data-year={year}>
+        Week numbers below follow ISO 8601: weeks start on Monday and week 1 contains the year's first Thursday.
+      </p>
+    </div>
+
+    <article class="prose tool-content">
+      <h2>All {n} weeks of {year}</h2>
+      <table>
+        <thead><tr><th>Week</th><th>Monday</th><th>Sunday</th></tr></thead>
+        <tbody>
+          {weeks.map((w) => (
+            <tr id={`w${w.week}`}>
+              <td>{w.week}</td>
+              <td>{shortDate(w.start, w.start.getUTCFullYear() !== year)}</td>
+              <td>{shortDate(w.end, w.end.getUTCFullYear() !== year)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+
+      <h2>Why {year} has {n} weeks</h2>
+      <p>{why53}</p>
+      <p>
+        {startsInPrevYear
+          ? `Because ISO week 1 is the week containing the first Thursday, it starts on ${longDate(first)}, so ${first.getUTCDate() === 31 ? `31 December ${year - 1} already counts` : `${first.getUTCDate()} to 31 December ${year - 1} already count`} as week 1 of ${year}.`
+          : `ISO week 1 starts on ${longDate(first)}${first.getUTCDate() > 2 ? `, so 1 to ${first.getUTCDate() - 1} January ${year} still belong to the last week of ${year - 1}` : first.getUTCDate() === 2 ? `, so 1 January ${year} still belongs to the last week of ${year - 1}` : ', exactly on 1 January'}.`}
+        {endsInNextYear
+          ? ` At the other end, week ${n} runs into ${year + 1} and finishes on ${longDate(last)}.`
+          : ` Week ${n} ends on ${longDate(last)}${last.getUTCDate() < 31 ? `, so ${last.getUTCDate() === 30 ? '31 December already counts' : `${last.getUTCDate() + 1} to 31 December already count`} as week 1 of ${year + 1}` : ''}.`}
+      </p>
+
+      <h2>Weeks by month</h2>
+      <p>A week is counted in the month that contains its Thursday, the same rule ISO uses to assign weeks to years.</p>
+      <table>
+        <thead><tr><th>Month</th><th>ISO weeks</th></tr></thead>
+        <tbody>
+          {byMonth.map((mth) => (
+            <tr><td>{mth.name}</td><td>{mth.weeks[0]}–{mth.weeks.at(-1)} ({mth.weeks.length} weeks)</td></tr>
+          ))}
+        </tbody>
+      </table>
+
+      <h2>US week numbers in {year}</h2>
+      <p>
+        Calendars in the United States and Canada, and Excel's default <code>WEEKNUM</code>, count differently:
+        weeks start on Sunday and week 1 is whichever week contains 1 January. Under that rule week 1 of {year}
+        starts on {longDate(usFirst)} and the year has {usN} numbered weeks, so the two systems can disagree by a
+        week for most of the year. Excel's <code>ISOWEEKNUM</code> (or <code>WEEKNUM(date, 21)</code>) gives the
+        ISO number shown in the table.
+      </p>
+
+      <p>
+        For a single date, or today's week number with its dates, use the <a href="/tools/week-number/">Week
+        Number Calculator</a>. {prev && <>See also <a href={`/week-numbers/${prev}/`}>week numbers {prev}</a></>}{prev && next && ' and '}{!prev && next && 'See also '}{next && <a href={`/week-numbers/${next}/`}>week numbers {next}</a>}.
+      </p>
+    </article>
+
+    <RelatedTools slugs={['week-number', 'date-calculator', 'unix-timestamp-converter']} />
+  </main>
+
+  <script>
+    // Highlight the current ISO week if it belongs to this page's year.
+    const out = document.getElementById('wn-now');
+    if (out) {
+      const now = new Date();
+      const d = new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()));
+      const dow = (d.getUTCDay() + 6) % 7;
+      d.setUTCDate(d.getUTCDate() - dow + 3); // Thursday of this week
+      const isoYear = d.getUTCFullYear();
+      const jan4 = new Date(Date.UTC(isoYear, 0, 4));
+      const week = 1 + Math.round((d.getTime() - jan4.getTime()) / 86400000 / 7 + ((jan4.getUTCDay() + 6) % 7 - 3) / 7);
+      if (String(isoYear) === out.dataset.year) {
+        out.textContent = `Today is in ISO week ${week} of ${isoYear}.`;
+        document.getElementById(`w${week}`)?.setAttribute('aria-current', 'date');
+      } else {
+        out.textContent = `Today is in ISO week ${week} of ${isoYear}, not this page's year.`;
+      }
+    }
+  </script>
+</BaseLayout>
+
+<style>
+  tr[aria-current='date'] td {
+    font-weight: 600;
+    background: var(--bg-inset);
+  }
+</style>

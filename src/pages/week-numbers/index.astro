@@ -1,0 +1,29 @@
+---
+import RefHub from '../../components/RefHub.astro';
+import { WEEK_YEARS } from '../../data/week-years';
+import { isoWeek1Monday, isoWeeksInYear, shortDate, isoWeeks } from '../../lib/isoweek';
+
+const items = WEEK_YEARS.map((y) => ({
+  name: `Week numbers ${y}  ·  ${isoWeeksInYear(y)} weeks`,
+  href: `/week-numbers/${y}/`,
+  desc: `Week 1 starts ${shortDate(isoWeek1Monday(y), true)} and week ${isoWeeksInYear(y)} ends ${shortDate(isoWeeks(y).at(-1)!.end, true)}.`,
+}));
+---
+
+<RefHub
+  title="Week Numbers by Year: ISO Week Calendars 2025 to 2030 | PrivacyKit"
+  description="ISO week number tables for each year from 2025 to 2030, with the Monday and Sunday of every week, which years have 53 weeks, and how US week numbers differ."
+  path="/week-numbers/"
+  h1="Week numbers by year"
+  lede="Pick a year for the full list of its ISO weeks with dates, the weeks in each month, and a comparison with the Sunday-start numbering used in the US."
+  groups={[{ items }]}
+  tool={{ name: 'Week Number Calculator', href: '/tools/week-number/' }}
+>
+  <h2>How ISO weeks are numbered</h2>
+  <p>
+    ISO 8601 weeks run Monday to Sunday, and week 1 is the week that contains the year's first Thursday
+    (equivalently, the week containing 4 January). Most years therefore have 52 weeks, and some have 53. The
+    first few days of January can belong to the last week of the previous year, and the last days of December
+    to week 1 of the next.
+  </p>
+</RefHub>

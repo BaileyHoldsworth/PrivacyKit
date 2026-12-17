@@ -49,6 +49,7 @@ export const GET: APIRoute = async () => {
     `- [Number base conversions](${SITE.url}/convert/): worked binary, hex and decimal conversions`,
     `- [Passwords by length](${SITE.url}/password-generator/): password generator presets with their entropy`,
     `- [chmod permissions](${SITE.url}/chmod/): common Unix permission modes such as 755, 644 and 600 explained`,
+    `- [Week numbers by year](${SITE.url}/week-numbers/): every ISO week with its dates, 2025 to 2030`,
     '',
     '## Optional',
     '',
