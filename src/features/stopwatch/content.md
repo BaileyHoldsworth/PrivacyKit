@@ -16,10 +16,12 @@ keywords:
   - lap and split times
 icon: stopwatch
 related:
+  - countdown-timer
+  - hours-calculator
+  - military-time-converter
   - date-calculator
   - unix-timestamp-converter
   - timezone-converter
-  - week-number
 privacy: local
 popular: false
 updated: 2026-12-17
@@ -105,7 +107,7 @@ Surviving a reload needs a clock that outlives the page, so the start is also sa
 
 ## Use cases & limitations
 
-Runners and swim coaches time intervals and keep every lap; teachers run a timed activity on the classroom projector in full screen; cooks, lab students and anyone rehearsing a talk need a clock that won't be lost by an accidental refresh. The CSV suits anyone who wants lap data in a spreadsheet afterwards.
+Runners and swim coaches time intervals and keep every lap; teachers run a timed activity on the classroom projector in full screen; cooks, lab students and anyone rehearsing a talk need a clock that won't be lost by an accidental refresh. The CSV suits anyone who wants lap data in a spreadsheet afterwards. To count down from a set length with an alarm at zero, use the [online timer](/tools/countdown-timer/) instead.
 
 It is not an official timing system. A finger on a key or screen adds a reaction delay of about a fifth of a second at both ends, far more than the clock's own error, so races that matter use electronic gates. The reload recovery relies on your device's wall clock: if the system time jumps between saving and reopening (a manual change, or a large correction from a time server), the restored reading moves by the same amount. And a private window loses the saved run when it closes.
 

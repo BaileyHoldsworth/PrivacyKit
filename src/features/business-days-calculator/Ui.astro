@@ -1,0 +1,161 @@
+---
+const days = [
+  { i: 1, name: 'Mon' },
+  { i: 2, name: 'Tue' },
+  { i: 3, name: 'Wed' },
+  { i: 4, name: 'Thu' },
+  { i: 5, name: 'Fri' },
+  { i: 6, name: 'Sat', weekend: true },
+  { i: 0, name: 'Sun', weekend: true },
+];
+---
+
+<div class="tool" data-tool="business-days-calculator">
+  <div class="action-row" role="group" aria-label="Calculation">
+    <button id="bdc-tab-count" class="btn btn-primary btn-sm" type="button" aria-pressed="true" disabled>Count working days</button>
+    <button id="bdc-tab-add" class="btn btn-sm" type="button" aria-pressed="false" disabled>Add or subtract working days</button>
+  </div>
+
+  <!-- Count between two dates -->
+  <div id="bdc-panel-count" class="bdc-panel">
+    <div class="field-row">
+      <div class="field bdc-date">
+        <label for="bdc-from">Start date</label>
+        <input id="bdc-from" class="pane" type="date" min="0001-01-01" max="9999-12-31" />
+      </div>
+      <div class="field bdc-date">
+        <label for="bdc-to">End date</label>
+        <input id="bdc-to" class="pane" type="date" min="0001-01-01" max="9999-12-31" />
+      </div>
+    </div>
+    <div class="action-row bdc-checks">
+      <label class="checkbox-row"><input type="checkbox" id="bdc-inc-start" checked /> Count the start date</label>
+      <label class="checkbox-row"><input type="checkbox" id="bdc-inc-end" checked /> Count the end date</label>
+    </div>
+    <p id="bdc-count-error" class="field-error" role="alert"></p>
+    <div class="stat-row" aria-live="polite">
+      <div class="stat"><div class="stat-label">Working days</div><div class="stat-value" id="bdc-c-work">–</div></div>
+      <div class="stat"><div class="stat-label">Calendar days</div><div class="stat-value" id="bdc-c-cal">–</div></div>
+      <div class="stat"><div class="stat-label">Weekend days</div><div class="stat-value" id="bdc-c-wkd">–</div></div>
+      <div class="stat"><div class="stat-label">Holidays excluded</div><div class="stat-value" id="bdc-c-hol">–</div></div>
+    </div>
+    <p id="bdc-c-detail" class="field-hint" aria-live="polite">Pick two dates to count the working days between them.</p>
+    <div class="action-row">
+      <button class="btn btn-ghost btn-sm" type="button" data-copy-target="#bdc-c-work" aria-label="Copy the number of working days">Copy count</button>
+      <button class="btn btn-ghost btn-sm" type="button" data-copy-target="#bdc-c-detail" aria-label="Copy the breakdown sentence">Copy breakdown</button>
+    </div>
+  </div>
+
+  <!-- Add or subtract working days -->
+  <div id="bdc-panel-add" class="bdc-panel" hidden>
+    <div class="field-row">
+      <div class="field bdc-date">
+        <label for="bdc-start">Start date</label>
+        <input id="bdc-start" class="pane" type="date" min="0001-01-01" max="9999-12-31" />
+      </div>
+      <div class="field bdc-small">
+        <label for="bdc-op">Direction</label>
+        <select id="bdc-op" class="select">
+          <option value="add" selected>Add</option>
+          <option value="sub">Subtract</option>
+        </select>
+      </div>
+      <div class="field bdc-small">
+        <label for="bdc-n">Working days</label>
+        <input id="bdc-n" class="pane pane-mono" type="number" inputmode="numeric" min="0" max="100000" step="1" value="10" />
+      </div>
+    </div>
+    <p id="bdc-add-error" class="field-error" role="alert"></p>
+    <ul class="result-list" aria-live="polite">
+      <li>
+        <span class="bdc-row"><span class="badge">Result</span><code id="bdc-a-date">–</code></span>
+        <button class="btn btn-ghost btn-sm" type="button" data-copy-target="#bdc-a-date" aria-label="Copy the result date">Copy</button>
+      </li>
+      <li>
+        <span class="bdc-row"><span class="badge">ISO 8601</span><code id="bdc-a-iso">–</code></span>
+        <button class="btn btn-ghost btn-sm" type="button" data-copy-target="#bdc-a-iso" aria-label="Copy the ISO date">Copy</button>
+      </li>
+    </ul>
+    <div class="stat-row" aria-live="polite">
+      <div class="stat"><div class="stat-label">Calendar days spanned</div><div class="stat-value" id="bdc-a-cal">–</div></div>
+      <div class="stat"><div class="stat-label">Weekend days skipped</div><div class="stat-value" id="bdc-a-wkd">–</div></div>
+      <div class="stat"><div class="stat-label">Holidays skipped</div><div class="stat-value" id="bdc-a-hol">–</div></div>
+    </div>
+    <p id="bdc-a-detail" class="field-hint" aria-live="polite">The start date itself is never counted; the result is the Nth working day after (or before) it.</p>
+  </div>
+
+  <fieldset class="bdc-set">
+    <legend class="pane-label">Weekend days</legend>
+    <div class="action-row bdc-days">
+      {
+        days.map((d) => (
+          <label class="checkbox-row">
+            <input type="checkbox" data-bdc-day={d.i} checked={d.weekend} />
+            {d.name}
+          </label>
+        ))
+      }
+    </div>
+    <p id="bdc-weekend-error" class="field-error" role="alert"></p>
+  </fieldset>
+
+  <div class="field">
+    <label for="bdc-hols">Holidays to exclude (one date per line, YYYY-MM-DD)</label>
+    <textarea id="bdc-hols" class="pane pane-mono bdc-hols" rows="5" spellcheck="false" placeholder={'2026-12-25 Christmas Day\n2026-12-28 Boxing Day (observed)\n2027-01-01 New Year\'s Day'}></textarea>
+    <p id="bdc-hols-error" class="field-error" role="alert"></p>
+    <p id="bdc-hols-note" class="field-hint" aria-live="polite">Text after a date on the same line is ignored, so labelled lists can be pasted as they are.</p>
+  </div>
+
+  <style is:global>
+    [data-tool='business-days-calculator'] .bdc-panel {
+      display: flex;
+      flex-direction: column;
+      gap: var(--s-4);
+    }
+    [data-tool='business-days-calculator'] .bdc-panel[hidden] {
+      display: none;
+    }
+    [data-tool='business-days-calculator'] .bdc-date {
+      flex: 1 1 11rem;
+      min-width: 0;
+    }
+    [data-tool='business-days-calculator'] .bdc-small {
+      flex: 1 1 7rem;
+      min-width: 0;
+    }
+    [data-tool='business-days-calculator'] .bdc-checks {
+      gap: var(--s-2) var(--s-5);
+    }
+    [data-tool='business-days-calculator'] .bdc-set {
+      border: none;
+      margin: 0;
+      padding: 0;
+      min-width: 0;
+    }
+    [data-tool='business-days-calculator'] .bdc-set legend {
+      padding: 0;
+      margin-bottom: var(--s-2);
+    }
+    [data-tool='business-days-calculator'] .bdc-days {
+      gap: var(--s-2) var(--s-4);
+    }
+    [data-tool='business-days-calculator'] .bdc-row {
+      display: flex;
+      align-items: baseline;
+      gap: var(--s-2);
+      flex-wrap: wrap;
+      min-width: 0;
+    }
+    [data-tool='business-days-calculator'] .result-list .btn {
+      flex-shrink: 0;
+    }
+    [data-tool='business-days-calculator'] .bdc-hols {
+      min-height: 7rem;
+    }
+    [data-tool='business-days-calculator'] .field-error:empty {
+      display: none;
+    }
+  </style>
+</div>
+
+<script src="./client.ts"></script>

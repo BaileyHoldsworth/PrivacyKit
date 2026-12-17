@@ -1,0 +1,97 @@
+---
+const examples = ['0000', '0745', '1200', '1730', '2359', '9:15 pm', '12:30 am', '5:30'];
+---
+
+<div class="tool" data-tool="military-time-converter">
+  <div class="field">
+    <label for="mil-in">Time in any format</label>
+    <div class="mil-inrow">
+      <input
+        id="mil-in"
+        class="pane pane-mono mil-input"
+        type="text"
+        inputmode="text"
+        autocomplete="off"
+        spellcheck="false"
+        value="1730"
+        placeholder="1730, 17:30 or 5:30 pm"
+        aria-describedby="mil-note"
+      />
+      <button id="mil-now-btn" class="btn" type="button" disabled>Now</button>
+    </div>
+    <p id="mil-error" class="field-error" role="alert"></p>
+    <p id="mil-note" class="field-hint" aria-live="polite">Read as a 24-hour (military) time.</p>
+  </div>
+
+  <div class="action-row" role="group" aria-label="Examples">
+    {
+      examples.map((ex) => (
+        <button class="btn btn-sm" type="button" data-mil-ex={ex} disabled>
+          {ex}
+        </button>
+      ))
+    }
+  </div>
+
+  <ul class="result-list" aria-live="polite">
+    <li>
+      <span class="mil-row"><span class="badge">Military time</span><code id="mil-out-mil" class="mil-big">1730</code></span>
+      <button class="btn btn-ghost btn-sm" type="button" data-copy-target="#mil-out-mil" aria-label="Copy the military time">Copy</button>
+    </li>
+    <li>
+      <span class="mil-row"><span class="badge">24-hour clock</span><code id="mil-out-24" class="mil-big">17:30</code></span>
+      <button class="btn btn-ghost btn-sm" type="button" data-copy-target="#mil-out-24" aria-label="Copy the 24-hour time">Copy</button>
+    </li>
+    <li>
+      <span class="mil-row"><span class="badge">12-hour clock</span><code id="mil-out-12" class="mil-big">5:30 PM</code></span>
+      <button class="btn btn-ghost btn-sm" type="button" data-copy-target="#mil-out-12" aria-label="Copy the 12-hour time">Copy</button>
+    </li>
+    <li>
+      <span class="mil-row"><span class="badge">Said as</span><code id="mil-out-say">seventeen thirty hours</code></span>
+      <button class="btn btn-ghost btn-sm" type="button" data-copy-target="#mil-out-say" aria-label="Copy how the time is said">Copy</button>
+    </li>
+  </ul>
+
+  <p id="mil-now" class="field-hint" aria-live="off">Your device's current time appears here.</p>
+
+  <style is:global>
+    [data-tool='military-time-converter'] .mil-inrow {
+      display: flex;
+      gap: var(--s-2);
+    }
+    [data-tool='military-time-converter'] .mil-input {
+      flex: 1;
+      min-width: 0;
+      font-size: 1.15rem;
+    }
+    [data-tool='military-time-converter'] #mil-error:empty {
+      display: none;
+    }
+    [data-tool='military-time-converter'] .mil-row {
+      display: flex;
+      align-items: baseline;
+      gap: var(--s-3);
+      flex-wrap: wrap;
+      min-width: 0;
+    }
+    [data-tool='military-time-converter'] .mil-row .badge {
+      min-width: 7.5rem;
+      justify-content: center;
+    }
+    [data-tool='military-time-converter'] .mil-big {
+      font-size: 1.2rem;
+      font-weight: 600;
+      color: var(--text);
+    }
+    [data-tool='military-time-converter'] #mil-out-say {
+      font-family: var(--font-ui);
+      font-size: 1rem;
+      color: var(--text);
+    }
+    [data-tool='military-time-converter'] .result-list .btn {
+      flex-shrink: 0;
+    }
+  </style>
+</div>
+
+<script src="./client.ts"></script>
