@@ -15,6 +15,8 @@ related:
   - subnet-calculator
   - hash-generator
   - base64-encoder-decoder
+  - text-to-binary
+  - roman-numeral-converter
 privacy: local
 popular: false
 updated: 2026-07-03

@@ -20,6 +20,8 @@ related:
   - exif-remover
   - favicon-generator
   - image-color-picker
+  - aspect-ratio-calculator
+  - rotate-image
 privacy: local
 popular: false
 updated: 2026-12-17

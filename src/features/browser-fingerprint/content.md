@@ -15,6 +15,8 @@ related:
   - url-cleaner
   - password-leak-checker
   - exif-viewer
+  - what-is-my-browser
+  - screen-resolution
 privacy: local
 affiliateGroup: vpn
 ads: false

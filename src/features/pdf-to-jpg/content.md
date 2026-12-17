@@ -20,6 +20,7 @@ related:
   - image-compressor
   - image-resizer
   - image-converter
+  - pdf-to-text
 privacy: local
 popular: false
 updated: 2026-12-17

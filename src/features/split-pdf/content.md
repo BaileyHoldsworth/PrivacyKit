@@ -19,6 +19,8 @@ related:
   - jpg-to-pdf
   - sign-pdf
   - exif-remover
+  - organize-pdf
+  - rotate-pdf
 privacy: local
 popular: false
 updated: 2026-12-17

@@ -14,6 +14,7 @@ related:
   - json-formatter
   - word-counter
   - regex-tester
+  - compare-lists
 privacy: local
 popular: false
 updated: 2026-07-03

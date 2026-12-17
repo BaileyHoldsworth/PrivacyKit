@@ -21,6 +21,7 @@ related:
   - exif-remover
   - image-compressor
   - image-converter
+  - organize-pdf
 privacy: local
 popular: false
 updated: 2026-12-17

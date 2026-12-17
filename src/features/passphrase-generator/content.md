@@ -15,6 +15,7 @@ related:
   - password-strength-checker
   - pin-generator
   - username-generator
+  - security-question-generator
 privacy: local
 affiliateGroup: passwords
 popular: false

@@ -15,6 +15,8 @@ related:
   - slug-generator
   - word-counter
   - regex-tester
+  - fancy-text-generator
+  - sort-lines
 privacy: local
 popular: false
 updated: 2026-07-03

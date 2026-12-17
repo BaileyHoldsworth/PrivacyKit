@@ -20,6 +20,8 @@ related:
   - exif-remover
   - text-diff
   - password-leak-checker
+  - email-extractor
+  - invisible-character-detector
 privacy: local
 popular: false
 updated: 2026-12-17

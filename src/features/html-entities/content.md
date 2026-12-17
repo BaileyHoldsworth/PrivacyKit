@@ -14,6 +14,7 @@ related:
   - url-encoder-decoder
   - base64-encoder-decoder
   - markdown-preview
+  - invisible-character-detector
 privacy: local
 popular: false
 updated: 2026-07-03

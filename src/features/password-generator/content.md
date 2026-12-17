@@ -16,6 +16,8 @@ related:
   - password-leak-checker
   - pin-generator
   - key-generator
+  - random-string-generator
+  - security-question-generator
 privacy: local
 affiliateGroup: passwords
 ads: true

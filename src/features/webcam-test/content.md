@@ -19,6 +19,7 @@ related:
   - webrtc-leak-test
   - browser-fingerprint
   - exif-remover
+  - keyboard-tester
 privacy: local
 popular: false
 updated: 2026-12-17

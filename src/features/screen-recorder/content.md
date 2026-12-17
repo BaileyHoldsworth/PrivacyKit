@@ -17,6 +17,7 @@ related:
   - microphone-test
   - image-compressor
   - exif-remover
+  - voice-recorder
 privacy: local
 popular: false
 updated: 2026-12-17

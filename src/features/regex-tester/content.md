@@ -15,6 +15,8 @@ related:
   - case-converter
   - json-formatter
   - slug-generator
+  - find-and-replace
+  - email-extractor
 privacy: local
 popular: true
 updated: 2026-07-03

@@ -17,6 +17,8 @@ related:
   - screen-recorder
   - webrtc-leak-test
   - browser-fingerprint
+  - voice-recorder
+  - tone-generator
 privacy: local
 popular: false
 updated: 2026-12-17

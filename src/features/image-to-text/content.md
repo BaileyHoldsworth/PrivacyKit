@@ -23,6 +23,7 @@ related:
   - word-counter
   - text-diff
   - image-resizer
+  - pdf-to-text
 privacy: local
 popular: false
 updated: 2026-12-17

@@ -15,6 +15,8 @@ related:
   - url-encoder-decoder
   - html-entities
   - jwt-decoder
+  - text-to-binary
+  - hex-to-text
 privacy: local
 popular: true
 updated: 2026-07-03

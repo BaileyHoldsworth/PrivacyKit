@@ -20,6 +20,8 @@ related:
   - pdf-to-jpg
   - hash-generator
   - image-converter
+  - watermark-pdf
+  - add-page-numbers-pdf
 privacy: local
 popular: false
 updated: 2026-12-17

@@ -15,6 +15,8 @@ related:
   - image-converter
   - exif-remover
   - favicon-generator
+  - aspect-ratio-calculator
+  - rotate-image
 privacy: local
 popular: true
 updated: 2026-07-07

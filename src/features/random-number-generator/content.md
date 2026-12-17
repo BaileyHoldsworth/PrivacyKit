@@ -21,6 +21,9 @@ related:
   - uuid-generator
   - passphrase-generator
   - number-base-converter
+  - coin-flip
+  - dice-roller
+  - wheel-spinner
 privacy: local
 popular: false
 updated: 2026-12-17

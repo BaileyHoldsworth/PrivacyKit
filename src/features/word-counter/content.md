@@ -15,6 +15,8 @@ related:
   - lorem-ipsum-generator
   - text-diff
   - slug-generator
+  - remove-duplicate-lines
+  - remove-line-breaks
 privacy: local
 popular: false
 updated: 2026-07-03
