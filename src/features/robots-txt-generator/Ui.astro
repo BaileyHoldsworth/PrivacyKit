@@ -1,0 +1,375 @@
+---
+// The default file and the sample test are worked out at build time with the
+// same functions the client uses, so both panels read correctly before JS.
+import {
+  AI_BOTS,
+  DEFAULT_GEN,
+  KIND_LABEL,
+  SAMPLE_AGENT,
+  SAMPLE_PATH,
+  SAMPLE_ROBOTS,
+  generate,
+  levelClass,
+  levelLabel,
+  parseRobots,
+  ruleText,
+  testUrl,
+} from './client';
+
+const gen = generate(DEFAULT_GEN);
+const genRows = Math.min(Math.max(gen.text.split('\n').length, 6), 28);
+const parsed = parseRobots(SAMPLE_ROBOTS);
+const v = testUrl(parsed, SAMPLE_PATH, SAMPLE_AGENT);
+const ruleCount = parsed.groups.reduce((n, g) => n + g.rules.length, 0);
+const AGENTS = [
+  'Googlebot',
+  'Googlebot-Image',
+  'Googlebot-News',
+  'Bingbot',
+  'DuckDuckBot',
+  'Applebot',
+  'YandexBot',
+  'Baiduspider',
+  'AhrefsBot',
+  'SemrushBot',
+  ...AI_BOTS.map((b) => b.token),
+];
+---
+
+<div class="tool" data-tool="robots-txt-generator">
+  <div class="action-row" role="group" aria-label="Mode">
+    <button id="rbt-tab-gen" class="btn btn-primary btn-sm" type="button" aria-pressed="true" aria-controls="rbt-panel-gen">Generate</button>
+    <button id="rbt-tab-test" class="btn btn-sm" type="button" aria-pressed="false" aria-controls="rbt-panel-test">Test a robots.txt</button>
+  </div>
+
+  <!-- ---------- Generator ---------- -->
+  <div id="rbt-panel-gen" class="rbt-panel">
+    <section class="rbt-section" aria-labelledby="rbt-h-all">
+      <div class="pane-toolbar rbt-wrap">
+        <span class="pane-label rbt-h" id="rbt-h-all">All crawlers (User-agent: *)</span>
+        <div class="pane-actions">
+          <button class="btn btn-ghost btn-sm" type="button" data-rbt-start="allow">Allow everything</button>
+          <button class="btn btn-ghost btn-sm" type="button" data-rbt-start="block">Block everything</button>
+        </div>
+      </div>
+      <div class="rbt-pair">
+        <div class="field">
+          <label for="rbt-disallow">Disallow (one path per line)</label>
+          <textarea id="rbt-disallow" class="pane pane-mono rbt-small" rows="3" spellcheck="false" placeholder="/checkout/">{DEFAULT_GEN.disallow}</textarea>
+        </div>
+        <div class="field">
+          <label for="rbt-allow">Allow (one path per line)</label>
+          <textarea id="rbt-allow" class="pane pane-mono rbt-small" rows="3" spellcheck="false" placeholder="/checkout/help/">{DEFAULT_GEN.allow}</textarea>
+        </div>
+      </div>
+      <p class="field-hint">
+        Paths match from the start of the URL path. * matches any run of characters and a final $ anchors the end, so
+        /*.pdf$ means every URL ending in .pdf.
+      </p>
+      <div class="field rbt-delay">
+        <label for="rbt-delay">Crawl-delay in seconds (optional)</label>
+        <input id="rbt-delay" class="pane pane-mono" type="text" inputmode="decimal" placeholder="blank to omit" autocomplete="off" />
+      </div>
+      <p class="field-hint">Googlebot ignores Crawl-delay. Bingbot and ClaudeBot honour it.</p>
+    </section>
+
+    <section class="rbt-section" aria-labelledby="rbt-h-ai">
+      <div class="pane-toolbar rbt-wrap">
+        <span class="pane-label rbt-h" id="rbt-h-ai">AI crawlers</span>
+        <div class="pane-actions">
+          <button class="btn btn-ghost btn-sm" type="button" data-rbt-preset="training">Block AI training</button>
+          <button class="btn btn-ghost btn-sm" type="button" data-rbt-preset="all">Block all</button>
+          <button class="btn btn-ghost btn-sm" type="button" data-rbt-preset="none">Allow all</button>
+        </div>
+      </div>
+      <ul class="rbt-bots">
+        {
+          AI_BOTS.map((b) => (
+            <li>
+              <label class="checkbox-row rbt-bot">
+                <input type="checkbox" value={b.token} data-rbt-bot />
+                <span>
+                  Block <code>{b.token}</code>
+                  <span class="rbt-bot-meta">
+                    {b.owner}, {KIND_LABEL[b.kind]}
+                  </span>
+                </span>
+              </label>
+              <p class="field-hint rbt-bot-note">{b.note}</p>
+            </li>
+          ))
+        }
+      </ul>
+    </section>
+
+    <section class="rbt-section" aria-labelledby="rbt-h-groups">
+      <div class="pane-toolbar rbt-wrap">
+        <span class="pane-label rbt-h" id="rbt-h-groups">Rules for a specific crawler</span>
+        <div class="pane-actions">
+          <button id="rbt-add-group" class="btn btn-sm" type="button">Add a group</button>
+        </div>
+      </div>
+      <div id="rbt-groups" class="rbt-groups"></div>
+      <p class="field-hint">A crawler with its own group follows only that group, not the * rules above.</p>
+    </section>
+
+    <section class="rbt-section" aria-labelledby="rbt-h-maps">
+      <span class="pane-label rbt-h" id="rbt-h-maps">Sitemaps</span>
+      <div class="field">
+        <label for="rbt-sitemaps">Sitemap URLs (one per line, full https:// addresses)</label>
+        <textarea id="rbt-sitemaps" class="pane pane-mono rbt-small" rows="2" spellcheck="false" placeholder="https://example.com/sitemap.xml">{DEFAULT_GEN.sitemaps}</textarea>
+      </div>
+    </section>
+
+    <div class="pane-group">
+      <span class="pane-label" id="rbt-gen-findings-label">Checks</span>
+      <ul id="rbt-gen-findings" class="result-list rbt-findings" aria-labelledby="rbt-gen-findings-label" aria-live="polite">
+        {
+          gen.findings.map((f) => (
+            <li>
+              <span class={levelClass(f.level)}>{levelLabel(f.level)}</span>
+              <span>{f.text}</span>
+            </li>
+          ))
+        }
+      </ul>
+      <p id="rbt-gen-none" class="field-hint" hidden={gen.findings.length > 0}>No problems found.</p>
+    </div>
+
+    <div class="pane-group">
+      <div class="pane-toolbar rbt-wrap">
+        <label class="pane-label" for="rbt-output">robots.txt</label>
+        <div class="pane-actions">
+          <button class="btn btn-ghost btn-sm" type="button" data-copy-target="#rbt-output">Copy</button>
+          <button id="rbt-download" class="btn btn-ghost btn-sm" type="button">Download</button>
+          <button id="rbt-test-this" class="btn btn-ghost btn-sm" type="button">Test this file</button>
+        </div>
+      </div>
+      <textarea id="rbt-output" class="pane pane-mono" rows={genRows} readonly spellcheck="false" aria-live="polite">{gen.text}</textarea>
+      <p class="field-hint">Upload it as robots.txt at the root of the host, such as https://shop.example/robots.txt. Each subdomain needs its own.</p>
+    </div>
+  </div>
+
+  <!-- ---------- Tester ---------- -->
+  <div id="rbt-panel-test" class="rbt-panel" hidden>
+    <div class="pane-group">
+      <div class="pane-toolbar rbt-wrap">
+        <label class="pane-label" for="rbt-t-text">robots.txt to test</label>
+        <div class="pane-actions">
+          <button id="rbt-t-load" class="btn btn-ghost btn-sm" type="button">Use generated file</button>
+          <button id="rbt-t-sample" class="btn btn-ghost btn-sm" type="button">Load sample</button>
+        </div>
+      </div>
+      <textarea id="rbt-t-text" class="pane pane-mono" rows="12" spellcheck="false" placeholder="Paste a robots.txt file here">{SAMPLE_ROBOTS}</textarea>
+      <p id="rbt-t-summary" class="field-hint" aria-live="polite">
+        {parsed.groups.length} groups, {ruleCount} rules, {parsed.sitemaps.length} sitemap
+      </p>
+    </div>
+    <div class="field-row rbt-test-row">
+      <div class="field rbt-grow">
+        <label for="rbt-t-url">URL or path</label>
+        <input id="rbt-t-url" class="pane pane-mono" type="text" value={SAMPLE_PATH} autocomplete="off" spellcheck="false" />
+      </div>
+      <div class="field rbt-agent">
+        <label for="rbt-t-agent">Crawler (user-agent token)</label>
+        <input id="rbt-t-agent" class="pane pane-mono" type="text" list="rbt-agent-list" value={SAMPLE_AGENT} autocomplete="off" spellcheck="false" />
+      </div>
+    </div>
+    <p id="rbt-t-error" class="field-error" role="alert"></p>
+
+    <div class="pane-group" aria-live="polite">
+      <div class="stat-row rbt-result">
+        <div class="stat">
+          <div class="stat-label">Result</div>
+          <div class="stat-value">
+            <span id="rbt-t-verdict" class={`badge ${v.allowed ? 'badge-ok' : 'badge-danger'} rbt-verdict`}>{v.allowed ? 'Allowed' : 'Blocked'}</span>
+          </div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">Path compared</div>
+          <div class="stat-value rbt-small-value" id="rbt-t-path">{v.path}</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">Deciding rule</div>
+          <div class="stat-value rbt-small-value" id="rbt-t-rule">{v.decider ? `Line ${v.decider.line}: ${ruleText(v.decider)}` : 'No rule matches, so the URL is allowed.'}</div>
+        </div>
+      </div>
+      <p id="rbt-t-group" class="field-hint">{v.groupNote} (User-agent line {v.groupLines.join(', ')})</p>
+    </div>
+
+    <div class="pane-group">
+      <span class="pane-label" id="rbt-t-matches-label">Rules that match this path</span>
+      <ul id="rbt-t-matches" class="result-list" aria-labelledby="rbt-t-matches-label" aria-live="polite">
+        {
+          v.matches.map((m) => (
+            <li>
+              <code>
+                Line {m.line}: {ruleText(m)}
+              </code>
+              <span class={m === v.decider ? 'badge badge-ok' : 'badge'}>
+                {m.len} chars{m === v.decider ? ', wins' : ''}
+              </span>
+            </li>
+          ))
+        }
+      </ul>
+      <p id="rbt-t-matches-none" class="field-hint" hidden={v.matches.length > 0}>No rule in the chosen group matches this path.</p>
+      <p class="field-hint">
+        The longest matching rule wins, counted in characters including * and $. If an Allow and a Disallow are the same
+        length, Allow wins.
+      </p>
+    </div>
+
+    <div class="pane-group">
+      <span class="pane-label" id="rbt-t-findings-label">Notes on this file</span>
+      <ul id="rbt-t-findings" class="result-list rbt-findings" aria-labelledby="rbt-t-findings-label" aria-live="polite">
+        {
+          parsed.notes.map((f) => (
+            <li>
+              <span class={levelClass(f.level)}>{levelLabel(f.level)}</span>
+              <span>{f.text}</span>
+            </li>
+          ))
+        }
+      </ul>
+      <p id="rbt-t-none" class="field-hint" hidden={parsed.notes.length > 0}>Nothing unusual: every line is a directive Google understands.</p>
+    </div>
+  </div>
+
+  <datalist id="rbt-agent-list">
+    {AGENTS.map((a) => <option value={a} />)}
+  </datalist>
+
+  <style is:global>
+    [data-tool='robots-txt-generator'] .rbt-panel {
+      display: flex;
+      flex-direction: column;
+      gap: var(--s-5);
+    }
+    [data-tool='robots-txt-generator'] .rbt-panel[hidden] {
+      display: none;
+    }
+    [data-tool='robots-txt-generator'] .rbt-section {
+      display: flex;
+      flex-direction: column;
+      gap: var(--s-3);
+      border-top: 1px solid var(--border);
+      padding-top: var(--s-4);
+    }
+    [data-tool='robots-txt-generator'] .rbt-section:first-child {
+      border-top: 0;
+      padding-top: 0;
+    }
+    [data-tool='robots-txt-generator'] .rbt-h {
+      margin: 0;
+      font-family: var(--font-ui);
+      font-size: 0.95rem;
+      letter-spacing: 0;
+    }
+    [data-tool='robots-txt-generator'] .rbt-wrap {
+      flex-wrap: wrap;
+    }
+    [data-tool='robots-txt-generator'] .rbt-wrap .pane-actions {
+      flex-wrap: wrap;
+    }
+    [data-tool='robots-txt-generator'] .rbt-pair {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+      gap: var(--s-3) var(--s-4);
+    }
+    [data-tool='robots-txt-generator'] .rbt-small {
+      min-height: 4.6rem;
+    }
+    [data-tool='robots-txt-generator'] .rbt-delay {
+      max-width: 16rem;
+    }
+    [data-tool='robots-txt-generator'] .rbt-bots {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
+      gap: var(--s-3) var(--s-5);
+    }
+    [data-tool='robots-txt-generator'] .rbt-bot {
+      align-items: flex-start;
+    }
+    [data-tool='robots-txt-generator'] .rbt-bot input {
+      margin-top: 0.2rem;
+      flex-shrink: 0;
+    }
+    [data-tool='robots-txt-generator'] .rbt-bot-meta {
+      display: block;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+    [data-tool='robots-txt-generator'] .rbt-bot-note {
+      margin: 0.2rem 0 0 1.6rem;
+    }
+    [data-tool='robots-txt-generator'] .rbt-groups {
+      display: flex;
+      flex-direction: column;
+      gap: var(--s-3);
+    }
+    [data-tool='robots-txt-generator'] .rbt-groups:empty {
+      display: none;
+    }
+    [data-tool='robots-txt-generator'] .rbt-group {
+      border: 1px solid var(--border);
+      border-radius: var(--r-m);
+      padding: var(--s-3);
+      display: flex;
+      flex-direction: column;
+      gap: var(--s-3);
+      background: var(--bg-inset);
+    }
+    [data-tool='robots-txt-generator'] .rbt-group-head {
+      display: flex;
+      align-items: end;
+      gap: var(--s-3);
+      flex-wrap: wrap;
+    }
+    [data-tool='robots-txt-generator'] .rbt-grow {
+      flex: 1 1 14rem;
+      min-width: 0;
+    }
+    [data-tool='robots-txt-generator'] .rbt-agent {
+      flex: 1 1 12rem;
+      min-width: 0;
+    }
+    [data-tool='robots-txt-generator'] .rbt-test-row {
+      align-items: start;
+      gap: var(--s-3) var(--s-4);
+    }
+    [data-tool='robots-txt-generator'] .rbt-findings li {
+      justify-content: flex-start;
+      align-items: baseline;
+      font-family: var(--font-ui);
+      font-size: 0.88rem;
+      color: var(--text-body);
+    }
+    [data-tool='robots-txt-generator'] .rbt-findings .badge {
+      flex-shrink: 0;
+      min-width: 4.4rem;
+      justify-content: center;
+    }
+    [data-tool='robots-txt-generator'] .rbt-result {
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+    }
+    [data-tool='robots-txt-generator'] .rbt-verdict {
+      font-size: 1rem;
+      padding: 0.2rem 0.7rem;
+    }
+    [data-tool='robots-txt-generator'] .rbt-small-value {
+      font-size: 0.92rem;
+      font-weight: 500;
+    }
+    [data-tool='robots-txt-generator'] #rbt-output {
+      white-space: pre;
+      overflow-x: auto;
+      overflow-wrap: normal;
+    }
+  </style>
+</div>
+
+<script src="./client.ts"></script>

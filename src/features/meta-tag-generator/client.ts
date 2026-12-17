@@ -77,20 +77,26 @@ export function textWidth(text: string, px: number): number {
 /** Cut text to fit `budget` px, at a word boundary, ending with " ...". */
 export function truncateToWidth(text: string, px: number, budget: number): string {
   if (textWidth(text, px) <= budget) return text;
+  const fits = (s: string): boolean => textWidth(s, px) <= budget;
+  // Binary search for the longest whole-word prefix that fits with " ...".
   const words = text.split(/\s+/);
-  let out = '';
-  for (const w of words) {
-    const next = out ? `${out} ${w}` : w;
-    if (textWidth(`${next} ...`, px) > budget) break;
-    out = next;
+  let lo = 0;
+  let hi = words.length;
+  while (lo < hi) {
+    const mid = Math.ceil((lo + hi) / 2);
+    if (fits(`${words.slice(0, mid).join(' ')} ...`)) lo = mid;
+    else hi = mid - 1;
   }
-  if (!out) {
-    // A single very long word: cut by characters instead.
-    const chars = [...text];
-    while (chars.length && textWidth(`${chars.join('')}...`, px) > budget) chars.pop();
-    return `${chars.join('')}...`;
+  if (lo > 0) return `${words.slice(0, lo).join(' ')} ...`;
+  const chars = [...text];
+  let a = 0;
+  let b = chars.length;
+  while (a < b) {
+    const mid = Math.ceil((a + b) / 2);
+    if (fits(`${chars.slice(0, mid).join('')}...`)) a = mid;
+    else b = mid - 1;
   }
-  return `${out} ...`;
+  return `${chars.slice(0, a).join('')}...`;
 }
 
 // --------------------------------------------------------------- limits
