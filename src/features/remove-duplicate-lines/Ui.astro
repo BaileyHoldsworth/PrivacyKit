@@ -1,0 +1,131 @@
+<div class="tool" data-tool="remove-duplicate-lines">
+  <div class="pane-group">
+    <div class="pane-toolbar rdl-toolbar">
+      <label class="pane-label" for="rdl-input">Text or list</label>
+      <div class="pane-actions">
+        <button id="rdl-sample" class="btn btn-ghost btn-sm" type="button">Try a sample</button>
+        <button id="rdl-clear" class="btn btn-ghost btn-sm" type="button">Clear</button>
+      </div>
+    </div>
+    <textarea
+      id="rdl-input"
+      class="pane pane-mono"
+      rows="10"
+      placeholder="Paste one item per line and repeated lines are removed as you type"
+      spellcheck="false"
+      autocomplete="off"
+      autocapitalize="off"
+      aria-describedby="rdl-input-info"></textarea>
+    <p id="rdl-input-info" class="field-hint" aria-live="polite">Works on pastes of several megabytes. Line order is kept.</p>
+  </div>
+
+  <fieldset class="field" style="border:none;padding:0;margin:0">
+    <legend class="field-hint" style="padding:0 0 var(--s-1)">How lines are compared</legend>
+    <div class="field-row">
+      <label class="checkbox-row"><input type="checkbox" id="rdl-case" /> Ignore case (Apple = apple)</label>
+      <label class="checkbox-row"><input type="checkbox" id="rdl-trim" checked /> Trim spaces before comparing</label>
+    </div>
+  </fieldset>
+
+  <div class="field-row">
+    <div class="field rdl-select">
+      <label for="rdl-keep">When a line repeats, keep the</label>
+      <select id="rdl-keep" class="select">
+        <option value="first" selected>First occurrence</option>
+        <option value="last">Last occurrence</option>
+      </select>
+    </div>
+    <div class="field rdl-select">
+      <label for="rdl-blank">Empty lines</label>
+      <select id="rdl-blank" class="select">
+        <option value="remove" selected>Remove them all</option>
+        <option value="keep">Keep every one (ignore them)</option>
+        <option value="dedupe">Treat like any other line</option>
+      </select>
+    </div>
+  </div>
+
+  <p id="rdl-error" class="field-error" role="alert"></p>
+
+  <div class="stat-row" aria-live="polite">
+    <div class="stat">
+      <div class="stat-label">Lines in</div>
+      <div class="stat-value" id="rdl-in">–</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Lines out</div>
+      <div class="stat-value" id="rdl-out">–</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Duplicates removed</div>
+      <div class="stat-value" id="rdl-dupes">–</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Empty lines removed</div>
+      <div class="stat-value" id="rdl-blanks">–</div>
+    </div>
+  </div>
+
+  <div class="pane-group">
+    <div class="pane-toolbar rdl-toolbar">
+      <label class="pane-label" for="rdl-output">Unique lines</label>
+      <div class="pane-actions">
+        <button id="rdl-copy" class="btn btn-ghost btn-sm" type="button" data-copy-target="#rdl-full" disabled>Copy</button>
+        <button id="rdl-download" class="btn btn-ghost btn-sm" type="button" disabled>Download</button>
+      </div>
+    </div>
+    <textarea
+      id="rdl-output"
+      class="pane pane-mono"
+      rows="10"
+      readonly
+      spellcheck="false"
+      placeholder="Each line appears here once, in its original order"></textarea>
+    <p id="rdl-status" class="field-hint" aria-live="polite"></p>
+    <pre id="rdl-full" hidden></pre>
+  </div>
+
+  <details id="rdl-removed" class="rdl-removed">
+    <summary>Show the duplicates that were removed</summary>
+    <p id="rdl-removed-empty" class="field-hint">No line appears more than once yet.</p>
+    <ol id="rdl-removed-list" class="result-list" aria-label="Repeated lines with how many times each appeared"></ol>
+    <p id="rdl-removed-more" class="field-hint" hidden></p>
+  </details>
+
+  <style>
+    [data-tool='remove-duplicate-lines'] .rdl-toolbar {
+      flex-wrap: wrap;
+    }
+    /* Keeps a multi-megabyte paste from being re-laid-out and repainted
+       every time a stat or option elsewhere in the tool changes. */
+    [data-tool='remove-duplicate-lines'] textarea {
+      contain: layout paint;
+    }
+    [data-tool='remove-duplicate-lines'] .rdl-select {
+      flex: 1 1 13rem;
+      min-width: 0;
+    }
+    [data-tool='remove-duplicate-lines'] .rdl-removed {
+      display: flex;
+      flex-direction: column;
+      gap: var(--s-2);
+    }
+    [data-tool='remove-duplicate-lines'] .rdl-removed summary {
+      cursor: pointer;
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: var(--text);
+      margin-bottom: var(--s-2);
+    }
+    /* List rows are built by client.ts, so they carry no Astro scope class. */
+    [data-tool='remove-duplicate-lines'] .rdl-removed .result-list :global(li) {
+      align-items: baseline;
+    }
+    [data-tool='remove-duplicate-lines'] .rdl-removed .result-list :global(.rdl-line) {
+      min-width: 0;
+      white-space: pre-wrap;
+    }
+  </style>
+</div>
+
+<script src="./client.ts"></script>
