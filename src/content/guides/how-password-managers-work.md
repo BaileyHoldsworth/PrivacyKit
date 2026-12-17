@@ -9,8 +9,10 @@ relatedGuides:
   - diceware-passphrases
   - hibp-k-anonymity
 affiliateGroup: passwords
-updated: 2026-07-03
+updated: 2026-12-17
 ---
+
+A password manager keeps every login inside one encrypted vault and derives the vault's key from your master password with a deliberately slow key-derivation function such as PBKDF2 or Argon2id, so the vendor stores only ciphertext it cannot read. Its security rests on a master password with real entropy and a KDF slow enough to make offline guessing hopeless. Choose one with published independent audits, KDF settings you can inspect and raise, and ideally open-source clients.
 
 Most people picture a password manager as a fancy notebook: somewhere convenient to keep logins. Mechanically it is closer to a safe with one very specific lock. Everything you store goes inside an encrypted blob, and the only thing that opens it is a key derived from your master password. Nobody at the vendor holds that key. Understanding how that blob is protected, and how it fails, tells you exactly what to look for when choosing one.
 
@@ -26,27 +28,27 @@ The catch is that the whole scheme leans on two things you control: how unguessa
 
 Assume the worst realistic case: an attacker steals the entire encrypted vault database. They now run an *offline* attack, with no login form and no rate limit, only their own hardware chewing through master-password guesses. For each candidate they run the KDF, try to decrypt, and check whether the result is valid. The KDF's job is to make that loop punishingly slow.
 
-Here is the arithmetic that decides the outcome. Suppose your master password is a four-word [Diceware passphrase](/guides/diceware-passphrases/) from the EFF long wordlist: 4 × 12.9 ≈ 51.6 bits, or about 3.3 × 10¹⁵ equally likely possibilities. The vault uses PBKDF2-HMAC-SHA256 at 600,000 iterations, the current OWASP recommendation. Each master-password guess therefore costs roughly 1.2 million SHA-256 compressions.
+Here is the arithmetic that decides the outcome. Suppose your master password is a four-word [Diceware passphrase](/guides/diceware-passphrases/) from the EFF long wordlist: 4 × 12.925 ≈ 51.7 bits, or 7,776⁴ ≈ 3.7 × 10¹⁵ equally likely possibilities. The vault uses PBKDF2-HMAC-SHA256 at 600,000 iterations, the current [OWASP recommendation](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html). Each master-password guess therefore costs roughly 1.2 million SHA-256 compressions.
 
 A high-end GPU manages on the order of 10 billion raw SHA-256 operations per second. Divide by the KDF cost:
 
 ```
 guesses/sec per GPU = 10,000,000,000 / 1,200,000 ≈ 8,300
 100-GPU rig         ≈ 830,000 master-password guesses/sec
-half the keyspace   = 1.65 × 10¹⁵ guesses
-time                = 1.65e15 / 8.3e5 ≈ 2.0 × 10⁹ sec ≈ 63 years
+half the keyspace   = 1.83 × 10¹⁵ guesses
+time                = 1.83e15 / 8.3e5 ≈ 2.2 × 10⁹ sec ≈ 70 years
 ```
 
-Sixty-three years of average effort on a serious rig to crack one vault. Now change one variable at a time and watch it collapse:
+Seventy years of average effort on a serious rig to crack one vault. Now change one variable at a time and watch it collapse:
 
 | Master password | KDF | Guesses to search half | Time on the 100-GPU rig |
 | --- | --- | --- | --- |
-| 4 Diceware words (~51.6 bits) | PBKDF2, 600k iters | 1.65 × 10¹⁵ | ~63 years |
-| 4 Diceware words (~51.6 bits) | PBKDF2, 5,000 iters (legacy) | 1.65 × 10¹⁵ | ~5 days |
-| 4 Diceware words (~51.6 bits) | Argon2id, 64 MiB | 1.65 × 10¹⁵ | centuries (GPUs lose their edge) |
+| 4 Diceware words (~51.7 bits) | PBKDF2, 600k iters | 1.83 × 10¹⁵ | ~70 years |
+| 4 Diceware words (~51.7 bits) | PBKDF2, 5,000 iters (legacy) | 1.83 × 10¹⁵ | ~7 months |
+| 4 Diceware words (~51.7 bits) | Argon2id, 64 MiB | 1.83 × 10¹⁵ | centuries (GPUs lose their edge) |
 | One common word + year (`Summer2024`) | PBKDF2, 600k iters | ~10⁴ | milliseconds |
 
-Two lessons fall straight out of the table. A slow KDF buys you enormous margin, but only if the master password has real entropy behind it; against `Summer2024` the iteration count is irrelevant, because the attacker finds it in the first few thousand guesses. And the *type* of KDF matters: Argon2id is memory-hard, forcing each guess to touch tens of megabytes of RAM, which strips GPUs and custom ASICs of the parallelism that makes them cheap. PBKDF2 is fine at a high iteration count; Argon2id is better.
+Two lessons fall straight out of the table. A slow KDF buys you enormous margin, but only if the master password has real entropy behind it; against `Summer2024` the iteration count is irrelevant, because the attacker finds it in the first few thousand guesses. And the *type* of KDF matters: [Argon2id](https://www.rfc-editor.org/rfc/rfc9106.html) is memory-hard, forcing each guess to touch tens of megabytes of RAM, which strips GPUs and custom ASICs of the parallelism that makes them cheap. PBKDF2 is fine at a high iteration count; Argon2id is better.
 
 ## Autofill is also a phishing check
 
@@ -65,6 +67,13 @@ The features that matter are unglamorous. In rough priority:
 
 Whatever you pick, the manager should be *generating* your other passwords, not just storing them. Let it produce a long random string per account so a single breach never spreads, and reserve one strong, memorable passphrase for the master password itself, since that is the one secret it cannot store for you.
 
-## What to do next
+## Setting up a vault, master password first
 
 If you are setting up a vault today, start with the master password. Build it from unrelated random words and pressure-test it in the [password strength checker](/tools/password-strength-checker/) before you commit it to memory. Aim for the top band, since this is the one password an offline attacker gets to hammer. For every other login, hand the work to the [password generator](/tools/password-generator/) and let length do the heavy lifting; the [entropy maths](/guides/password-entropy/) explains why 20 random characters is effectively uncrackable. Once your accounts are migrated, run the important ones through a [breach check](/guides/hibp-k-anonymity/) to catch anything a reused old password already exposed.
+
+## Sources
+
+- [OWASP Password Storage Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html): 600,000 iterations for PBKDF2-HMAC-SHA256 and the minimum Argon2id parameters.
+- [Bitwarden Help: Encryption key derivation](https://bitwarden.com/help/kdf-algorithms/): a real vault's PBKDF2 default of 600,000 iterations and its optional Argon2id setting.
+- [RFC 8018: PKCS #5 Password-Based Cryptography Specification Version 2.1](https://www.rfc-editor.org/rfc/rfc8018.html) (IETF): the definition of PBKDF2 and its iteration count.
+- [RFC 9106: Argon2 Memory-Hard Function for Password Hashing and Proof-of-Work Applications](https://www.rfc-editor.org/rfc/rfc9106.html) (IRTF): the memory-hard design that blunts GPU and ASIC cracking.

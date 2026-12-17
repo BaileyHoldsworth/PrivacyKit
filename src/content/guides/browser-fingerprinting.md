@@ -7,8 +7,15 @@ tools:
 relatedGuides:
   - url-tracking-parameters
   - what-your-ip-reveals
-updated: 2026-07-03
+updated: 2026-12-17
 ---
+
+Browser fingerprinting identifies your browser without storing anything on it:
+a script reads dozens of ordinary properties (timezone, screen size, languages,
+how your graphics stack draws a hidden canvas) and combines them into a value
+that is close to unique. Because nothing is saved, clearing cookies or opening a
+private window does not reset it, and the only defences that work are the ones
+that make many browsers report identical values.
 
 Clear your cookies, switch to a private window, and a well-built tracker still
 knows you are the same visitor who read three articles yesterday. That trick has
@@ -33,7 +40,9 @@ every time and identical each time on the same device.
 
 ## Entropy: how small facts become a unique label
 
-The right way to measure a signal is in bits of entropy. If a value is shared by
+The right way to measure a signal is in bits of entropy, the yardstick the EFF
+used in its 2010 Panopticlick study, [How Unique Is Your Web
+Browser?](https://coveryourtracks.eff.org/static/browser-uniqueness.pdf). If a value is shared by
 1 in N browsers, it carries log₂(N) bits of identifying information. A timezone
 of `Australia/Sydney` held by roughly 0.4% of visitors is worth about
 log₂(1/0.004) ≈ 8 bits. The more unusual your value, the more bits it spends
@@ -75,7 +84,9 @@ candidates, and the next page load resolves the tie.
 Two honest caveats sit under that arithmetic. First, real signals *correlate*:
 your user agent already implies much of your WebGL renderer, so you cannot
 naively add every bit; the true total is lower than a straight sum. Second, and
-crucially, the canvas hash does the heavy lifting. It asks the browser to draw a
+crucially, the canvas hash does the heavy lifting. [Canvas
+fingerprinting](https://hovav.net/ucsd/dist/canvas.pdf), first described by
+researchers at UC San Diego in 2012, asks the browser to draw a
 fixed scene to an off-screen `<canvas>`, exports the pixels with `toDataURL()`,
 and hashes them. Sub-pixel differences in GPU, driver and font anti-aliasing
 mean two machines rarely produce the same pixels. That is why one signal can
@@ -90,9 +101,11 @@ value to key on. Rarity is the enemy; the goal is to look like everyone else.
 
 Two approaches get that right by standardising many users onto identical values:
 
-- **Tor Browser** reports a uniform window size for all users and uses
-  letterboxing (grey margins that round your viewport to a common step, such as
-  1000×1000) so window dimensions stop leaking. It blocks canvas reads by
+- **Tor Browser** opens every new window at the same capped size (at most
+  1,400 × 900 pixels since [Tor Browser
+  13.0](https://blog.torproject.org/new-release-tor-browser-130/)) and uses
+  letterboxing (grey margins that round your viewport down to a common step) so
+  window dimensions stop leaking. It blocks canvas reads by
   default and normalises the user agent, timezone and fonts. Everyone in the
   herd looks the same, so no one's bits are unusual.
 - **Firefox's `privacy.resistFingerprinting`** (RFP) applies the same idea in a
@@ -108,7 +121,7 @@ time is trivially flagged as a spoofer. Likewise, a VPN changes your IP address,
 which matters for the network-level story in [what your IP reveals](/guides/what-your-ip-reveals/),
 but it touches none of the JavaScript-readable signals in the table above.
 
-## What to do next
+## Measuring and shrinking your own fingerprint
 
 Be realistic about the threat you actually face. If you want to *understand*
 your exposure, run the [Browser Fingerprint Viewer](/tools/browser-fingerprint/)
@@ -123,3 +136,14 @@ label around in the links you share, strip the query junk with the
 parameters](/guides/url-tracking-parameters/) explains what `utm_` and `fbclid`
 were doing there in the first place. Fingerprinting and link tracking are
 different mechanisms, and closing one does nothing for the other.
+
+## Sources
+
+- [Peter Eckersley, "How Unique Is Your Web Browser?"](https://coveryourtracks.eff.org/static/browser-uniqueness.pdf)
+  (EFF, 2010): the Panopticlick study that measured fingerprints in bits (at
+  least 18.1 bits across its sample) and found that anti-fingerprinting tools
+  can backfire when too few people use them.
+- [Keaton Mowery and Hovav Shacham, "Pixel Perfect: Fingerprinting Canvas in HTML5"](https://hovav.net/ucsd/dist/canvas.pdf)
+  (W2SP 2012): the paper that introduced canvas fingerprinting.
+- [Tor Project, "New Release: Tor Browser 13.0"](https://blog.torproject.org/new-release-tor-browser-130/):
+  the larger 1,400 × 900 new-window size and revised letterboxing steps.

@@ -7,10 +7,12 @@ tools:
 relatedGuides:
   - url-tracking-parameters
   - browser-fingerprinting
-updated: 2026-07-03
+updated: 2026-12-17
 ---
 
-Every JPEG your phone produces is two files stitched into one. There is the picture you see, and in front of it sits a small header of structured text describing how, when and where the picture was made. That header is EXIF (Exchangeable Image File Format), and most people share it by accident thousands of times without ever opening it.
+EXIF metadata in a photo can reveal where it was taken (GPS coordinates precise enough to pick out a single building), the exact second it was taken, and which camera or phone took it, sometimes down to the serial number. The reliable way to strip it is to re-encode the image so only the pixels are copied into a fresh file, then read that file back to confirm no fields survived.
+
+Every JPEG your phone produces is two files stitched into one. There is the picture you see, and in front of it sits a small header of structured text describing how, when and where the picture was made. That header is EXIF ([Exchangeable Image File Format](https://www.cipa.jp/e/std/std-sec.html)), and most people share it by accident thousands of times without ever opening it.
 
 ## Where the data comes from
 
@@ -30,7 +32,7 @@ The serial number matters more than it looks. Photographers have been de-anonymi
 
 ## From rational numbers to a street address
 
-The GPS block is the field worth understanding in detail, because it is the one that turns a casual photo into a home address. EXIF does not store a tidy decimal. It stores latitude and longitude as three *rational numbers* (degrees, minutes and seconds) plus a single-letter reference for the hemisphere.
+The GPS block is the field worth understanding in detail, because it is the one that turns a casual photo into a home address. EXIF does not store a tidy decimal. It stores latitude and longitude as three *rational numbers* (degrees, minutes and seconds) plus a single-letter reference for the hemisphere, as [ExifTool's GPS tag reference](https://exiftool.org/TagNames/GPS.html) documents field by field.
 
 Suppose a viewer parses a photo and finds:
 
@@ -50,7 +52,7 @@ lat = 51 + 30/60 + 26.4/3600 = 51 + 0.5 + 0.007333 = 51.507333
 lon =  0 +  7/60 + 39.6/3600 =  0 + 0.116667 + 0.011 = 0.127667
 ```
 
-The reference letters apply the sign. `N` and `E` are positive; `S` and `W` are negative. So `W` flips the longitude, and the pair becomes **51.507333, -0.127667**. Drop that into any map and it does not land on a suburb or a postcode. It lands on a single building. A phone's GPS fix is typically accurate to 5–10 metres outdoors, which is the width of a house. That is the whole risk in two numbers. The [EXIF viewer](/tools/exif-viewer/) does this conversion for you and links the exact point on a map, so you can see what a stranger would see before you decide to post.
+The reference letters apply the sign. `N` and `E` are positive; `S` and `W` are negative. So `W` flips the longitude, and the pair becomes **51.507333, -0.127667**. Drop that into any map and it does not land on a suburb or a postcode. It lands on a single building. A phone's GPS fix is [typically accurate to within about 5 metres](https://archive.gps.gov/systems/gps/performance/accuracy/) under open sky (worse among tall buildings and trees), which is the width of a house. That is the whole risk in two numbers. The [EXIF viewer](/tools/exif-viewer/) does this conversion for you and links the exact point on a map, so you can see what a stranger would see before you decide to post.
 
 ## Which platforms strip it and which don't
 
@@ -77,8 +79,14 @@ A concrete run through the [EXIF remover](/tools/exif-remover/): a listing photo
 
 This is where honesty matters, because the method has a real cost. Re-encoding a JPEG at 0.95 recompresses the pixels, so the output is **not** bit-identical to the original. You trade a barely perceptible quality loss for a guarantee that no hidden segment survives. The ICC colour profile is metadata too, so it goes with the rest and the output is assumed to be plain sRGB; wide-gamut shots can lose a touch of saturation. PNG re-encodes losslessly and keeps its pixels exact. And an empty EXIF result on a file you *received* proves nothing about the original; absence of metadata usually means an earlier step already stripped it, not that it was never there.
 
-## What to do next
+## A two-step check before you share a photo
 
 A workable habit is two steps, both entirely on your own device. Before sharing anything sensitive (a rental photo, a marketplace listing, an image emailed to someone you do not fully trust), pass it through the [EXIF viewer](/tools/exif-viewer/) to see what is actually inside. If the GPS panel lights up, or a serial and full timestamp are present, run the file through the [EXIF remover](/tools/exif-remover/) and confirm the clean result. Screenshots and platform-downsized images are usually already bare, so you can save the effort for camera-original files, which is where the risk lives.
 
 Metadata is one channel of quiet disclosure among several. The links you paste beside a photo leak their own trail, covered in [what utm_, fbclid and gclid actually do](/guides/url-tracking-parameters/), and your browser gives away a surprising amount before you upload anything at all, which is the subject of [browser fingerprinting](/guides/browser-fingerprinting/). EXIF is just the one you can see, count, and delete in under a minute.
+
+## Sources
+
+- [CIPA DC-008, Exchangeable image file format for digital still cameras](https://www.cipa.jp/e/std/std-sec.html) (CIPA standards list; Exif 3.1 was published in January 2026): the standard that defines the camera, capture and GPS tags.
+- [ExifTool tag names: GPS](https://exiftool.org/TagNames/GPS.html): `GPSLatitude` and `GPSLongitude` stored as three unsigned rationals, with `N`/`S` and `E`/`W` reference tags.
+- [GPS.gov: GPS accuracy](https://archive.gps.gov/systems/gps/performance/accuracy/): GPS-enabled smartphones typically within a 4.9 m radius under open sky, degraded by buildings, bridges and trees.

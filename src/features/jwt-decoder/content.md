@@ -91,7 +91,7 @@ faqs:
 
 A signed JWT (technically a JWS) is three Base64URL strings joined by dots: `header.payload.signature`. The decoder splits on those dots, insists on exactly three parts, then decodes the first two from Base64URL to UTF-8 bytes and parses each as JSON. Base64URL is ordinary Base64 with two swaps (`+` becomes `-`, `/` becomes `_`) and the `=` padding dropped, so a token survives inside a URL untouched.
 
-Worked example: take the payload segment `eyJpc3MiOiJrZXN0cmVsLWFwaSIsInN1YiI6ImFjY3RfNTU2NyIsImV4cCI6MTc4MzcyODAwMH0`. Decoding those characters yields the JSON `{"iss":"kestrel-api","sub":"acct_5567","exp":1783728000}`. The `exp` value is a NumericDate, counted in seconds since 1 January 1970 UTC, so the tool multiplies by 1000 and formats it as 11 July 2026. Because that moment is still ahead of now, the status badge reads **Not expired** and counts down live; let the clock pass it and the badge flips to **Expired** with no reload. The signature is shown with its byte length, but no key is applied, so nothing is ever computed against it.
+Worked example: take the payload segment `eyJpc3MiOiJrZXN0cmVsLWFwaSIsInN1YiI6ImFjY3RfNTU2NyIsImV4cCI6MjM1NzAzNTIwMH0`. Decoding those characters yields the JSON `{"iss":"kestrel-api","sub":"acct_5567","exp":2357035200}`. The `exp` value is a NumericDate, counted in seconds since 1 January 1970 UTC, so the tool multiplies by 1000 and formats it as 9 September 2044 (12:00 UTC). Because that moment is still ahead of now, the status badge reads **Not expired** and counts down live; let the clock pass it and the badge flips to **Expired** with no reload. The signature is shown with its byte length, but no key is applied, so nothing is ever computed against it.
 
 ## Use cases & limitations
 

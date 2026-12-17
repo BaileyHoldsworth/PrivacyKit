@@ -7,10 +7,12 @@ relatedGuides:
   - password-entropy
   - how-password-managers-work
   - csprng-vs-math-random
-updated: 2026-07-03
+updated: 2026-12-17
 ---
 
-Randall Munroe's xkcd comic 936 made one claim that has aged extremely well: `correct horse battery staple`, four random common words, is both easier for a human to remember and harder for a computer to guess than a mangled single word like `Tr0ub4dor&3`. That is not a slogan. It is an arithmetic result, and once you can do the arithmetic yourself you can size a passphrase for exactly the threat you care about.
+A diceware passphrase is a run of words picked uniformly at random from a 7,776-word list, so every word adds log₂(7,776) ≈ 12.9 bits of entropy however ordinary it looks. Five words give about 64.6 bits and six about 77.5, far beyond a human-mangled password like `P@ssw0rd1`, whose substitutions are the first thing cracking tools try, while staying easy to remember.
+
+Randall Munroe's [xkcd comic 936](https://xkcd.com/936/) made one claim that has aged extremely well: `correct horse battery staple`, four random common words, is both easier for a human to remember and harder for a computer to guess than a mangled single word like `Tr0ub4dor&3`. That is not a slogan. It is an arithmetic result, and once you can do the arithmetic yourself you can size a passphrase for exactly the threat you care about.
 
 ## Why the comic is right
 
@@ -20,7 +22,7 @@ Randomness is the only thing that costs an attacker work, and it only costs them
 
 ## How diceware turns dice into words
 
-Diceware, published by Arnold Reinhold in 1995, is a procedure for borrowing randomness from physical dice. You roll five ordinary six-sided dice, read them left to right as a five-digit number, and look that number up in a wordlist. Five dice give 6⁵ = 7,776 outcomes, so the list has exactly 7,776 entries, one per possible roll. Repeat the roll once per word.
+[Diceware](https://theworld.com/~reinhold/diceware.html), published by Arnold Reinhold in 1995, is a procedure for borrowing randomness from physical dice. You roll five ordinary six-sided dice, read them left to right as a five-digit number, and look that number up in a wordlist. Five dice give 6⁵ = 7,776 outcomes, so the list has exactly 7,776 entries, one per possible roll. Repeat the roll once per word.
 
 Because every entry is equally likely, one word carries:
 
@@ -28,7 +30,7 @@ Because every entry is equally likely, one word carries:
 log₂(7,776) = 12.925 bits of entropy
 ```
 
-The [passphrase generator on this site](/tools/passphrase-generator/) keeps that structure but swaps the dice for your browser's `crypto.getRandomValues()`, a cryptographically secure generator that produces a uniform index into the list far faster than rolling thirty-plus dice by hand. (Why the browser's CSPRNG and not `Math.random()`? Because `Math.random()` is predictable enough to reconstruct; that trap is worth [its own guide](/guides/csprng-vs-math-random/).) The list itself is the EFF long wordlist, the Electronic Frontier Foundation's 2016 rewrite of Reinhold's original: same 7,776 words, but no profanity, no obscure vocabulary, and each entry carries a distinct three-letter prefix so autocomplete can finish it after you type a few keystrokes.
+The [passphrase generator on this site](/tools/passphrase-generator/) keeps that structure but swaps the dice for your browser's `crypto.getRandomValues()`, a cryptographically secure generator that produces a uniform index into the list far faster than rolling thirty-plus dice by hand. (Why the browser's CSPRNG and not `Math.random()`? Because `Math.random()` is predictable enough to reconstruct; that trap is worth [its own guide](/guides/csprng-vs-math-random/).) The list itself is the [EFF long wordlist](https://www.eff.org/deeplinks/2016/07/new-wordlists-random-passphrases), the Electronic Frontier Foundation's 2016 replacement for Reinhold's original: the same 7,776 entries, but with profanity, obscure vocabulary and hard-to-spell words weeded out, and no word that is an exact prefix of another.
 
 ## A worked example
 
@@ -42,7 +44,7 @@ cactus-napkin-kettle-gumbo-driftwood
 
 Five independent draws, each worth 12.925 bits, so the phrase is worth 5 × 12.925 ≈ **64.6 bits**. Put concretely, the process could have produced 7,776⁵ ≈ 2.8 × 10¹⁹ equally likely results. Nothing about the phrase looking friendly reduces that number. The attacker still has to grind through that space, and knowing the list, the word count and the hyphens does not help them, because the only secret is which words the draws returned.
 
-Compare `Tr0ub4dor&3`. Once you model it as "a dictionary word plus a small, rule-based mangling", its realistic search space is a few million to a few billion (call it 30-ish bits on a good day). The five-word phrase is roughly 2¹⁵ times larger and you did not have to invent, or remember, a single substitution.
+Compare `Tr0ub4dor&3`. Once you model it as "a dictionary word plus a small, rule-based mangling", its realistic search space is a few million to a few billion (call it 30-ish bits on a good day). The five-word phrase is roughly 2³⁴ times larger (about 17 billion times) and you did not have to invent, or remember, a single substitution.
 
 ## How many words you actually need
 
@@ -70,6 +72,13 @@ The reason to reach for a passphrase over a random string is memory. `cactus-nap
 
 Two habits keep the maths honest. Type the phrase the generator gives you rather than "fixing" a word you dislike. Swapping words toward ones you find memorable quietly reintroduces the human bias the dice removed. And accept the separator the destination allows: spaces are classic diceware but some fields strip them, while hyphens and dots work nearly everywhere and cost no entropy, since the separator is visible format, not secret.
 
-## What to do next
+## Generating the passphrase you will memorise
 
 Open the [passphrase generator](/tools/passphrase-generator/), set the slider to five words for a login or six for a master password, and watch the entropy and crack-time figures move as you change the count. The numbers there are the same log₂ arithmetic laid out above, computed live. If you want to understand *why* those bits translate into crack times the way they do, [how password entropy actually works](/guides/password-entropy/) takes the formula apart against a real cracking rig. Then commit exactly one passphrase to memory (the one that opens your manager) and let random passwords handle the rest.
+
+## Sources
+
+- [Arnold Reinhold, The Diceware Passphrase Home Page](https://theworld.com/~reinhold/diceware.html): the original five-dice, 7,776-word method.
+- [EFF, "EFF's New Wordlists for Random Passphrases"](https://www.eff.org/deeplinks/2016/07/new-wordlists-random-passphrases) (2016): how the long list was built, its 12.9 bits per word, and why no word is a prefix of another.
+- [EFF Dice-Generated Passphrases](https://www.eff.org/dice): the wordlist downloads, in which `11111` maps to `abacus` and `66666` to `zoom`.
+- [xkcd 936, "Password Strength"](https://xkcd.com/936/): the comic comparing `Tr0ub4dor&3` (about 28 bits) with four random common words (about 44 bits).

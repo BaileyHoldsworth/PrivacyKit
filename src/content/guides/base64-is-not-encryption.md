@@ -7,8 +7,14 @@ tools:
 relatedGuides:
   - jwt-security-mistakes
   - hibp-k-anonymity
-updated: 2026-07-03
+updated: 2026-12-17
 ---
+
+Base64 is not encryption. It is a public, keyless encoding that rewrites bytes
+as 64 printable characters so they survive text-only channels, and anyone can
+reverse it instantly with no secret at all. If data must stay secret you need encryption
+(a keyed, reversible transform such as AES); if you only need to prove data has
+not changed you need hashing (a one-way fingerprint such as SHA-256).
 
 Open a config file, a JWT, or an HTTP header and you will often find a run of
 letters, digits and the odd `=` that plainly is not English. It looks
@@ -32,7 +38,8 @@ different problems.
 | Right question      | "Can this travel safely?"| "Can someone read this?"      | "Has this changed?"        |
 
 The single distinction that matters: **encoding has no secret**. The Base64
-alphabet is public and printed in RFC 4648. Anyone with the encoded string can
+alphabet is public and printed in
+[RFC 4648](https://www.rfc-editor.org/rfc/rfc4648.html). Anyone with the encoded string can
 recover the original bytes with no password, no key, and no cleverness. Calling
 it security is like locking a door and taping the key to the front of it.
 
@@ -72,7 +79,7 @@ text.
 
 ## A worked example: "encoding" a credential
 
-Say an app stores an HTTP Basic Auth credential (username `admin`, password
+Say an app stores an [HTTP Basic Auth](https://www.rfc-editor.org/rfc/rfc7617.html) credential (username `admin`, password
 `hunter2`) as the 13-byte string `admin:hunter2`, and Base64s it before dropping
 it into an `Authorization` header. Watch the first three bytes.
 
@@ -119,8 +126,8 @@ part doing security work.
 If the goal is genuine secrecy, you need **encryption**: a keyed, reversible
 transform. Feed `admin:hunter2` and a secret key into AES-256-GCM and you get
 ciphertext plus an authentication tag. Without the key, recovering the plaintext
-means brute-forcing a 256-bit space of 2²⁵⁶ possibilities, more than the atoms in
-the observable universe. With the key, decryption is instant. The secret lives
+means brute-forcing a 256-bit space of 2²⁵⁶ possibilities (about 1.2 × 10⁷⁷),
+which no conceivable amount of computing can search. With the key, decryption is instant. The secret lives
 in the key, not the algorithm.
 
 If the goal is to verify something without storing it, you need **hashing**: a
@@ -147,7 +154,7 @@ like bcrypt or Argon2, and why real leak checks lean on clever protocols instead
 of naked hashes (see [how a leak check works without seeing your
 password](/guides/hibp-k-anonymity/)).
 
-## What to do next
+## Decode, encrypt or hash: choosing the right tool
 
 - If you see a scrambled string and want to know what it holds, **decode it**
   rather than assuming it is protected. The [Base64
@@ -162,3 +169,19 @@ password](/guides/hibp-k-anonymity/)).
 
 Base64 earns its place as plumbing: reliable, reversible, everywhere. Just never
 mistake plumbing for a lock.
+
+## Sources
+
+- [RFC 4648: The Base16, Base32, and Base64 Data Encodings](https://www.rfc-editor.org/rfc/rfc4648.html)
+  (IETF), which defines the Base64 alphabet, the `=` padding and the URL-safe
+  variant.
+- [RFC 7617: The 'Basic' HTTP Authentication Scheme](https://www.rfc-editor.org/rfc/rfc7617.html)
+  (IETF), which Base64-encodes `user:password` and states the scheme is not
+  secure without an external layer such as TLS.
+- [FIPS 197: Advanced Encryption Standard](https://csrc.nist.gov/pubs/fips/197/final)
+  (NIST), the specification of AES and its 256-bit key size.
+- [FIPS 180-4: Secure Hash Standard](https://csrc.nist.gov/pubs/fips/180-4/upd1/final)
+  (NIST), which defines SHA-256 and its fixed 256-bit digest.
+- [OWASP Password Storage Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html),
+  on why passwords need slow, salted functions such as Argon2id or bcrypt rather
+  than a bare fast hash.
