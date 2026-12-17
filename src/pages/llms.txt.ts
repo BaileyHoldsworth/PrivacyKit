@@ -50,6 +50,8 @@ export const GET: APIRoute = async () => {
     `- [Passwords by length](${SITE.url}/password-generator/): password generator presets with their entropy`,
     `- [chmod permissions](${SITE.url}/chmod/): common Unix permission modes such as 755, 644 and 600 explained`,
     `- [Week numbers by year](${SITE.url}/week-numbers/): every ISO week with its dates, 2025 to 2030`,
+    `- [Subnet cheat sheet](${SITE.url}/subnet/): every CIDR prefix from /0 to /32 with masks and host counts`,
+    `- [Port numbers](${SITE.url}/port/): what commonly used TCP and UDP ports are for and whether to expose them`,
     '',
     '## Optional',
     '',
