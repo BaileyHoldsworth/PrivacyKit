@@ -16,6 +16,7 @@ keywords:
   - indent xml
 icon: file-type-xml
 related:
+  - xml-to-json
   - json-formatter
   - json-to-yaml
   - html-entities

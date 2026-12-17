@@ -1,0 +1,109 @@
+<div class="tool" data-tool="xml-to-json">
+  <div class="pane-group">
+    <div class="pane-toolbar">
+      <label class="pane-label" id="x2j-input-label" for="x2j-input">XML input</label>
+      <div class="pane-actions">
+        <button id="x2j-sample" class="btn btn-ghost btn-sm" type="button">Sample</button>
+        <button id="x2j-clear" class="btn btn-ghost btn-sm" type="button">Clear</button>
+      </div>
+    </div>
+    <textarea
+      id="x2j-input"
+      class="pane pane-mono"
+      rows="10"
+      placeholder='Paste XML, e.g. <parcel ref="PX-41"><kg>2.4</kg></parcel>'
+      spellcheck="false"
+      autocomplete="off"
+      autocapitalize="off"
+    ></textarea>
+    <p class="field-hint" id="x2j-input-count">0 characters</p>
+  </div>
+
+  <div class="field-row" id="x2j-opts-xml">
+    <label class="checkbox-row"><input type="checkbox" id="x2j-arrays" /> Always use arrays for child elements</label>
+    <label class="checkbox-row"><input type="checkbox" id="x2j-types" /> Detect numbers and booleans</label>
+  </div>
+  <div class="field-row" id="x2j-opts-json" hidden>
+    <div class="field">
+      <label for="x2j-root">Root element (if needed)</label>
+      <input id="x2j-root" class="pane" type="text" value="root" spellcheck="false" autocomplete="off" />
+    </div>
+    <div class="field">
+      <label for="x2j-item">Array item element</label>
+      <input id="x2j-item" class="pane" type="text" value="item" spellcheck="false" autocomplete="off" />
+    </div>
+    <label class="checkbox-row"><input type="checkbox" id="x2j-decl" checked /> Add XML declaration</label>
+  </div>
+
+  <div class="field-row">
+    <div class="field">
+      <label for="x2j-indent">Output indentation</label>
+      <select id="x2j-indent" class="select">
+        <option value="2" selected>2 spaces</option>
+        <option value="4">4 spaces</option>
+        <option value="0">None (one line)</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="action-row">
+    <button id="x2j-convert" class="btn btn-primary" type="button">Convert</button>
+    <button id="x2j-swap" class="btn" type="button">Swap (JSON to XML)</button>
+    <span id="x2j-direction" class="badge" aria-live="polite">XML to JSON</span>
+  </div>
+
+  <div>
+    <p id="x2j-error" class="field-error" role="alert" aria-live="polite"></p>
+    <pre id="x2j-context" class="pane pane-mono x2j-context" tabindex="0" aria-label="Lines around the error" hidden></pre>
+  </div>
+
+  <div class="pane-group">
+    <div class="pane-toolbar">
+      <label class="pane-label" id="x2j-output-label" for="x2j-output">JSON output</label>
+      <div class="pane-actions">
+        <button id="x2j-copy" class="btn btn-ghost btn-sm" type="button">Copy</button>
+        <button id="x2j-download" class="btn btn-ghost btn-sm" type="button">Download</button>
+      </div>
+    </div>
+    <textarea
+      id="x2j-output"
+      class="pane pane-mono"
+      rows="12"
+      readonly
+      placeholder="JSON appears here as you type"
+      spellcheck="false"
+    ></textarea>
+    <p id="x2j-note" class="field-hint" aria-live="polite" hidden></p>
+  </div>
+
+  <div class="stat-row" aria-live="polite">
+    <div class="stat">
+      <div class="stat-label">Elements</div>
+      <div class="stat-value" id="x2j-stat-elements">–</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Attributes</div>
+      <div class="stat-value" id="x2j-stat-attrs">–</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Output lines</div>
+      <div class="stat-value" id="x2j-stat-lines">–</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Output size</div>
+      <div class="stat-value" id="x2j-stat-size">–</div>
+    </div>
+  </div>
+</div>
+
+<style>
+  .x2j-context {
+    margin: var(--s-2) 0 0;
+    white-space: pre;
+    overflow-x: auto;
+    resize: none;
+    font-size: 0.82rem;
+  }
+</style>
+
+<script src="./client.ts"></script>
