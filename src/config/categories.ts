@@ -1,4 +1,4 @@
-/** The 11 tool categories. Order controls sidebar + homepage section order. */
+/** The 13 tool categories. Order controls sidebar + homepage section order. */
 export const CATEGORIES = [
   {
     slug: 'passwords',
@@ -73,12 +73,28 @@ export const CATEGORIES = [
     icon: 'camera',
   },
   {
+    slug: 'device',
+    name: 'Device & Browser Tests',
+    shortName: 'Device Tests',
+    description:
+      'Check your keyboard, mouse, screen and browser: dead pixels, refresh rate, resolution, click speed and what your browser reports about itself, all tested locally.',
+    icon: 'device-desktop',
+  },
+  {
     slug: 'network',
     name: 'Network & Web',
     shortName: 'Network',
     description:
       'IP, DNS and subnet utilities for network debugging. Tools that must call an external service say so clearly on the page.',
     icon: 'world',
+  },
+  {
+    slug: 'developer',
+    name: 'Developer & SEO Tools',
+    shortName: 'Dev & SEO',
+    description:
+      'Minify and format CSS and HTML, work out chmod values, convert units, and build meta tags, robots.txt files and UTM links, with a preview of how a page looks in search.',
+    icon: 'code',
   },
   {
     slug: 'math',
@@ -100,7 +116,9 @@ export const CATEGORY_SLUGS = [
   'images',
   'pdf',
   'media',
+  'device',
   'network',
+  'developer',
   'math',
 ] as const;
 
