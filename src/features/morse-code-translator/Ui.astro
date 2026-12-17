@@ -1,0 +1,223 @@
+---
+import { textToMorse, buildSchedule, timing, formatSeconds } from './client';
+
+const sample = 'Meet me at 7';
+const first = textToMorse(sample);
+const length = formatSeconds(buildSchedule(first.message, timing(20, null)).duration);
+// Same structure the client renders: one no-wrap span per letter code.
+const firstHtml = first.message
+  .map((words) => words.map((w) => w.map((l) => `<span>${l.code}</span>`).join(' ')).join(' / '))
+  .join('\n');
+---
+
+<div class="tool" data-tool="morse-code-translator">
+  <div class="pane-group">
+    <div class="pane-toolbar">
+      <label class="pane-label" for="mor-input">Text or Morse code</label>
+      <div class="pane-actions">
+        <button id="mor-clear" class="btn btn-ghost btn-sm" type="button" disabled>Clear</button>
+      </div>
+    </div>
+    <textarea
+      id="mor-input"
+      class="pane mor-big"
+      rows="3"
+      spellcheck="false"
+      autocomplete="off"
+      placeholder="Type text, or paste dots and dashes such as .-- .- ...- ."
+      aria-describedby="mor-detected">{sample}</textarea>
+  </div>
+
+  <div class="field-row mor-dir">
+    <div class="field">
+      <label for="mor-direction">Direction</label>
+      <select id="mor-direction" class="select">
+        <option value="auto" selected>Auto-detect</option>
+        <option value="text">Text to Morse</option>
+        <option value="morse">Morse to text</option>
+      </select>
+    </div>
+    <button id="mor-swap" class="btn" type="button" title="Move the result into the input box" disabled>Swap</button>
+    <p id="mor-detected" class="field-hint mor-detected" aria-live="polite">Detected plain text, so it is encoded as Morse.</p>
+  </div>
+
+  <div class="pane-group">
+    <div class="pane-toolbar">
+      <span id="mor-output-label" class="pane-label">Morse code</span>
+      <div class="pane-actions">
+        <button class="btn btn-ghost btn-sm" type="button" data-copy-target="#mor-output" aria-label="Copy the translation">Copy</button>
+      </div>
+    </div>
+    <div
+      id="mor-output"
+      class="pane pane-mono mor-big mor-out"
+      role="region"
+      aria-labelledby="mor-output-label"
+      aria-describedby="mor-msg"
+      tabindex="0"
+      data-placeholder="The translation appears here as you type"
+      set:html={firstHtml}></div>
+    <p id="mor-msg" class="field-error" role="alert"></p>
+  </div>
+
+  <fieldset class="mor-sound">
+    <legend class="pane-label">Play it as sound</legend>
+    <div class="mor-sliders">
+      <div class="field">
+        <label for="mor-wpm">Speed: <span id="mor-wpm-value" class="range-value">20</span> WPM</label>
+        <div class="range-row"><input id="mor-wpm" type="range" min="5" max="40" step="1" value="20" /></div>
+      </div>
+      <div class="field">
+        <label for="mor-tone">Tone: <span id="mor-tone-value" class="range-value">600</span> Hz</label>
+        <div class="range-row"><input id="mor-tone" type="range" min="400" max="1000" step="10" value="600" /></div>
+      </div>
+      <div class="field">
+        <label for="mor-volume">Volume: <span id="mor-volume-value" class="range-value">50</span>%</label>
+        <div class="range-row"><input id="mor-volume" type="range" min="0" max="100" step="1" value="50" /></div>
+      </div>
+    </div>
+
+    <div class="mor-sliders">
+      <div class="field mor-farns">
+        <label class="checkbox-row"><input type="checkbox" id="mor-farns" /> Farnsworth spacing</label>
+        <p class="field-hint">Letters stay at full speed; the gaps between them stretch.</p>
+      </div>
+      <div class="field">
+        <label for="mor-eff">Overall speed: <span id="mor-eff-value" class="range-value">10</span> WPM</label>
+        <div class="range-row"><input id="mor-eff" type="range" min="3" max="20" step="1" value="10" disabled /></div>
+      </div>
+      <div class="field mor-farns">
+        <label class="checkbox-row"><input type="checkbox" id="mor-flash" checked /> Flash the lamp with each tone</label>
+      </div>
+    </div>
+
+    <div class="mor-player">
+      <div class="action-row">
+        <button id="mor-play" class="btn btn-primary" type="button" disabled>Play</button>
+        <button id="mor-stop" class="btn" type="button" disabled>Stop</button>
+        <button id="mor-wav" class="btn btn-ghost" type="button" disabled>Download WAV</button>
+      </div>
+      <div class="mor-signal" aria-hidden="true">
+        <span id="mor-lamp" class="mor-lamp"></span>
+        <span id="mor-now" class="mor-now"></span>
+      </div>
+    </div>
+    <p id="mor-status" class="field-hint" aria-live="polite">Length: {length} at 20 WPM.</p>
+    <p id="mor-audio-error" class="field-error" role="alert"></p>
+  </fieldset>
+</div>
+
+<style is:global>
+  .tool[data-tool='morse-code-translator'] .mor-big {
+    font-size: 1.05rem;
+  }
+
+  .tool[data-tool='morse-code-translator'] textarea.mor-big {
+    min-height: 5.5rem;
+  }
+
+  .tool[data-tool='morse-code-translator'] .mor-out {
+    min-height: 5.5rem;
+    max-height: 22rem;
+    overflow-y: auto;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
+  .tool[data-tool='morse-code-translator'] .mor-out span {
+    white-space: nowrap;
+  }
+
+  .tool[data-tool='morse-code-translator'] .mor-out:empty::before {
+    content: attr(data-placeholder);
+    color: var(--text-faint);
+    font-family: var(--font-ui);
+    font-size: 0.95rem;
+  }
+
+  .tool[data-tool='morse-code-translator'] .mor-dir {
+    align-items: end;
+    gap: var(--s-3) var(--s-4);
+  }
+
+  .tool[data-tool='morse-code-translator'] .mor-detected {
+    flex: 1 1 14rem;
+    margin: 0;
+    padding-bottom: 0.6rem;
+  }
+
+  .tool[data-tool='morse-code-translator'] .mor-sound {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 0;
+    padding: var(--s-4) 0 0;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--s-4);
+  }
+
+  .tool[data-tool='morse-code-translator'] .mor-sound legend {
+    float: left;
+    width: 100%;
+    padding: 0;
+  }
+
+  .tool[data-tool='morse-code-translator'] .mor-sliders {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+    gap: var(--s-4) var(--s-5);
+    align-items: start;
+  }
+
+  .tool[data-tool='morse-code-translator'] .mor-farns {
+    gap: var(--s-1);
+    padding-top: 0.2rem;
+  }
+
+  .tool[data-tool='morse-code-translator'] .mor-farns .field-hint {
+    margin: 0;
+  }
+
+  .tool[data-tool='morse-code-translator'] .mor-player {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--s-3) var(--s-4);
+  }
+
+  .tool[data-tool='morse-code-translator'] .mor-signal {
+    display: flex;
+    align-items: center;
+    gap: var(--s-3);
+  }
+
+  .tool[data-tool='morse-code-translator'] .mor-lamp {
+    width: 1.75rem;
+    height: 1.75rem;
+    border-radius: 50%;
+    flex: none;
+    background: var(--bg-inset);
+    border: 1px solid var(--border-strong);
+  }
+
+  .tool[data-tool='morse-code-translator'] .mor-lamp.mor-lamp-on {
+    background: var(--accent);
+    border-color: var(--accent);
+    box-shadow: 0 0 0 4px var(--accent-subtle);
+  }
+
+  .tool[data-tool='morse-code-translator'] .mor-now {
+    font-family: var(--font-mono);
+    font-size: 1.15rem;
+    color: var(--text);
+    white-space: pre;
+    min-width: 6ch;
+  }
+
+  .tool[data-tool='morse-code-translator'] .mor-sound .field-error:empty {
+    min-height: 0;
+  }
+</style>
+
+<script src="./client.ts"></script>
