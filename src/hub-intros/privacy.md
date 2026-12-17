@@ -3,3 +3,5 @@ Four different privacy questions live in this category, and each has its own too
 Before sharing a link, run it through the [URL Cleaner](/tools/url-cleaner/) to strip `utm_*`, `fbclid`, `gclid` and similar parameters that tie the click back to an advertising profile. And if you publish a site of your own, the [Privacy Policy Generator](/tools/privacy-policy-generator/) drafts a plain-language template from what you actually collect. Treat it as a starting point to customise, not legal advice.
 
 Two of these have deeper companion reading: the [browser fingerprinting guide](/guides/browser-fingerprinting/) shows how independent signals combine into a single unique identity, and the [URL tracking guide](/guides/url-tracking-parameters/) breaks down what each parameter family (campaign tags, click identifiers, session leakage) is actually for and why stripping them occasionally breaks a link.
+
+Hidden characters are a quieter privacy problem. The [Invisible Character Detector](/tools/invisible-character-detector/) finds zero-width spaces, direction overrides and lookalike letters that can carry tracking marks or disguise a link, and removes them.
