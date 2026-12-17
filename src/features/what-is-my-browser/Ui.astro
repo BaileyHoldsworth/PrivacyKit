@@ -1,0 +1,124 @@
+---
+import { ROWS } from './client';
+---
+
+<div class="tool" data-tool="what-is-my-browser">
+  <div class="wmb-head" aria-live="polite">
+    <span class="pane-label">You are using</span>
+    <p id="wmb-big" class="wmb-big">Your browser</p>
+    <p id="wmb-sub" class="field-hint">Identified from what your browser reports about itself, read on this page.</p>
+  </div>
+
+  <noscript>
+    <p class="wmb-noscript">
+      JavaScript is turned off, so this page can't read your browser's details. Every site still receives your
+      user agent string with each request; turn JavaScript on and reload to see it decoded here.
+    </p>
+  </noscript>
+
+  <div class="stat-row wmb-stats" aria-live="polite">
+    <div class="stat"><div class="stat-label">Browser</div><div class="stat-value" id="wmb-browser">–</div></div>
+    <div class="stat"><div class="stat-label">Engine</div><div class="stat-value" id="wmb-engine">–</div></div>
+    <div class="stat"><div class="stat-label">Operating system</div><div class="stat-value" id="wmb-os">–</div></div>
+    <div class="stat"><div class="stat-label">Device type</div><div class="stat-value" id="wmb-device">–</div></div>
+  </div>
+
+  <div class="pane-group">
+    <div class="pane-toolbar">
+      <span class="pane-label" id="wmb-details-label">Browser details</span>
+      <div class="pane-actions">
+        <button id="wmb-copy" class="btn btn-ghost btn-sm" type="button" data-copy-target="#wmb-report" disabled>
+          Copy report for support
+        </button>
+      </div>
+    </div>
+    <ul class="result-list wmb-list" aria-labelledby="wmb-details-label" aria-live="polite">
+      {
+        ROWS.map(([key, label]) => (
+          <li>
+            <span class="wmb-k">{label}</span>
+            <span class="wmb-v" data-wmb-value={key}>
+              {key === 'js' ? 'Off (this changes when scripts run)' : '–'}
+            </span>
+          </li>
+        ))
+      }
+    </ul>
+    <p class="field-hint">
+      The report lists everything above in plain text, ready to paste into a help-desk ticket or a bug report.
+      Each of these values is also a tracking signal; the <a href="/tools/browser-fingerprint/">browser
+      fingerprint viewer</a> shows how they combine.
+    </p>
+    <pre id="wmb-report" hidden></pre>
+  </div>
+</div>
+
+<style>
+  .wmb-head {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s-1);
+  }
+
+  .wmb-big {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: clamp(2.4rem, 9vw, 4rem);
+    font-weight: 450;
+    line-height: 1.05;
+    letter-spacing: -0.025em;
+    color: var(--text);
+    overflow-wrap: anywhere;
+  }
+
+  .wmb-noscript {
+    margin: 0;
+    color: var(--danger);
+    font-size: 0.9rem;
+  }
+
+  .wmb-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .wmb-stats .stat-value {
+    font-size: 1rem;
+    overflow-wrap: break-word;
+  }
+
+  @media (min-width: 48rem) {
+    .wmb-stats {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
+
+  .wmb-k {
+    font-family: var(--font-ui);
+    color: var(--text-muted);
+    flex-shrink: 0;
+    max-width: 45%;
+  }
+
+  .wmb-v {
+    text-align: right;
+    min-width: 0;
+  }
+
+  @media (max-width: 34rem) {
+    .wmb-list li {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 0.1rem;
+    }
+
+    .wmb-k {
+      max-width: none;
+    }
+
+    .wmb-v {
+      text-align: left;
+    }
+  }
+</style>
+
+<script src="./client.ts"></script>
