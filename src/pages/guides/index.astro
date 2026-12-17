@@ -19,7 +19,15 @@ const description =
   title="Guides: Privacy & Security Explained | PrivacyKit"
   description={description}
   path={path}
-  jsonLd={[collectionPageLd({ name: 'Guides', description, path }), breadcrumbLd(crumbs)]}
+  jsonLd={[
+    collectionPageLd({
+      name: 'Guides',
+      description,
+      path,
+      items: guides.map((g) => ({ name: g.data.title, path: `/guides/${g.id}/` })),
+    }),
+    breadcrumbLd(crumbs),
+  ]}
 >
   <main class="container article-page">
     <Breadcrumbs crumbs={crumbs} />

@@ -1,6 +1,6 @@
 ---
 import ArticleLayout from '../layouts/ArticleLayout.astro';
-import { breadcrumbLd } from '../lib/jsonld';
+import { breadcrumbLd, aboutPageLd, organizationLd } from '../lib/jsonld';
 const path = '/about/';
 const crumbs = [{ name: 'Home', path: '/' }, { name: 'About PrivacyKit', path }];
 ---
@@ -10,7 +10,15 @@ const crumbs = [{ name: 'Home', path: '/' }, { name: 'About PrivacyKit', path }]
   path={path}
   h1="About PrivacyKit"
   crumbs={crumbs}
-  jsonLd={[breadcrumbLd(crumbs)]}
+  jsonLd={[
+    aboutPageLd({
+      name: 'About PrivacyKit',
+      description: 'Who builds PrivacyKit, why the tools run in the browser, and how the free site is funded.',
+      path,
+    }),
+    organizationLd(),
+    breadcrumbLd(crumbs),
+  ]}
 >
   <h2>Who's behind PrivacyKit</h2>
   <p>

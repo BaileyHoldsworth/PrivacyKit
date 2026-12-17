@@ -5,7 +5,7 @@ import { COLOR_PRESETS } from '../../data/color-presets';
 import {
   hexToRgb, rgbToHex, rgbToCss, rgbToHsl, rgbToOklch, contrastRatios, shade,
 } from '../../lib/color-math';
-import { softwareApplicationLd, breadcrumbLd } from '../../lib/jsonld';
+import { toolVariantPageLd, breadcrumbLd, clip } from '../../lib/jsonld';
 
 export function getStaticPaths() {
   return COLOR_PRESETS.map((c) => ({ params: { slug: c.slug }, props: { color: c } }));
@@ -26,17 +26,17 @@ const title = `${color.name} Color: ${rgbToHex(rgb)} in HEX, RGB, HSL, OKLCH`;
 const description = `${color.name} is ${rgbToHex(rgb)}, or ${rgbToCss(rgb)} and ${rgbToHsl(rgb)}. Copy the HEX, RGB, HSL and OKLCH values, with shades and contrast ratios.`;
 const crumbs = [
   { name: 'Home', path: '/' },
-  { name: 'Color Converter', path: '/tools/color-converter/' },
+  { name: 'Color hex codes', path: '/colors/' },
   { name: color.name, path },
 ];
 ---
 
 <BaseLayout
   title={title.length > 60 ? `${color.name} Color: ${rgbToHex(rgb)} | PrivacyKit` : `${title} | PrivacyKit`}
-  description={description.slice(0, 160)}
+  description={clip(description, 165)}
   path={path}
   jsonLd={[
-    softwareApplicationLd({ name: `${color.name} color`, description: description.slice(0, 160), slug: `colors/${color.slug}`, jsonLdCategory: 'DeveloperApplication' }),
+    toolVariantPageLd({ name: `${color.name} color`, description: clip(description, 165), path, parentToolSlug: 'color-converter' }),
     breadcrumbLd(crumbs),
   ]}
 >

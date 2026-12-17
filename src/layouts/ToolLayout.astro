@@ -24,7 +24,7 @@ const crumbs = [
   { name: t.name, path: `/tools/${slug}/` },
 ];
 const jsonLd = [
-  softwareApplicationLd({ name: t.name, description: t.description, slug, jsonLdCategory: t.jsonLdCategory }),
+  softwareApplicationLd({ name: t.name, description: t.description, slug, jsonLdCategory: t.jsonLdCategory, updated: t.updated }),
   breadcrumbLd(crumbs),
 ];
 // Sibling tools for the aside's category list (the current tool included, marked).

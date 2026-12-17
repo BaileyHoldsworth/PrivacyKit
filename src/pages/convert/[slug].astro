@@ -2,7 +2,7 @@
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import Breadcrumbs from '../../components/Breadcrumbs.astro';
 import { BASE_PRESETS } from '../../data/base-presets';
-import { softwareApplicationLd, breadcrumbLd } from '../../lib/jsonld';
+import { toolVariantPageLd, breadcrumbLd, clip } from '../../lib/jsonld';
 
 export function getStaticPaths() {
   return BASE_PRESETS.map((p) => ({ params: { slug: p.slug }, props: { preset: p } }));
@@ -30,17 +30,17 @@ const title = `${preset.value} in ${targetName}: Number Base Converter`;
 const description = `${preset.value} in ${targetName} is ${targetValue}. Full conversion of ${preset.value} (${fromName}) to binary ${n.toString(2)}, decimal ${n.toString(10)} and hex ${n.toString(16).toUpperCase()}.`;
 const crumbs = [
   { name: 'Home', path: '/' },
-  { name: 'Number Base Converter', path: '/tools/number-base-converter/' },
+  { name: 'Number base conversions', path: '/convert/' },
   { name: heading, path },
 ];
 ---
 
 <BaseLayout
   title={title.length > 60 ? `${heading} | PrivacyKit` : `${title} | PrivacyKit`}
-  description={description.slice(0, 160)}
+  description={clip(description, 165)}
   path={path}
   jsonLd={[
-    softwareApplicationLd({ name: heading, description: description.slice(0, 160), slug: `convert/${preset.slug}`, jsonLdCategory: 'DeveloperApplication' }),
+    toolVariantPageLd({ name: heading, description: clip(description, 165), path, parentToolSlug: 'number-base-converter' }),
     breadcrumbLd(crumbs),
   ]}
 >

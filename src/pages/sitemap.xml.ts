@@ -25,6 +25,12 @@ const STATIC_PAGES = [
   '/terms/',
   '/affiliate-disclosure/',
   '/licenses/',
+  // Programmatic family hubs.
+  '/time/',
+  '/cron/',
+  '/colors/',
+  '/convert/',
+  '/password-generator/',
 ];
 
 interface SitemapEntry {
@@ -51,7 +57,10 @@ export const GET: APIRoute = async () => {
 
   const entries: SitemapEntry[] = [
     ...STATIC_PAGES.map((path) => ({ path })),
-    ...CATEGORIES.map((c) => ({ path: `/category/${c.slug}/` })),
+    // Only categories that have tools; an empty hub is a thin page.
+    ...CATEGORIES.filter((c) => tools.some((t) => t.data.category === c.slug)).map((c) => ({
+      path: `/category/${c.slug}/`,
+    })),
     ...tools.map((t) => ({
       path: `/tools/${t.id}/`,
       lastmod: toIsoDate(t.data.updated),

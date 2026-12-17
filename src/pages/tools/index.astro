@@ -21,7 +21,17 @@ const present = CATEGORIES.filter((c) => tools.some((t) => t.data.category === c
   title="All Tools: Free Privacy & Developer Utilities | PrivacyKit"
   description={description}
   path={path}
-  jsonLd={[collectionPageLd({ name: 'All tools', description, path }), breadcrumbLd(crumbs)]}
+  jsonLd={[
+    collectionPageLd({
+      name: 'All tools',
+      description,
+      path,
+      items: [...tools]
+        .sort((a, b) => a.data.name.localeCompare(b.data.name))
+        .map((t) => ({ name: t.data.name, path: `/tools/${t.id}/` })),
+    }),
+    breadcrumbLd(crumbs),
+  ]}
 >
   <main class="container tools-index">
     <Breadcrumbs crumbs={crumbs} />

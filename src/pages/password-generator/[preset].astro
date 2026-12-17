@@ -4,7 +4,7 @@ import Breadcrumbs from '../../components/Breadcrumbs.astro';
 import RelatedTools from '../../components/RelatedTools.astro';
 import Ui from '../../features/password-generator/Ui.astro';
 import { PASSWORD_PRESETS } from '../../data/password-presets';
-import { softwareApplicationLd, breadcrumbLd } from '../../lib/jsonld';
+import { toolVariantPageLd, breadcrumbLd } from '../../lib/jsonld';
 
 export function getStaticPaths() {
   return PASSWORD_PRESETS.map((preset) => ({ params: { preset: preset.slug }, props: { preset } }));
@@ -24,7 +24,7 @@ const title = `${titleCap} Generator | PrivacyKit`;
 const description = `Generate a random ${preset.label} in your browser. About ${bits} bits of entropy, cryptographically secure, one-click copy. No signup.`;
 const crumbs = [
   { name: 'Home', path: '/' },
-  { name: 'Password Generator', path: '/tools/password-generator/' },
+  { name: 'Passwords by length', path: '/password-generator/' },
   { name: titleCap, path },
 ];
 ---
@@ -34,7 +34,7 @@ const crumbs = [
   description={description}
   path={path}
   jsonLd={[
-    softwareApplicationLd({ name: titleCap, description, slug: `password-generator/${preset.slug}`, jsonLdCategory: 'SecurityApplication' }),
+    toolVariantPageLd({ name: titleCap, description, path: `/password-generator/${preset.slug}/`, parentToolSlug: 'password-generator' }),
     breadcrumbLd(crumbs),
   ]}
 >

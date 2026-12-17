@@ -1,0 +1,36 @@
+---
+import RefHub from '../../components/RefHub.astro';
+import { PASSWORD_PRESETS } from '../../data/password-presets';
+
+const items = PASSWORD_PRESETS.map((p) => {
+  const pool =
+    (p.sets.lower ? 26 : 0) + (p.sets.upper ? 26 : 0) + (p.sets.numbers ? 10 : 0) + (p.sets.symbols ? 32 : 0);
+  const bits = Math.round(p.length * Math.log2(pool));
+  const name = p.label.charAt(0).toUpperCase() + p.label.slice(1);
+  return { name: `${name}  ·  about ${bits} bits`, href: `/password-generator/${p.slug}/`, desc: p.note };
+});
+---
+
+<RefHub
+  title="Password Generator by Length: 8 to 64 Characters | PrivacyKit"
+  description="Random password generators preset to 8, 12, 16, 20, 24, 32 and 64 characters, each with its entropy in bits and an estimate of how long a brute-force attack would take."
+  path="/password-generator/"
+  h1="Passwords by length"
+  lede="The same secure generator, preset to the lengths people ask for most. Each page shows the entropy of that length and when it is enough, generated on your device with the Web Crypto API."
+  groups={[{ items }]}
+  tool={{ name: 'Password Generator', href: '/tools/password-generator/' }}
+>
+  <h2>How length changes the maths</h2>
+  <p>
+    With all 94 printable ASCII characters in play, each character adds about 6.55 bits of entropy
+    (log₂ 94). Eight characters give roughly 52 bits, which a fast offline attack against an unsalted hash can
+    exhaust; 16 characters give about 105 bits, far beyond any brute-force budget. Length helps more than
+    complexity: dropping symbols costs under a bit per character, while every extra character adds a full
+    6.5.
+  </p>
+  <p>
+    For a password you have to type or remember, a <a href="/tools/passphrase-generator/">passphrase</a> of
+    five or six random words reaches similar strength and is easier to handle. To test a password you already
+    use, try the <a href="/tools/password-strength-checker/">Password Strength Checker</a>.
+  </p>
+</RefHub>

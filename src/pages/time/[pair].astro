@@ -4,7 +4,7 @@ import Breadcrumbs from '../../components/Breadcrumbs.astro';
 import PrivacyBadge from '../../components/PrivacyBadge.astro';
 import RelatedTools from '../../components/RelatedTools.astro';
 import { SITE } from '../../config/site';
-import { softwareApplicationLd, breadcrumbLd } from '../../lib/jsonld';
+import { toolVariantPageLd, breadcrumbLd } from '../../lib/jsonld';
 import {
   TIMEZONE_PAIRS, TZ_ABBRS, sideOf, yearSummary, offsetMinutes, wallParts, partsToUTC, wallToEpoch,
   toInputValue, describeInstant, overlapWindow, dayShiftPhrase,
@@ -103,18 +103,15 @@ const description = descTails.map((t) => descHead + t).find((d) => d.length <= 1
 const path = `/time/${pair.slug}/`;
 const crumbs = [
   { name: 'Home', path: '/' },
-  { name: 'Timezone Converter', path: '/tools/timezone-converter/' },
+  { name: 'Time zone conversions', path: '/time/' },
   { name: `${A.code} to ${B.code}`, path },
 ];
-const appLd = {
-  ...softwareApplicationLd({
-    name: `${A.code} to ${B.code} converter`,
-    description,
-    slug: 'timezone-converter', // url is overridden below; the helper assumes /tools/
-    jsonLdCategory: 'UtilitiesApplication',
-  }),
-  url: `${SITE.url}${path}`,
-};
+const appLd = toolVariantPageLd({
+  name: `${A.code} to ${B.code} converter`,
+  description,
+  path,
+  parentToolSlug: 'timezone-converter',
+});
 
 // --------------------------------------------------------- converter prefill
 const buildDay = wallParts(buildNow, a.zone);

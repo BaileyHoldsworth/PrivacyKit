@@ -6,7 +6,8 @@ import { CATEGORIES } from '../../config/categories';
 
 export async function getStaticPaths() {
   const tools = await getCollection('tools');
-  return CATEGORIES.map((cat) => ({
+  // Skip categories with no tools yet: an empty hub is a thin page.
+  return CATEGORIES.filter((cat) => tools.some((t) => t.data.category === cat.slug)).map((cat) => ({
     params: { slug: cat.slug },
     props: { tools: tools.filter((t) => t.data.category === cat.slug) },
   }));

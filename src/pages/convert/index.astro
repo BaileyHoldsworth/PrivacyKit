@@ -1,0 +1,44 @@
+---
+import RefHub from '../../components/RefHub.astro';
+import { BASE_PRESETS } from '../../data/base-presets';
+
+const baseNames: Record<number, string> = { 2: 'binary', 8: 'octal', 10: 'decimal', 16: 'hex' };
+const items = BASE_PRESETS.map((p) => {
+  const target = p.slug.split('-in-')[1] ?? 'binary';
+  const n = BigInt(parseInt(p.value, p.fromBase));
+  const out =
+    target === 'binary' ? n.toString(2)
+    : target === 'hex' ? n.toString(16).toUpperCase()
+    : target === 'octal' ? n.toString(8)
+    : n.toString(10);
+  const shown = p.fromBase === 16 ? p.value.toUpperCase() : p.value;
+  return {
+    name: `${shown} (${baseNames[p.fromBase]}) in ${target} = ${out}`,
+    href: `/convert/${p.slug}/`,
+    desc: p.note,
+  };
+});
+---
+
+<RefHub
+  title="Binary, Hex and Decimal Conversions: Worked Examples | PrivacyKit"
+  description="Common number base conversions worked out in full: 255 in binary, FF in decimal, 1010 in decimal and more, each with binary, octal, decimal and hex side by side."
+  path="/convert/"
+  h1="Number base conversions"
+  lede="The conversions people look up most often, each with the answer first and the value shown in all four common bases. The note on each page explains why that number turns up so often."
+  groups={[{ items }]}
+  tool={{ name: 'Number Base Converter', href: '/tools/number-base-converter/' }}
+>
+  <h2>Converting by hand</h2>
+  <p>
+    To turn a decimal number into binary, keep dividing by two and read the remainders from the bottom up:
+    13 gives remainders 1, 0, 1, 1, so 13 is <code>1101</code>. Going the other way, add up the place values
+    of the set bits: <code>1101</code> is 8 + 4 + 1 = 13. Hex works the same way in base 16, and because 16
+    is 2⁴, every hex digit maps to exactly four bits (<code>D</code> is <code>1101</code>).
+  </p>
+  <p>
+    For any other value, including numbers too large for a calculator, use the
+    <a href="/tools/number-base-converter/">Number Base Converter</a>, which works with arbitrary-precision
+    integers and any base from 2 to 36.
+  </p>
+</RefHub>

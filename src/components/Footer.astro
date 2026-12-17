@@ -5,7 +5,9 @@ import { CATEGORIES } from '../config/categories';
 import Logo from './Logo.astro';
 
 const year = new Date().getFullYear();
-const toolCount = (await getCollection('tools')).length;
+const allTools = await getCollection('tools');
+const toolCount = allTools.length;
+const usedCategories = CATEGORIES.filter((c) => allTools.some((t) => t.data.category === c.slug));
 ---
 
 <footer class="site-footer">
@@ -29,9 +31,19 @@ const toolCount = (await getCollection('tools')).length;
     <nav class="footer-col" aria-label="Tool categories">
       <h2 class="footer-heading">Tools</h2>
       <ul>
-        {CATEGORIES.map((c) => (
+        {usedCategories.map((c) => (
           <li><a href={`/category/${c.slug}/`}>{c.shortName}</a></li>
         ))}
+      </ul>
+    </nav>
+    <nav class="footer-col" aria-label="Reference">
+      <h2 class="footer-heading">Reference</h2>
+      <ul>
+        <li><a href="/time/">Time zones</a></li>
+        <li><a href="/cron/">Cron examples</a></li>
+        <li><a href="/colors/">Color hex codes</a></li>
+        <li><a href="/convert/">Number bases</a></li>
+        <li><a href="/password-generator/">Passwords by length</a></li>
       </ul>
     </nav>
     <nav class="footer-col" aria-label="Site">

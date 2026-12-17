@@ -368,7 +368,7 @@ h1 {
 
 .footer-grid {
   display: grid;
-  grid-template-columns: 2fr 1fr 1fr 1fr;
+  grid-template-columns: 2fr 1fr 1fr 1fr 1fr;
   gap: var(--s-6);
   padding-block: var(--s-6);
 }

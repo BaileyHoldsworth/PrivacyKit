@@ -1,0 +1,31 @@
+---
+import RefHub from '../../components/RefHub.astro';
+import { COLOR_PRESETS } from '../../data/color-presets';
+
+const items = [...COLOR_PRESETS]
+  .sort((a, b) => a.name.localeCompare(b.name))
+  .map((c) => ({ name: `${c.name}  ·  ${c.hex.toUpperCase()}`, href: `/colors/${c.slug}/`, desc: c.note }));
+---
+
+<RefHub
+  title="Color Hex Codes: Popular Named Colors in HEX, RGB, HSL | PrivacyKit"
+  description={`Hex codes for ${COLOR_PRESETS.length} popular named colours such as teal, coral and navy blue, with RGB, HSL and OKLCH values, shades and text contrast ratios.`}
+  path="/colors/"
+  h1="Color hex codes"
+  lede="Popular named colours with their hex code. Each page converts the colour to RGB, HSL and OKLCH, shows lighter and darker shades, and checks whether white or black text is readable on it."
+  groups={[{ items }]}
+  tool={{ name: 'Color Converter', href: '/tools/color-converter/' }}
+>
+  <h2>Where these names come from</h2>
+  <p>
+    Most of these are CSS named colours, so <code>color: teal</code> in a stylesheet gives exactly
+    <code>#008080</code>. The names were inherited from the X11 window system in the late 1980s, which is why
+    some of them are odd: CSS "grey" (<code>#808080</code>) is darker than "darkgrey" (<code>#A9A9A9</code>).
+    A few, like mint green, are common design names rather than CSS keywords.
+  </p>
+  <p>
+    For any colour that isn't listed, the <a href="/tools/color-converter/">Color Converter</a> takes a hex,
+    RGB, HSL or OKLCH value, and the <a href="/tools/contrast-checker/">Contrast Checker</a> tests a text and
+    background pair against WCAG.
+  </p>
+</RefHub>

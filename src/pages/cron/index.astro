@@ -1,0 +1,39 @@
+---
+import cronstrue from 'cronstrue';
+import RefHub from '../../components/RefHub.astro';
+import { CRON_PRESETS } from '../../data/cron-presets';
+
+const items = CRON_PRESETS.map((p) => {
+  let words = p.slug.replace(/-/g, ' ');
+  try {
+    words = cronstrue.toString(p.expr);
+  } catch {
+    /* keep the slug wording */
+  }
+  return { name: `${p.expr}  ·  ${words}`, href: `/cron/${p.slug}/`, desc: p.note };
+});
+---
+
+<RefHub
+  title="Cron Expression Examples: Common Schedules Explained | PrivacyKit"
+  description={`${CRON_PRESETS.length} ready-made cron expressions, from every minute to once a year, each explained field by field with its next run times in your own time zone.`}
+  path="/cron/"
+  h1="Cron expression examples"
+  lede="Common crontab schedules with the expression, a plain-English reading and a note on when each one is the right choice. Open any of them to see the next run times in your local time."
+  groups={[{ items }]}
+  tool={{ name: 'Cron Expression Parser', href: '/tools/cron-parser/' }}
+>
+  <h2>Reading the five fields</h2>
+  <p>
+    A standard crontab line has five fields in a fixed order: minute (0–59), hour (0–23), day of the month
+    (1–31), month (1–12) and day of the week (0–6, where 0 is Sunday). An asterisk matches every value,
+    <code>*/15</code> means every fifteenth value starting from zero, <code>1-5</code> is a range and
+    <code>6,0</code> is a list. So <code>30 2 * * 1</code> runs at 02:30 every Monday.
+  </p>
+  <p>
+    One rule catches people out: when both the day-of-month and day-of-week fields are restricted, classic
+    cron runs the job when <em>either</em> matches, not both. To write your own schedule, use the
+    <a href="/tools/cron-builder/">Cron Builder</a>; to check one you already have, paste it into the
+    <a href="/tools/cron-parser/">Cron Parser</a>.
+  </p>
+</RefHub>

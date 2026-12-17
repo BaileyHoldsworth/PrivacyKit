@@ -1,0 +1,81 @@
+---
+/**
+ * Index page for a programmatic page family (/time/, /cron/, /colors/ ...).
+ * Lists every entry as hairline rows so each page is one click from a hub,
+ * and links back to the tool the family belongs to.
+ */
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Breadcrumbs from './Breadcrumbs.astro';
+import AdSlot from './AdSlot.astro';
+import { breadcrumbLd, collectionPageLd } from '../lib/jsonld';
+
+export interface RefHubItem {
+  name: string;
+  href: string;
+  desc: string;
+}
+
+interface Props {
+  title: string;
+  description: string;
+  path: string;
+  h1: string;
+  lede: string;
+  groups: { heading?: string; items: RefHubItem[] }[];
+  tool: { name: string; href: string };
+}
+
+const { title, description, path, h1, lede, groups, tool } = Astro.props;
+const crumbs = [
+  { name: 'Home', path: '/' },
+  { name: h1, path },
+];
+const all = groups.flatMap((g) => g.items);
+---
+
+<BaseLayout
+  title={title}
+  description={description}
+  path={path}
+  jsonLd={[
+    collectionPageLd({ name: h1, description, path, items: all.map((i) => ({ name: i.name, path: i.href })) }),
+    breadcrumbLd(crumbs),
+  ]}
+>
+  <main class="container hub-page">
+    <Breadcrumbs crumbs={crumbs} />
+    <header class="page-head">
+      <p class="page-kicker">{all.length} pages · part of the <a href={tool.href}>{tool.name}</a></p>
+      <h1>{h1}</h1>
+      <p class="tool-lede">{lede}</p>
+    </header>
+
+    {groups.map((g) => (
+      <section class="ref-hub-group">
+        {g.heading && <h2 class="section-title">{g.heading}</h2>}
+        <ul class="tool-rows hub-rows">
+          {g.items.map((i) => (
+            <li>
+              <a class="tool-row" href={i.href}>
+                <span class="tool-row-name">{i.name}</span>
+                <span class="tool-row-desc">{i.desc}</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </section>
+    ))}
+
+    <div class="prose hub-intro">
+      <slot />
+    </div>
+
+    <AdSlot slot="hubBottom" />
+  </main>
+</BaseLayout>
+
+<style>
+  .ref-hub-group + .ref-hub-group {
+    margin-top: var(--s-7);
+  }
+</style>

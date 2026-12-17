@@ -1,0 +1,47 @@
+---
+import RefHub from '../../components/RefHub.astro';
+import { TIMEZONE_PAIRS, TZ_ABBRS } from '../../data/timezone-pairs';
+
+// One group per source zone, in the order the zones first appear in the data.
+const order: string[] = [];
+for (const p of TIMEZONE_PAIRS) if (!order.includes(p.from)) order.push(p.from);
+const groups = order.map((from) => {
+  const A = TZ_ABBRS[from]!;
+  return {
+    heading: `From ${A.code === A.titleName ? A.code : `${A.code} (${A.titleName})`}`,
+    items: TIMEZONE_PAIRS.filter((p) => p.from === from).map((p) => {
+      const B = TZ_ABBRS[p.to]!;
+      return {
+        name: `${A.code} to ${B.code}`,
+        href: `/time/${p.slug}/`,
+        desc: `${A.place === A.code ? A.code : A.place} to ${B.place === B.code ? B.code : B.place}: live clocks, an hour-by-hour table and this year's clock changes.`,
+      };
+    }),
+  };
+});
+---
+
+<RefHub
+  title="Time Zone Converter Pages: EST, PST, GMT, IST, AEST | PrivacyKit"
+  description="Every time zone pair page in one place: EST to PST, UTC to IST, AEST to GMT and more, each with live clocks, a converter and this year's daylight saving dates."
+  path="/time/"
+  h1="Time zone conversions"
+  lede="Pick the pair you need. Each page shows both clocks live, converts any date and time in either direction, and lists the exact days this year when the gap between them changes."
+  groups={groups}
+  tool={{ name: 'Timezone Converter', href: '/tools/timezone-converter/' }}
+>
+  <h2>Why the gap moves during the year</h2>
+  <p>
+    Most of these pairs are not a fixed number of hours apart. New York, London, Berlin, Sydney and Auckland
+    all observe daylight saving, but on different dates and, for the southern cities, in the opposite season.
+    Between the second Sunday of March (when the US springs forward) and the last Sunday of March (when the UK
+    and EU follow), New York is four hours behind London instead of five. Each pair page computes those weeks
+    from the real time zone rules rather than a fixed offset.
+  </p>
+  <p>
+    Abbreviations are only labels: PST is strictly the winter reading on the US West Coast, and IST can mean
+    India, Ireland or Israel. The pages follow one representative city's clock for each abbreviation and say
+    which one. For a city that isn't listed, the
+    <a href="/tools/timezone-converter/">Timezone Converter</a> takes any IANA zone.
+  </p>
+</RefHub>
