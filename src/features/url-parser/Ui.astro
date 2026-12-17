@@ -1,0 +1,246 @@
+---
+// The sample URL is broken down at build time with the same functions the
+// client uses, so every panel is filled in before any script runs.
+import { SAMPLE, parseInput, partsOf, segmentsOf, paramsOf, rebuildUrl, decode } from './client';
+
+const parsed = parseInput(SAMPLE);
+const parts = partsOf(parsed);
+const segs = segmentsOf(parsed);
+const params = paramsOf(parsed);
+const rebuilt = rebuildUrl(parsed, params);
+const shown = (raw: string) => decode(raw, true) ?? raw;
+const EXAMPLES = [
+  { label: 'Full URL', value: SAMPLE },
+  { label: 'Query string only', value: '?utm_source=newsletter&utm_medium=email&ref=k%C3%B6ln' },
+  { label: 'mailto: link', value: 'mailto:ops@example.org?subject=Disk%20alert&cc=oncall@example.org' },
+  { label: 'IPv6 host', value: 'http://[2001:db8::7]:8080/status?verbose=1' },
+];
+---
+
+<div class="tool" data-tool="url-parser">
+  <div class="field">
+    <label for="urlp-input">URL or query string</label>
+    <input
+      id="urlp-input"
+      class="pane pane-mono"
+      type="text"
+      inputmode="url"
+      value={SAMPLE}
+      autocomplete="off"
+      autocapitalize="off"
+      spellcheck="false"
+      aria-describedby="urlp-error urlp-note"
+    />
+  </div>
+  <div class="action-row" role="group" aria-label="Example inputs">
+    {EXAMPLES.map((e) => (
+      <button class="btn btn-ghost btn-sm urlp-ex" type="button" data-urlp-example={e.value}>
+        {e.label}
+      </button>
+    ))}
+  </div>
+  <p id="urlp-error" class="field-error" role="alert"></p>
+  <p id="urlp-note" class="field-hint" aria-live="polite"></p>
+
+  <div class="pane-group">
+    <span class="pane-label" id="urlp-parts-label">Parts</span>
+    <ul id="urlp-parts" class="result-list urlp-parts" aria-labelledby="urlp-parts-label" aria-live="polite">
+      {parts.map((p) => (
+        <li>
+          <span class="urlp-k">{p.label}</span>
+          <code class:list={['urlp-v', { 'urlp-empty': p.value === '' }]}>{p.value === '' ? '(empty)' : p.value}</code>
+          {p.extra && <span class="urlp-x">{p.extra}</span>}
+          {p.value !== '' && (
+            <button class="btn btn-ghost btn-sm" type="button" aria-label={`Copy ${p.label.toLowerCase()}`} disabled>
+              Copy
+            </button>
+          )}
+        </li>
+      ))}
+    </ul>
+  </div>
+
+  <div class="pane-group" id="urlp-seg-wrap" hidden={segs.length === 0}>
+    <span class="pane-label" id="urlp-seg-label">Path segments (decoded)</span>
+    <ol id="urlp-segments" class="result-list urlp-segs" aria-labelledby="urlp-seg-label">
+      {segs.map((s, i) => (
+        <li>
+          <span class="urlp-n">{i + 1}</span>
+          <code>{s.text}</code>
+        </li>
+      ))}
+    </ol>
+  </div>
+
+  <div class="pane-group">
+    <div class="pane-toolbar">
+      <span class="pane-label" id="urlp-params-label">Query parameters</span>
+      <span id="urlp-count" class="urlp-count">{params.length} parameters</span>
+      <div class="pane-actions">
+        <button id="urlp-json" class="btn btn-ghost btn-sm" type="button" disabled>Copy as JSON</button>
+      </div>
+    </div>
+    <div class="field-row urlp-view">
+      <fieldset class="urlp-radios">
+        <legend class="visually-hidden">Show parameter values</legend>
+        <label class="checkbox-row"><input type="radio" name="urlp-view" value="decoded" checked /> Decoded</label>
+        <label class="checkbox-row"><input type="radio" name="urlp-view" value="encoded" /> Encoded</label>
+      </fieldset>
+      <label class="checkbox-row"><input type="checkbox" id="urlp-plus" checked /> Treat + as a space</label>
+    </div>
+    <p id="urlp-noparams" class="field-hint" hidden={params.length > 0}>No query parameters. Add one below.</p>
+    <ol id="urlp-rows" class="urlp-rows" aria-labelledby="urlp-params-label">
+      {params.map((p, i) => (
+        <li class="urlp-row">
+          <input class="pane pane-mono" type="text" value={shown(p.name)} aria-label={`Name of parameter ${i + 1}`} disabled />
+          <input class="pane pane-mono" type="text" value={shown(p.value)} aria-label={`Value of parameter ${i + 1}`} disabled />
+          <div class="urlp-actions">
+            <button class="btn btn-ghost btn-sm" type="button" disabled>Up</button>
+            <button class="btn btn-ghost btn-sm" type="button" disabled>Down</button>
+            <button class="btn btn-ghost btn-sm" type="button" disabled>Remove</button>
+          </div>
+        </li>
+      ))}
+    </ol>
+    <div class="action-row">
+      <button id="urlp-add" class="btn" type="button" disabled>Add parameter</button>
+    </div>
+  </div>
+
+  <div class="pane-group">
+    <div class="pane-toolbar">
+      <label class="pane-label" for="urlp-output">Rebuilt URL</label>
+      <div class="pane-actions">
+        <button class="btn btn-ghost btn-sm" type="button" data-copy-target="#urlp-output">Copy</button>
+      </div>
+    </div>
+    <textarea id="urlp-output" class="pane pane-mono urlp-out" rows="4" readonly spellcheck="false" aria-live="polite">{rebuilt}</textarea>
+    <p class="field-hint">Updates as you edit the parameters. Hosts are written in their ASCII (punycode) form, as browsers send them.</p>
+  </div>
+</div>
+
+<style is:global>
+  [data-tool='url-parser'] .urlp-ex {
+    border-color: var(--border);
+  }
+  [data-tool='url-parser'] .urlp-parts li {
+    display: grid;
+    grid-template-columns: 9.5rem minmax(0, 1fr) auto;
+    grid-template-areas: 'k v btn' 'k x btn';
+    align-items: center;
+    column-gap: var(--s-3);
+    animation: none;
+  }
+  [data-tool='url-parser'] .urlp-k {
+    grid-area: k;
+    font-family: var(--font-ui);
+    font-size: 0.84rem;
+    font-weight: 600;
+    color: var(--text-muted);
+  }
+  [data-tool='url-parser'] .urlp-v {
+    grid-area: v;
+    overflow-wrap: anywhere;
+    color: var(--text);
+  }
+  [data-tool='url-parser'] .urlp-x {
+    grid-area: x;
+    font-family: var(--font-ui);
+    font-size: 0.78rem;
+    color: var(--text-faint);
+  }
+  [data-tool='url-parser'] .urlp-parts .btn {
+    grid-area: btn;
+  }
+  [data-tool='url-parser'] .urlp-empty {
+    color: var(--text-faint);
+  }
+  [data-tool='url-parser'] .urlp-segs li {
+    justify-content: flex-start;
+    animation: none;
+  }
+  [data-tool='url-parser'] .urlp-segs code {
+    overflow-wrap: anywhere;
+    min-width: 0;
+  }
+  [data-tool='url-parser'] .urlp-n {
+    font-family: var(--font-display);
+    color: var(--text-faint);
+    min-width: 1.5ch;
+  }
+  [data-tool='url-parser'] .urlp-count {
+    font-size: 0.82rem;
+    color: var(--text-faint);
+    margin-right: auto;
+  }
+  [data-tool='url-parser'] .pane-toolbar .btn,
+  [data-tool='url-parser'] .pane-toolbar .pane-label,
+  [data-tool='url-parser'] .urlp-count {
+    white-space: nowrap;
+  }
+  [data-tool='url-parser'] #urlp-error:empty,
+  [data-tool='url-parser'] #urlp-note:empty {
+    display: none;
+  }
+  [data-tool='url-parser'] .urlp-view {
+    align-items: center;
+    gap: var(--s-2) var(--s-5);
+  }
+  [data-tool='url-parser'] .urlp-radios {
+    border: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    gap: var(--s-4);
+  }
+  [data-tool='url-parser'] .urlp-rows {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: var(--s-2);
+  }
+  [data-tool='url-parser'] .urlp-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr) auto;
+    gap: var(--s-2);
+    align-items: center;
+  }
+  [data-tool='url-parser'] .urlp-row input {
+    padding: 0.4rem 0.6rem;
+    min-width: 0;
+  }
+  [data-tool='url-parser'] .urlp-row.urlp-dup input:first-child {
+    border-left: 3px solid var(--accent-border);
+  }
+  [data-tool='url-parser'] .urlp-row.urlp-bad input {
+    border-color: var(--warn);
+  }
+  [data-tool='url-parser'] .urlp-actions {
+    display: flex;
+    gap: 2px;
+  }
+  [data-tool='url-parser'] .urlp-out {
+    min-height: 7.5rem;
+    word-break: break-all;
+  }
+  @media (max-width: 560px) {
+    [data-tool='url-parser'] .urlp-parts li {
+      grid-template-columns: minmax(0, 1fr) auto;
+      grid-template-areas: 'k btn' 'v v' 'x x';
+      row-gap: 0.15rem;
+    }
+    [data-tool='url-parser'] .urlp-row {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+      padding-bottom: var(--s-2);
+      border-bottom: 1px solid var(--border);
+    }
+    [data-tool='url-parser'] .urlp-actions {
+      grid-column: 1 / -1;
+      justify-content: flex-end;
+    }
+  }
+</style>
+
+<script src="./client.ts"></script>
