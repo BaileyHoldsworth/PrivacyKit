@@ -1,0 +1,130 @@
+---
+const SAMPLE = `curl -X POST 'https://api.example.com/v1/orders?expand=items' \\
+  -H 'Content-Type: application/json' \\
+  -H 'Authorization: Bearer demo-7f3a9c41e2b8' \\
+  -d '{"customer":"cus_0428","items":[{"sku":"TEA-OOL-250","qty":2}],"gift":false}' \\
+  --compressed`;
+---
+
+<div class="tool" data-tool="curl-to-code">
+  <div class="pane-group">
+    <div class="pane-toolbar">
+      <label class="pane-label" for="c2c-input">curl command</label>
+      <div class="pane-actions">
+        <button id="c2c-sample" class="btn btn-ghost btn-sm" type="button">Sample</button>
+        <button id="c2c-clear" class="btn btn-ghost btn-sm" type="button">Clear</button>
+      </div>
+    </div>
+    <textarea
+      id="c2c-input"
+      class="pane pane-mono"
+      rows="7"
+      spellcheck="false"
+      autocomplete="off"
+      autocapitalize="off"
+      placeholder="Paste a curl command, e.g. from your browser's Network panel > Copy as cURL"
+      aria-describedby="c2c-input-hint c2c-error">{SAMPLE}</textarea>
+    <p id="c2c-input-hint" class="field-hint">Multi-line commands with \ (bash), ^ (Windows cmd) or ` (PowerShell) line breaks all work.</p>
+    <p id="c2c-error" class="field-error" role="alert"></p>
+  </div>
+
+  <div class="field">
+    <span class="pane-label" id="c2c-lang-label">Convert to</span>
+    <div class="action-row" role="group" aria-labelledby="c2c-lang-label">
+      <button class="btn btn-sm btn-primary" type="button" data-lang="fetch" aria-pressed="true">JavaScript fetch</button>
+      <button class="btn btn-sm" type="button" data-lang="axios" aria-pressed="false">Node.js axios</button>
+      <button class="btn btn-sm" type="button" data-lang="python" aria-pressed="false">Python requests</button>
+      <button class="btn btn-sm" type="button" data-lang="go" aria-pressed="false">Go net/http</button>
+      <button class="btn btn-sm" type="button" data-lang="php" aria-pressed="false">PHP cURL</button>
+    </div>
+  </div>
+
+  <div class="pane-group">
+    <div class="pane-toolbar">
+      <label class="pane-label" for="c2c-output" id="c2c-output-label">JavaScript fetch</label>
+      <div class="pane-actions">
+        <button class="btn btn-ghost btn-sm" type="button" data-copy-target="#c2c-output">Copy</button>
+        <button id="c2c-download" class="btn btn-ghost btn-sm" type="button">Download</button>
+      </div>
+    </div>
+    <textarea id="c2c-output" class="pane pane-mono c2c-output" rows="16" readonly spellcheck="false" placeholder="The converted code appears here as you type"></textarea>
+  </div>
+
+  <div class="stat-row" aria-live="polite">
+    <div class="stat">
+      <div class="stat-label">Method</div>
+      <div class="stat-value" id="c2c-stat-method">–</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Host</div>
+      <div class="stat-value c2c-host" id="c2c-stat-host">–</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Headers</div>
+      <div class="stat-value" id="c2c-stat-headers">–</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Body</div>
+      <div class="stat-value" id="c2c-stat-body">–</div>
+    </div>
+  </div>
+
+  <div class="pane-group">
+    <span class="pane-label" id="c2c-notes-label">Warnings and notes</span>
+    <ul id="c2c-notes" class="c2c-notes" aria-labelledby="c2c-notes-label" aria-live="polite">
+      <li>Notes about unsupported options and credentials appear here.</li>
+    </ul>
+  </div>
+</div>
+
+<style>
+  .pane-group > .field-error:empty {
+    min-height: 0;
+  }
+
+  .c2c-host {
+    font-size: 0.95rem;
+  }
+
+  .c2c-output {
+    min-height: 14rem;
+    white-space: pre;
+    overflow-x: auto;
+  }
+
+  .c2c-notes {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--s-2);
+    font-size: 0.88rem;
+    color: var(--text-body);
+  }
+
+  .c2c-notes :global(li) {
+    padding-left: var(--s-3);
+    border-left: 2px solid var(--border-strong);
+    line-height: 1.5;
+  }
+
+  .c2c-notes :global(li.c2c-warn) {
+    border-left-color: var(--warn);
+  }
+
+  .c2c-notes :global(li.c2c-secret) {
+    border-left-color: var(--danger);
+  }
+
+  .c2c-notes :global(strong) {
+    color: var(--text);
+  }
+
+  .c2c-notes :global(code) {
+    font-family: var(--font-mono);
+    font-size: 0.85em;
+  }
+</style>
+
+<script src="./client.ts"></script>
