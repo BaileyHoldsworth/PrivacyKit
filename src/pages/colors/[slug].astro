@@ -1,52 +1,214 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import Breadcrumbs from '../../components/Breadcrumbs.astro';
-import { COLOR_PRESETS } from '../../data/color-presets';
+import { COLOR_PRESETS, type ColorPreset } from '../../data/color-presets';
+import { hexToRgb, rgbToHex, rgbToCss, rgbToHsl, rgbToOklch, type Rgb } from '../../lib/color-math';
 import {
-  hexToRgb, rgbToHex, rgbToCss, rgbToHsl, rgbToOklch, contrastRatios, shade,
-} from '../../lib/color-math';
+  hsl, hslToRgb, hsv, cmyk, oklab, deltaE, contrast, ratioText, mix, greyOf, webSafe, nearestNamed, hueName, nameFor,
+} from '../../lib/color-info';
 import { toolVariantPageLd, breadcrumbLd, clip } from '../../lib/jsonld';
 
 export function getStaticPaths() {
   return COLOR_PRESETS.map((c) => ({ params: { slug: c.slug }, props: { color: c } }));
 }
 
+interface Props {
+  color: ColorPreset;
+}
+
 const { color } = Astro.props;
 const rgb = hexToRgb(color.hex);
+const hex = rgbToHex(rgb);
+const name = color.name;
+const lower = name.toLowerCase();
+const WHITE: Rgb = { r: 255, g: 255, b: 255 };
+const BLACK: Rgb = { r: 0, g: 0, b: 0 };
+const r1 = (x: number) => +x.toFixed(1);
+
+const H = hsl(rgb);
+const V = hsv(rgb);
+const K = cmyk(rgb);
+const ok = oklab(rgb);
+const okL = ok.L * 100;
+const okC = Math.hypot(ok.a, ok.b);
+const achromatic = H.s < 0.5;
+const hsvText = `hsv(${Math.round(V.h)}, ${Math.round(V.s)}%, ${Math.round(V.v)}%)`;
+const cmykText = `cmyk(${Math.round(K.c)}%, ${Math.round(K.m)}%, ${Math.round(K.y)}%, ${Math.round(K.k)}%)`;
 const formats = [
-  { label: 'HEX', value: rgbToHex(rgb) },
+  { label: 'HEX', value: hex },
   { label: 'RGB', value: rgbToCss(rgb) },
   { label: 'HSL', value: rgbToHsl(rgb) },
+  { label: 'HSV', value: hsvText },
+  { label: 'CMYK', value: cmykText },
   { label: 'OKLCH', value: rgbToOklch(rgb) },
 ];
-const { white, black } = contrastRatios(rgb);
-const shades = [-0.6, -0.3, 0, 0.3, 0.6].map((amt) => rgbToHex(shade(rgb, amt)));
+
+// ----------------------------------------------------------- channels
+const channels = [
+  { key: 'red', v: rgb.r },
+  { key: 'green', v: rgb.g },
+  { key: 'blue', v: rgb.b },
+];
+const pct = (v: number) => `${r1((v / 255) * 100)}%`;
+const byteHex = (v: number) => v.toString(16).toUpperCase().padStart(2, '0');
+const channelList = channels.map((c) => `${c.key} ${byteHex(c.v)} (${c.v}, ${pct(c.v)})`).join(', ');
+const strongest = [...channels].sort((a, b) => b.v - a.v);
+let mixText: string;
+if (achromatic) {
+  mixText = `All three channels are equal, so ${lower} has no hue at all: it is a pure grey at ${r1(H.l)}% lightness.`;
+} else {
+  const top = strongest[0]!, mid = strongest[1]!, low = strongest[2]!;
+  const lead = top.v - mid.v < 12 ? `${top.key} and ${mid.key} lead almost equally` : `${top.key} leads at ${top.v}`;
+  const off = channels.filter((ch) => ch.v === 0 && ch !== top).map((ch) => ch.key);
+  const rest = off.length ? `${off.join(' and ')} switched off entirely` : `${low.key} lowest at ${low.v}`;
+  mixText =
+    `${cap(lead)}, with ${rest}, which puts the hue at ${r1(H.h)}°, ` +
+    `in the ${hueName(H.h)} part of the colour wheel.`;
+}
+function cap(s: string) {
+  return s.charAt(0).toUpperCase() + s.slice(1);
+}
+const lightGap = okL - H.l;
+const greenLed = rgb.g >= rgb.r && rgb.g >= rgb.b && rgb.g > 0;
+const blueLed = rgb.b > rgb.r && rgb.b > rgb.g;
+const lightReason =
+  lightGap > 0
+    ? greenLed ? ', largely because green, the channel the eye is most sensitive to, does much of the work' : ''
+    : blueLed ? ', since blue, the channel the eye is least sensitive to, does much of the work' : '';
+const lightText =
+  Math.abs(lightGap) >= 8
+    ? `HSL rates its lightness at ${r1(H.l)}%, but OKLCH, which follows how bright a colour actually looks, puts it at ${r1(okL)}%: ${lower} looks ${lightGap > 0 ? 'brighter' : 'darker'} than its HSL numbers suggest${lightReason}.`
+    : `HSL and OKLCH roughly agree on its lightness, ${r1(H.l)}% and ${r1(okL)}%, so shade scales built in either space behave similarly here.`;
+const listJoin = (items: string[]) =>
+  items.length <= 1 ? items.join('') : `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}`;
+
+// ----------------------------------------------------------- formats copy
+const vText =
+  V.v >= 99.5
+    ? `value sits at the maximum because ${strongest.filter((c) => c.v === 255).map((c) => c.key).join(' and ')} ${strongest.filter((c) => c.v === 255).length > 1 ? 'are' : 'is'} fully on`
+    : `value is simply the strongest channel as a share of 255 (${strongest[0]!.v}/255)`;
+const hsvText2 = achromatic
+  ? `HSV (the HSB in design apps) gives ${lower} no hue, 0% saturation and ${r1(V.v)}% value; that ${vText}.`
+  : `HSV (the HSB in design apps) gives ${lower} a hue of ${Math.round(V.h)}°, ${r1(V.s)}% saturation and ${r1(V.v)}% value; that ${vText}.`;
+const cmykSentence =
+  K.k >= 99.5
+    ? `In CMYK it is all key (black ink).`
+    : `In CMYK the simple conversion gives ${Math.round(K.c)}% cyan, ${Math.round(K.m)}% magenta, ${Math.round(K.y)}% yellow and ${Math.round(K.k)}% black.`;
+const argb = `0xFF${hex.slice(1)}`;
+const int24 = parseInt(hex.slice(1), 16);
+
+// ----------------------------------------------------------- tints and shades
+const steps = [-0.8, -0.6, -0.4, -0.2, 0, 0.2, 0.4, 0.6, 0.8].map((amt) => {
+  const c = mix(rgb, amt);
+  return { amt, c, hex: rgbToHex(c), onWhite: contrast(c, WHITE), onBlack: contrast(c, BLACK) };
+});
+const stepLabel = (amt: number) => (amt === 0 ? `${name} itself` : amt < 0 ? `${Math.abs(amt) * 100}% black` : `${amt * 100}% white`);
+const textOnWhite = steps.filter((s) => s.onWhite >= 4.5).sort((a, b) => b.amt - a.amt)[0];
+const textOnBlack = steps.filter((s) => s.onBlack >= 4.5).sort((a, b) => a.amt - b.amt)[0];
+const scaleText =
+  (textOnWhite
+    ? textOnWhite.amt === 0
+      ? `${name} itself is dark enough for body text on white (${ratioText(textOnWhite.onWhite)}). `
+      : `For text on a white page, the lightest step that clears 4.5:1 is ${textOnWhite.hex} (${stepLabel(textOnWhite.amt)}, ${ratioText(textOnWhite.onWhite)}). `
+    : `No step of this scale reaches 4.5:1 on white. `) +
+  (textOnBlack
+    ? textOnBlack.amt === 0
+      ? `On a black or dark-mode background, ${lower} itself already passes at ${ratioText(textOnBlack.onBlack)}.`
+      : `On black, the darkest step that still passes is ${textOnBlack.hex} (${stepLabel(textOnBlack.amt)}, ${ratioText(textOnBlack.onBlack)}).`
+    : `No step reaches 4.5:1 on black.`);
+
+// ----------------------------------------------------------- harmonies
+const rotate = (deg: number) => hslToRgb((H.h + deg + 360) % 360, H.s, H.l);
+const harmonies = [
+  { label: 'Complementary', degs: [180] },
+  { label: 'Analogous', degs: [-30, 30] },
+  { label: 'Split complementary', degs: [150, 210] },
+  { label: 'Triadic', degs: [120, 240] },
+].map((h) => ({
+  ...h,
+  colours: h.degs.map((d) => {
+    const c = rotate(d);
+    return { deg: Math.round((H.h + d + 360) % 360), hex: rgbToHex(c), name: nameFor(c), rgb: c };
+  }),
+}));
+const comp = harmonies[0]!.colours[0]!;
+const compContrast = contrast(rgb, comp.rgb);
+const compText =
+  `The complement, ${comp.hex}, has the same HSL lightness but only a ${ratioText(compContrast)} contrast with ${lower}` +
+  (compContrast < 3 ? ', far too low for text, so set it beside the colour as an accent rather than on top of it.' : ', enough to separate large shapes.');
+
+// ----------------------------------------------------------- WCAG
+const pairs = [
+  { label: `${name} on white`, ratio: contrast(rgb, WHITE) },
+  { label: `${name} on black`, ratio: contrast(rgb, BLACK) },
+];
+const verdicts = (r: number) => [r >= 4.5, r >= 3, r >= 7, r >= 4.5, r >= 3];
+const better = pairs[0]!.ratio >= pairs[1]!.ratio ? 'white' : 'black';
+const bestRatio = Math.max(pairs[0]!.ratio, pairs[1]!.ratio);
+const wcagText =
+  `As a background, ${lower} wants ${better === 'white' ? 'white' : 'black'} text: ${ratioText(bestRatio)}, ` +
+  (bestRatio >= 7
+    ? `enough for AAA at any size.`
+    : bestRatio >= 4.5
+      ? `which passes AA for body text but not AAA (7:1).`
+      : `which only passes for large text (18.66 px bold or 24 px regular and up), so keep small text off ${lower} fills.`) +
+  ` ${pairs[0]!.ratio >= 3 ? `Used for buttons, borders or icons on a white page, ${lower} meets the 3:1 non-text minimum (${ratioText(pairs[0]!.ratio)}).` : `On a white page, ${lower} fails even the 3:1 minimum for borders and icons (${ratioText(pairs[0]!.ratio)}), so outline it with a darker shade.`}`;
+
+// ----------------------------------------------------------- named colours
+const named = nearestNamed(rgb, 3);
+const nearText =
+  `The closest ${named.exact.length ? 'other ' : ''}keywords, by distance in OKLab (ΔE × 100, where under 2 is hard to tell apart), are ` +
+  `${listJoin(named.near.map((n) => `${n.name} (${n.hex}, ${n.distance.toFixed(1)})`))}.`;
+const grey = greyOf(rgb);
+const safe = webSafe(rgb);
+const safeHex = rgbToHex(safe);
+const safeDelta = deltaE(rgb, safe);
+const greyText =
+  (achromatic
+    ? `${name} is already a grey, so a black-and-white printout keeps it at ${rgbToHex(grey)}. `
+    : `In greyscale, ${lower} becomes ${rgbToHex(grey)}, the grey with the same luminance, which is how it will read in a black-and-white printout. `) +
+  `The nearest of the 216 old web-safe colours is ${safeHex}${safeDelta < 0.05 ? ', the colour itself' : `, ${safeDelta.toFixed(1)} away`}.`;
+
+// ----------------------------------------------------------- similar presets
+const similar = COLOR_PRESETS.filter((c) => c !== color)
+  .map((c) => ({ c, d: deltaE(rgb, hexToRgb(c.hex)) }))
+  .sort((a, b) => a.d - b.d)
+  .slice(0, 4);
+
+// ----------------------------------------------------------- head
 const path = `/colors/${color.slug}/`;
-const title = `${color.name} Color: ${rgbToHex(rgb)} in HEX, RGB, HSL, OKLCH`;
-const description = `${color.name} is ${rgbToHex(rgb)}, or ${rgbToCss(rgb)} and ${rgbToHsl(rgb)}. Copy the HEX, RGB, HSL and OKLCH values, with shades and contrast ratios.`;
+const title = `${name} Color: ${hex} in HEX, RGB, HSL, OKLCH`;
+const description = clip(
+  `${name} is ${hex}, or ${rgbToCss(rgb)} and ${rgbToHsl(rgb)}. Copy every format, see its tints, shades and matching colours, and check text contrast against WCAG.`,
+  165,
+);
+const lede =
+  `${name} is ${hex}, ${named.exact.length ? `the CSS keyword ${named.exact.join(' (also ')}${named.exact.length > 1 ? ')' : ''}` : `not a CSS keyword (the nearest is ${named.near[0]!.name}, ${named.near[0]!.hex})`}. ` +
+  `It is ${rgbToCss(rgb)} in RGB and ${rgbToHsl(rgb)} in HSL, and ${better} text reads best on it at ${ratioText(bestRatio)}.`;
 const crumbs = [
   { name: 'Home', path: '/' },
   { name: 'Color hex codes', path: '/colors/' },
-  { name: color.name, path },
+  { name, path },
 ];
+const chip = (h: string) => `background:${h}`;
 ---
 
 <BaseLayout
-  title={title.length > 60 ? `${color.name} Color: ${rgbToHex(rgb)} | PrivacyKit` : `${title} | PrivacyKit`}
-  description={clip(description, 165)}
+  title={title.length > 60 ? `${name} Color: ${hex} | PrivacyKit` : `${title} | PrivacyKit`}
+  description={description}
   path={path}
   jsonLd={[
-    toolVariantPageLd({ name: `${color.name} color`, description: clip(description, 165), path, parentToolSlug: 'color-converter' }),
+    toolVariantPageLd({ name: `${name} color`, description, path, parentToolSlug: 'color-converter' }),
     breadcrumbLd(crumbs),
   ]}
 >
   <main class="container tool-page">
     <Breadcrumbs crumbs={crumbs} />
-    <h1>{color.name} <span class="page-count">{rgbToHex(rgb)}</span></h1>
-    <p class="tool-lede">{description}</p>
+    <h1>{name} <span class="page-count">{hex}</span></h1>
+    <p class="tool-lede">{lede}</p>
 
     <div class="tool">
-      <div class="color-swatch-lg" style={`background:${rgbToHex(rgb)}`}></div>
+      <div class="color-swatch-lg" style={chip(hex)}></div>
       <ul class="result-list">
         {formats.map((f) => (
           <li>
@@ -56,30 +218,102 @@ const crumbs = [
           </li>
         ))}
       </ul>
-      <div class="shade-row">
-        {shades.map((s) => <span class="shade" style={`background:${s}`} title={s}></span>)}
+      <div class="shade-row" aria-hidden="true">
+        {steps.map((s) => <span class="shade" style={chip(s.hex)} title={s.hex}></span>)}
       </div>
       <div class="stat-row">
-        <div class="stat"><div class="stat-label">Contrast vs white</div><div class="stat-value">{white}:1</div></div>
-        <div class="stat"><div class="stat-label">Contrast vs black</div><div class="stat-value">{black}:1</div></div>
+        <div class="stat"><div class="stat-label">Contrast vs white</div><div class="stat-value">{ratioText(pairs[0]!.ratio)}</div></div>
+        <div class="stat"><div class="stat-label">Contrast vs black</div><div class="stat-value">{ratioText(pairs[1]!.ratio)}</div></div>
       </div>
     </div>
 
     <article class="prose tool-content">
-      <h2>About {color.name.toLowerCase()}</h2>
+      <h2>About {lower}</h2>
       <p>{color.note}</p>
+      <p>Reading the hex code as three bytes gives {channelList}. {mixText} {lightText}</p>
+
+      <h2>{name} in HSV, CMYK and other formats</h2>
       <p>
-        The values above are computed from the sRGB hex <code>{rgbToHex(rgb)}</code>. The OKLCH
-        form (<code>{rgbToOklch(rgb)}</code>) is worth noting: unlike HSL, its lightness matches
-        how bright the colour actually looks, which makes building consistent shade scales far
-        easier. To tweak this colour or convert one of your own, open the full
-        <a href="/tools/color-converter/"> colour converter</a>, and check readable text pairings
-        with the contrast figures shown above.
+        {hsvText2} {cmykSentence} That figure ignores paper and ink, so a printer working from an
+        ICC profile will want to proof {hex} rather than trust the numbers. In OKLCH it is {r1(okL)}% lightness and
+        {' '}{okC.toFixed(3)} chroma{achromatic ? ', with no hue' : ` at ${Math.round((Math.atan2(ok.b, ok.a) * 180) / Math.PI + 360) % 360}°`}.
+        As one 24-bit number it is {int24.toLocaleString('en-AU')}, and Android's ARGB colour int writes it {argb}.
       </p>
+
+      <h2>Tints and shades of {lower}</h2>
+      <table>
+        <thead><tr><th scope="col">Mix</th><th scope="col">Hex</th><th scope="col">On white</th><th scope="col">On black</th></tr></thead>
+        <tbody>
+          {steps.map((s) => (
+            <tr>
+              <td>{s.amt === 0 ? <strong>{stepLabel(s.amt)}</strong> : stepLabel(s.amt)}</td>
+              <td class="hex-cell"><span class="chip" style={chip(s.hex)}></span>{s.hex}</td>
+              <td>{ratioText(s.onWhite)}</td>
+              <td>{ratioText(s.onBlack)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p>Each step mixes {hex} with white or black in sRGB. {scaleText}</p>
+
+      <h2>Colours that go with {lower}</h2>
+      {achromatic ? (
+        <p>
+          With 0% saturation, {lower} has no hue to rotate: every wheel-based harmony gives back {hex}. Neutral greys like this
+          pair with anything, so build the palette from an accent colour instead and use {lower} for borders, dividers and
+          disabled states, where its {ratioText(pairs[0]!.ratio)} contrast on white is {pairs[0]!.ratio >= 3 ? 'visible without shouting' : 'too faint to rely on alone'}.
+        </p>
+      ) : (
+        <>
+          <p>
+            These keep {lower}'s saturation ({r1(H.s)}%) and lightness ({r1(H.l)}%) and turn only the hue, starting from
+            {' '}{r1(H.h)}°.
+          </p>
+          <ul>
+            {harmonies.map((h) => (
+              <li>
+                <strong>{h.label}:</strong>{' '}
+                {h.colours.map((c, i) => (
+                  <>{i > 0 && '; '}<span class="chip" style={chip(c.hex)}></span>{c.hex} at {c.deg}° ({c.name})</>
+                ))}
+              </li>
+            ))}
+          </ul>
+          <p>
+            {compText}
+          </p>
+        </>
+      )}
+
+      <h2>{name} with text: WCAG contrast</h2>
+      <table>
+        <thead><tr><th scope="col">Pair</th><th scope="col">Ratio</th><th scope="col">AA text</th><th scope="col">AA large</th><th scope="col">AAA text</th><th scope="col">AAA large</th><th scope="col">UI parts</th></tr></thead>
+        <tbody>
+          {pairs.map((p) => (
+            <tr><td>{p.label}</td><td>{ratioText(p.ratio)}</td>{verdicts(p.ratio).map((v) => <td>{v ? 'Pass' : 'Fail'}</td>)}</tr>
+          ))}
+        </tbody>
+      </table>
+      <p>{wcagText}</p>
+
+      <h2>{name} and the CSS colour keywords</h2>
       <p>
-        Accessibility note: text needs a contrast ratio of at least 4.5:1 for normal body copy
-        under WCAG AA. Against white this colour scores {white}:1 and against black {black}:1,
-        so use whichever clears the bar for the text you place on it.
+        {named.exact.length
+          ? <>{hex} is a built-in CSS colour: <code>color: {named.exact[0]}</code> gives exactly this value{named.exact.length > 1 ? `, and so does ${named.exact.slice(1).join(' or ')}, an alias for the same code` : ''}. </>
+          : `There is no CSS keyword for ${hex}, so stylesheets need the hex or one of the functions above. `}
+        {nearText}
+      </p>
+      <p>{greyText}</p>
+
+      <h2>Nearest colours on this site</h2>
+      <ul>
+        {similar.map(({ c, d }) => (
+          <li><span class="chip" style={chip(rgbToHex(hexToRgb(c.hex)))}></span><a href={`/colors/${c.slug}/`}>{c.name}</a> ({rgbToHex(hexToRgb(c.hex))}), {d.toFixed(1)} away</li>
+        ))}
+      </ul>
+      <p>
+        To adjust {hex} or convert another value, open the <a href="/tools/color-converter/">colour converter</a>; to test
+        {' '}{lower} against a background of your own, use the <a href="/tools/contrast-checker/">contrast checker</a>.
       </p>
     </article>
   </main>
@@ -93,12 +327,28 @@ const crumbs = [
   }
   .shade-row {
     display: flex;
-    gap: var(--s-2);
+    gap: var(--s-1);
   }
   .shade {
     flex: 1;
     height: 2.5rem;
     border-radius: var(--r-s);
+    border: 1px solid var(--border);
+  }
+  .result-list .btn {
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+  .hex-cell {
+    white-space: nowrap;
+  }
+  .chip {
+    display: inline-block;
+    width: 0.9em;
+    height: 0.9em;
+    margin-right: 0.4em;
+    vertical-align: -0.1em;
+    border-radius: 2px;
     border: 1px solid var(--border);
   }
 </style>

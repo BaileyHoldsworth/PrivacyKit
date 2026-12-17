@@ -3,45 +3,180 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
 import Breadcrumbs from '../../components/Breadcrumbs.astro';
 import RelatedTools from '../../components/RelatedTools.astro';
 import Ui from '../../features/password-generator/Ui.astro';
-import { PASSWORD_PRESETS } from '../../data/password-presets';
-import { toolVariantPageLd, breadcrumbLd } from '../../lib/jsonld';
+import { PASSWORD_PRESETS, type PasswordPreset } from '../../data/password-presets';
+import { toolVariantPageLd, breadcrumbLd, clip } from '../../lib/jsonld';
+import {
+  CLASS_SIZES, CLASS_NAMES, activeClasses, poolSize, bitsFor, sci, validCount, ratio, duration, universes,
+  ATTACKERS, averageSeconds, policyChecks, BITS_PER_WORD, EFF_WORDS,
+} from '../../lib/password-math';
+import effWords from '../../../public/data/eff-wordlist.json';
 
 export function getStaticPaths() {
   return PASSWORD_PRESETS.map((preset) => ({ params: { preset: preset.slug }, props: { preset } }));
 }
 
+interface Props {
+  preset: PasswordPreset;
+}
+
 const { preset } = Astro.props;
-const poolSize =
-  (preset.sets.lower ? 26 : 0) +
-  (preset.sets.upper ? 26 : 0) +
-  (preset.sets.numbers ? 10 : 0) +
-  (preset.sets.symbols ? 32 : 0);
-const bits = Math.round(preset.length * Math.log2(poolSize));
-const combos = preset.length * Math.log10(poolSize); // log10 of the keyspace
+const L = preset.length;
+const sets = preset.sets;
+const classes = activeClasses(sets);
+const pool = poolSize(sets);
+const exactBits = bitsFor(L, pool);
+const bits = Math.round(exactBits);
+const perChar = Math.log2(pool);
+const keyspace = BigInt(pool) ** BigInt(L);
+const N = Number(keyspace);
+const keyDigits = keyspace.toString().length;
+const keyspaceText = sci(N);
+const article = (n: number) => (/^(8|11|18)/.test(String(n)) && !/^(8\d\d|11\d\d)/.test(String(n)) ? 'an' : 'a');
+const aL = `${article(L)} ${L}`;
+
+const heading = `${L}-Character Password Generator${sets.symbols ? '' : ' Without Symbols'}`;
 const path = `/password-generator/${preset.slug}/`;
-const titleCap = preset.label.charAt(0).toUpperCase() + preset.label.slice(1);
-const title = `${titleCap} Generator | PrivacyKit`;
-const description = `Generate a random ${preset.label} in your browser. About ${bits} bits of entropy, cryptographically secure, one-click copy. No signup.`;
+const fast = ATTACKERS[ATTACKERS.length - 1]!;
+const bcrypt = ATTACKERS[2]!;
+const fastAvg = averageSeconds(exactBits, fast.rate);
+const bcryptAvg = averageSeconds(exactBits, bcrypt.rate);
+const description = clip(
+  `Generate a random ${L}-character password${sets.symbols ? '' : ' without symbols'} on your device: ${bits} bits from a ${pool}-character pool, about ${duration(fastAvg)} to crack at 10¹² guesses a second.`,
+  165,
+);
+
+const DAY = 86400;
+const YEAR = 365.25 * DAY;
+const lede =
+  fastAvg < DAY
+    ? `${L} random characters from a pool of ${pool} give about ${bits} bits of entropy, which a fast offline attack gets through in ${duration(fastAvg)} on average, so keep it where guesses are throttled.`
+    : `At 10¹² guesses a second, ${L} random characters from a pool of ${pool} (about ${bits} bits of entropy) take ${duration(fastAvg)} to crack on average.`;
+function cap(s: string) {
+  return s.charAt(0).toUpperCase() + s.slice(1);
+}
+
+// ------------------------------------------------------------ keyspace copy
+const halfway = sci(N / 2);
+const repeatAt = 1.1774 * Math.sqrt(N); // birthday bound for a 50% chance of a repeat
+const billionPairs = (1e9 * (1e9 - 1)) / 2 / N;
+const collisionText =
+  billionPairs >= 1
+    ? `Hand ${L}-character passwords to a billion people and about ${Math.round(billionPairs).toLocaleString('en-AU')} pairs of them would match by chance; a repeat becomes more likely than not after only ${sci(repeatAt)} draws.`
+    : `The odds of two ${L}-character passwords matching pass 50% only after about ${sci(repeatAt)} have been drawn, ${sci(repeatAt / 8e9)} passwords for each of the 8 billion people alive.`;
+
+// ------------------------------------------------------------- attack table
+const attackRows = ATTACKERS.map((a) => ({
+  ...a,
+  full: duration(2 ** exactBits / a.rate),
+  avg: duration(averageSeconds(exactBits, a.rate)),
+}));
+const rateForYear = N / 2 / YEAR;
+let verdict: string;
+if (fastAvg < DAY) {
+  verdict = `The last row is the one that matters: if a site keeping this ${L}-character password as an MD5 or NTLM hash is breached, rented GPUs recover it in ${duration(fastAvg)} on average. Stored with bcrypt, the same ${bits}-bit password holds out for ${duration(bcryptAvg)}, so the site's choice of hash matters as much as yours.`;
+} else if (fastAvg < 1e6 * YEAR) {
+  verdict = `Even the fastest row leaves ${duration(fastAvg)} of searching on average. Cracking it within a year would take about ${sci(rateForYear)} guesses a second, roughly ${sci(rateForYear / fast.rate)} of those clusters running non-stop for a single account.`;
+} else if (universes(fastAvg) < 1) {
+  verdict = `No row here is practical: ${duration(fastAvg)} at 10¹² guesses a second, and ${sci(rateForYear)} guesses a second for a one-year crack. At ${bits} bits the realistic risks are reuse, phishing and malware.`;
+} else {
+  const doublings = Math.ceil(Math.log2(rateForYear / fast.rate));
+  verdict = `${cap(duration(fastAvg))} is about ${sci(universes(fastAvg))} universe lifetimes. A one-year crack needs ${sci(rateForYear)} guesses a second, and attacker hardware would have to double in speed ${doublings} times to get there, so at ${bits} bits the weak points are reuse, phishing and account recovery.`;
+}
+
+// ---------------------------------------------------------- nearby lengths
+const nearby = [-2, -1, 0, 1, 2].map((d) => L + d).filter((n) => n >= 4);
+const fastAt = (n: number) => duration(averageSeconds(bitsFor(n, pool), fast.rate));
+const otherPool = sets.symbols ? pool - CLASS_SIZES.symbols : pool + CLASS_SIZES.symbols;
+const otherBits = bitsFor(L, otherPool);
+const lengthToMatch = Math.ceil(exactBits / Math.log2(otherPool));
+const stepText =
+  `One more character, ${L + 1} instead of ${L}, lifts the fast-hash average from ${fastAt(L)} to ${fastAt(L + 1)}; ` +
+  `one fewer drops it to ${fastAt(L - 1)}, a factor of ${pool} either way.`;
+const symbolText = sets.symbols
+  ? `At ${L} characters a symbol-free ${otherPool}-character pool gives ${otherBits.toFixed(1)} bits, so matching ${bits} bits without symbols takes ${lengthToMatch} characters.`
+  : `At ${L} characters the full ${otherPool}-character pool, symbols included, would give ${otherBits.toFixed(1)} bits; ${lengthToMatch} of those characters match the ${bits} bits here.`;
+
+// -------------------------------------------------------- class requirement
+const valid = validCount(L, sets);
+const validShare = ratio(valid, keyspace);
+const lostBits = -Math.log2(validShare);
+const pct = (x: number) =>
+  x >= 0.01 ? `${+(x * 100).toFixed(x >= 0.1 ? 0 : 1)}%` : x >= 1e-9 ? `1 in ${Math.round(1 / x).toLocaleString('en-AU')}` : `1 in ${sci(1 / x)}`;
+const classRows = classes.map((c) => ({ c, size: CLASS_SIZES[c], missing: ((pool - CLASS_SIZES[c]) / pool) ** L }));
+const worst = [...classRows].sort((a, b) => b.missing - a.missing)[0]!;
+const lostText = lostBits < 0.01 ? `${lostBits.toExponential(1)} bits` : `${lostBits.toFixed(2)} bits`;
+const classText =
+  `Seeding ${classes.length} positions with one of each type, then filling ${L - classes.length} from all ${pool}, avoids the ${pct(worst.missing)} of random ${L}-character strings that would lack a ${CLASS_NAMES[worst.c]}. ` +
+  `${sci(Number(valid))} of the ${keyspaceText} strings, ${(validShare * 100).toFixed(validShare > 0.999 ? 3 : 1)}%, contain all ${classes.length} types, ` +
+  `so the rule costs ${lostText}${lostBits < 0.5 ? `, not enough to move the ${bits}-bit figure` : `, which the rounded ${bits}-bit figure leaves out`}.`;
+
+// ------------------------------------------------------------- passphrase
+const words = Math.ceil(exactBits / BITS_PER_WORD);
+const wordList = effWords as string[];
+const avgWord = wordList.reduce((n, w) => n + w.length, 0) / wordList.length;
+const phraseLength = Math.round(words * avgWord + (words - 1));
+const phraseBits = words * BITS_PER_WORD;
+const gapText = Math.abs(phraseBits - exactBits) < 1 ? 'within a bit of each other' : `${Math.round(phraseBits - exactBits)} bits apart`;
+const phraseText =
+  `${words} words from the EFF long list match ${bits} bits: ${words} × ${BITS_PER_WORD.toFixed(2)} = ${phraseBits.toFixed(1)} bits, since the list has ${EFF_WORDS.toLocaleString('en-AU')} words. ` +
+  `Typed with hyphens, ${words} words average about ${phraseLength} characters (${avgWord.toFixed(1)} letters each), ${phraseLength - L} more than ${L} random characters, ` +
+  (words <= 7
+    ? `but far easier to remember and to read out.`
+    : `and memorising ${words} words is hard, so at ${bits} bits a manager stores either one.`) +
+  ` With dice it is ${words * 5} rolls, five per word.`;
+
+// --------------------------------------------------------------- policies
+const checks = policyChecks(L, sets);
+const passed = checks.filter((c) => c.ok).length;
+const failed = checks.filter((c) => !c.ok);
+const nameOf = (c: (typeof checks)[number]) => c.inline ?? c.rule;
+const policySummary =
+  failed.length === 0
+    ? `All ${checks.length} rules pass at ${L} characters.`
+    : `${cap(aL)}-character password clears ${passed} of the ${checks.length}; it falls short of ${failed.length > 1 ? `${failed.slice(0, -1).map(nameOf).join(', ')} and ${nameOf(failed[failed.length - 1]!)}` : nameOf(failed[0]!)}.`;
+let policyNote: string;
+if (L < 15) {
+  policyNote = `NIST's 2025 revision asks for 15 characters when a password is the only factor, ${15 - L} more than this, so keep ${L}-character passwords behind a second factor.`;
+} else if (L > 63) {
+  policyNote = `At ${L} characters it is ${L - 63} too long for a WPA2 Wi-Fi passphrase, which stops at 63, so use the 32-character preset for a router.`;
+} else if (!sets.symbols) {
+  policyNote = `NIST says verifiers must not demand particular character types, so a site that refuses these ${L} characters for lacking a symbol is out of step with the standard; add one by hand if you have to.`;
+} else {
+  policyNote = `That is ${L - 15} over NIST's floor of 15 and ${63 - L} under WPA2's 63-character cap.`;
+}
+
+// Symbol-free page: how long a password without symbols must be to match each symbol preset.
+const matchRows = PASSWORD_PRESETS.filter((p) => p.sets.symbols).map((p) => {
+  const b = bitsFor(p.length, poolSize(p.sets));
+  const needed = Math.ceil(b / Math.log2(pool));
+  return { length: p.length, bits: b, needed, extra: needed - p.length };
+});
+const passedRules = checks.filter((c) => c.ok);
+const rulesProse =
+  `Against the rules the other presets list, ${L} characters without symbols passes ${passedRules.length} of ${checks.length} ` +
+  `(${passedRules.map((c) => `${nameOf(c)}: ${c.verdict.charAt(0).toLowerCase()}${c.verdict.slice(1)}`).join('; ')})` +
+  (failed.length ? ` and fails ${failed.map(nameOf).join(' and ')}.` : '.');
+
 const crumbs = [
   { name: 'Home', path: '/' },
   { name: 'Passwords by length', path: '/password-generator/' },
-  { name: titleCap, path },
+  { name: heading, path },
 ];
 ---
 
 <BaseLayout
-  title={title.length > 60 ? `${titleCap} | PrivacyKit` : title}
+  title={`${heading} | PrivacyKit`}
   description={description}
   path={path}
   jsonLd={[
-    toolVariantPageLd({ name: titleCap, description, path: `/password-generator/${preset.slug}/`, parentToolSlug: 'password-generator' }),
+    toolVariantPageLd({ name: heading, description, path, parentToolSlug: 'password-generator' }),
     breadcrumbLd(crumbs),
   ]}
 >
   <main class="container tool-page">
     <Breadcrumbs crumbs={crumbs} />
-    <h1>{titleCap} generator</h1>
-    <p class="tool-lede">{description}</p>
+    <h1>{heading}</h1>
+    <p class="tool-lede">{lede}</p>
     <p class="privacy-badge privacy-badge-local">
       Runs 100% in your browser. Nothing you generate leaves your device.
     </p>
@@ -49,22 +184,84 @@ const crumbs = [
     <Ui length={preset.length} sets={preset.sets} />
 
     <article class="prose tool-content">
-      <h2>How strong is a {preset.label}?</h2>
+      <h2>How strong is {aL}-character password{sets.symbols ? '' : ' without symbols'}?</h2>
       <p>{preset.note}</p>
       <p>
-        With the character sets shown above, each position is drawn from a pool of {poolSize}
-        possibilities, so this password carries roughly <strong>{bits} bits of entropy</strong>, or
-        about 10<sup>{Math.round(combos)}</sup> equally likely combinations. Every character comes
-        from <code>crypto.getRandomValues()</code> using rejection sampling, so there is no
-        modulo bias skewing the result. Press the button above to generate a fresh one; the
-        entropy and crack-time figures update live if you change the length.
+        {pool}<sup>{L}</sup>, about {keyspaceText}, is how many {L}-character strings the pool allows: a {keyDigits}-digit
+        number, or {L} × log₂ {pool} = {exactBits.toFixed(1)} bits. {collisionText}
       </p>
+
+      <h2>How long it takes to crack {L} random characters</h2>
       <p>
-        Want a different length or a memorable alternative? The full
-        <a href="/tools/password-generator/"> password generator</a> lets you set any length from
-        8 to 128, and the <a href="/tools/passphrase-generator/">passphrase generator</a> builds
-        word-based secrets that are easier to type. To see why a longer password is exponentially
-        harder to crack, read <a href="/guides/password-entropy/">how password entropy works</a>.
+        Averages below are half of {keyspaceText}, so {halfway} guesses, divided by each rate; the rates are rough.
+      </p>
+      <table>
+        <thead><tr><th scope="col">Attack</th><th scope="col">Rate</th><th scope="col">Average</th><th scope="col">All {pool}<sup>{L}</sup></th></tr></thead>
+        <tbody>
+          {attackRows.map((r) => (
+            <tr><td>{r.label}</td><td>{r.rateText}</td><td>{r.avg}</td><td>{r.full}</td></tr>
+          ))}
+        </tbody>
+      </table>
+      <p>{verdict}</p>
+
+      <h2>{L} characters next to {L - 1} and {L + 1}</h2>
+      <table>
+        <thead><tr><th scope="col">Length</th><th scope="col">Bits</th><th scope="col">At 10¹²/s</th><th scope="col">Against bcrypt</th></tr></thead>
+        <tbody>
+          {nearby.map((n) => {
+            const b = bitsFor(n, pool);
+            const cells = [String(n), b.toFixed(1), duration(averageSeconds(b, fast.rate)), duration(averageSeconds(b, bcrypt.rate))];
+            return <tr>{cells.map((c) => (n === L ? <td><strong>{c}</strong></td> : <td>{c}</td>))}</tr>;
+          })}
+        </tbody>
+      </table>
+      <p>{stepText} {symbolText}</p>
+
+      {sets.symbols ? (
+        <>
+          <h2>Does {aL}-character password meet common rules?</h2>
+          <table>
+            <thead><tr><th scope="col">Rule</th><th scope="col">Length</th><th scope="col">{L} characters</th></tr></thead>
+            <tbody>
+              {checks.map((c) => (
+                <tr><td>{c.rule}</td><td>{c.requirement}</td><td>{c.ok ? c.verdict : <strong>{c.verdict}</strong>}</td></tr>
+              ))}
+            </tbody>
+          </table>
+          <p>{policySummary} {policyNote}</p>
+        </>
+      ) : (
+        <>
+          <h2>Symbol-free lengths that match the other presets</h2>
+          <table>
+            <thead><tr><th scope="col">With symbols ({otherPool})</th><th scope="col">Bits</th><th scope="col">Same bits from {pool} characters</th></tr></thead>
+            <tbody>
+              {matchRows.map((m) => (
+                <tr><td>{m.length} characters</td><td>{m.bits.toFixed(1)}</td><td>{m.needed} characters, {m.extra} more</td></tr>
+              ))}
+            </tbody>
+          </table>
+          <p>{rulesProse} {policyNote}</p>
+        </>
+      )}
+
+      <h2>One of each type in {L} characters</h2>
+      <table>
+        <thead><tr><th scope="col">Type</th><th scope="col">Characters</th><th scope="col">Missing at random</th></tr></thead>
+        <tbody>
+          {classRows.map((r) => (
+            <tr><td>{cap(CLASS_NAMES[r.c])}s</td><td>{r.size} of {pool}</td><td>{pct(r.missing)}</td></tr>
+          ))}
+        </tbody>
+      </table>
+      <p>{classText}</p>
+
+      <h2>A passphrase with the same strength</h2>
+      <p>{phraseText}</p>
+      <p>
+        To make a {words}-word phrase, use the <a href="/tools/passphrase-generator/">passphrase generator</a>; why {words}
+        words and {L} characters land {gapText} is covered in <a href="/guides/password-entropy/">how password entropy works</a>.
       </p>
     </article>
 
