@@ -16,10 +16,14 @@ keywords:
   - event.code finder
 icon: keyboard
 related:
+  - click-speed-test
+  - dead-pixel-test
+  - refresh-rate-test
+  - screen-resolution
+  - what-is-my-browser
   - webcam-test
   - microphone-test
   - browser-fingerprint
-  - screen-recorder
 privacy: local
 popular: false
 updated: 2026-12-17
@@ -109,7 +113,7 @@ A worked example: hold Left Shift, then press the key two places right of L on a
 
 ## Use cases & limitations
 
-People reach for this after spilling coffee on a laptop, when buying a second-hand keyboard, after swapping switches or keycaps on a mechanical board, or when a game ignores the jump key while they run diagonally. Developers use the readouts to find the exact `code` or `key` string a handler should match. To check the other half of a desk setup, the [webcam test](/tools/webcam-test/) and [microphone test](/tools/microphone-test/) work the same way.
+People reach for this after spilling coffee on a laptop, when buying a second-hand keyboard, after swapping switches or keycaps on a mechanical board, or when a game ignores the jump key while they run diagonally. Developers use the readouts to find the exact `code` or `key` string a handler should match. For the mouse, the [click speed test](/tools/click-speed-test/) includes a button, wheel and double-click check, and the [webcam test](/tools/webcam-test/) covers the camera.
 
 Not every key can reach a web page. Fn is handled inside the keyboard, media keys may go straight to the operating system, and shortcuts like Alt+F4, Ctrl+Alt+Delete or Cmd+Tab are never passed on. The layout drawn is US ANSI, so ISO and JIS extras are listed by code under the board rather than drawn. Phone on-screen keyboards mostly report `Unidentified`, so this is a test for physical keyboards, including Bluetooth ones paired with a tablet.
 

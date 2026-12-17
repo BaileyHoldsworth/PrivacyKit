@@ -16,9 +16,11 @@ keywords:
 icon: grid-dots
 related:
   - screen-resolution
+  - refresh-rate-test
   - keyboard-tester
+  - click-speed-test
+  - what-is-my-browser
   - webcam-test
-  - screen-recorder
 privacy: local
 popular: false
 updated: 2026-12-17

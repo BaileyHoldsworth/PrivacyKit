@@ -1,0 +1,235 @@
+---
+import { MODES, DEFAULT_MODE } from './client';
+
+const buttons = [
+  ['left', 'Left'],
+  ['middle', 'Middle (wheel)'],
+  ['right', 'Right'],
+  ['back', 'Back (side)'],
+  ['forward', 'Forward (side)'],
+];
+---
+
+<div class="tool" data-tool="click-speed-test">
+  <div class="action-row" role="group" aria-label="Test length">
+    {
+      MODES.map((s) => (
+        <button
+          class={`btn btn-sm${s === DEFAULT_MODE ? ' btn-primary' : ''}`}
+          type="button"
+          data-cps-mode={s}
+          aria-pressed={s === DEFAULT_MODE ? 'true' : 'false'}
+        >
+          {s} second{s === 1 ? '' : 's'}
+        </button>
+      ))
+    }
+  </div>
+
+  <button id="cps-target" class="cps-target" type="button" aria-describedby="cps-hint" disabled>
+    <span id="cps-target-main" class="cps-target-main">Click here to start</span>
+    <span id="cps-target-sub" class="cps-target-sub">{DEFAULT_MODE} second test. The timer starts with your first click.</span>
+  </button>
+  <p id="cps-hint" class="field-hint">
+    Mouse, touch and pen clicks count towards the score. Keyboard users can focus this box and press Space instead;
+    key presses are counted separately from clicks and get their own rate.
+  </p>
+
+  <div class="stat-row cps-stats">
+    <div class="stat"><div class="stat-label">Time left</div><div class="stat-value" id="cps-left">{DEFAULT_MODE}.0 s</div></div>
+    <div class="stat"><div class="stat-label">Clicks</div><div class="stat-value" id="cps-clicks">0</div></div>
+    <div class="stat"><div class="stat-label">Clicks per second</div><div class="stat-value" id="cps-rate">–</div></div>
+    <div class="stat"><div class="stat-label" id="cps-best-label">Best for {DEFAULT_MODE} s</div><div class="stat-value" id="cps-best">–</div></div>
+  </div>
+  <p id="cps-result" class="cps-result" aria-live="polite"></p>
+
+  <div class="action-row">
+    <button id="cps-reset" class="btn btn-sm" type="button" disabled>Reset run</button>
+    <button id="cps-clear" class="btn btn-ghost btn-sm" type="button" disabled>Clear best scores</button>
+  </div>
+
+  <div class="pane-group cps-check">
+    <div class="pane-toolbar">
+      <span class="pane-label" id="cps-pad-label">Mouse button check</span>
+      <div class="pane-actions">
+        <button id="cps-pad-reset" class="btn btn-ghost btn-sm" type="button" disabled>Reset check</button>
+      </div>
+    </div>
+    <div id="cps-pad" class="cps-pad" role="group" aria-labelledby="cps-pad-label" aria-describedby="cps-pad-hint">
+      <p id="cps-pad-hint" class="cps-pad-hint">
+        Press each mouse button, double-click and roll the wheel inside this box. Right-click menus, middle-click
+        scrolling and the back and forward buttons are held off while the pointer is here.
+      </p>
+    </div>
+    <div class="stat-row cps-buttons" aria-live="polite">
+      {
+        buttons.map(([key, label]) => (
+          <div class="stat" data-cps-button={key}>
+            <div class="stat-label">{label}</div>
+            <div class="stat-value" data-cps-count={key}>0</div>
+          </div>
+        ))
+      }
+    </div>
+    <div class="cps-lines" aria-live="polite">
+      <p id="cps-dbl" class="field-hint">Double-clicks detected: 0.</p>
+      <p id="cps-wheel" class="field-hint">Scroll: nothing yet. Roll the wheel over the box.</p>
+      <p id="cps-chatter" class="field-hint cps-chatter"></p>
+    </div>
+  </div>
+</div>
+
+<style>
+  .cps-target {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: var(--s-2);
+    min-height: clamp(12rem, 34vh, 17rem);
+    padding: var(--s-5);
+    background: var(--bg-inset);
+    border: 1.5px dashed var(--border-strong);
+    border-radius: var(--r-l);
+    color: var(--text);
+    cursor: pointer;
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+    transition:
+      background var(--dur-ui) var(--ease-ui),
+      border-color var(--dur-ui) var(--ease-ui);
+  }
+
+  .cps-target:hover {
+    border-color: var(--text-faint);
+  }
+
+  .cps-target:focus-visible {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-subtle);
+  }
+
+  .cps-target:disabled {
+    cursor: default;
+  }
+
+  .cps-target.cps-running {
+    border-style: solid;
+    border-color: var(--accent);
+    background: var(--accent-subtle);
+  }
+
+  .cps-target.cps-done {
+    border-style: solid;
+  }
+
+  /* Each press dips the target a pixel: feedback that a click landed. */
+  .cps-target.cps-running:active {
+    transform: translateY(1px);
+  }
+
+  .cps-target-main {
+    font-family: var(--font-display);
+    font-size: clamp(2rem, 7vw, 3.4rem);
+    font-weight: 450;
+    line-height: 1.05;
+    letter-spacing: -0.02em;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .cps-target-sub {
+    font-size: 0.88rem;
+    color: var(--text-muted);
+    text-align: center;
+  }
+
+  .cps-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  @media (min-width: 40rem) {
+    .cps-stats {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
+
+  .cps-result {
+    margin: 0;
+    font-size: 0.95rem;
+    color: var(--text);
+  }
+
+  .cps-result:empty {
+    display: none;
+  }
+
+  .cps-check {
+    border-top: 1px solid var(--border);
+    padding-top: var(--s-4);
+  }
+
+  .cps-pad {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 8rem;
+    padding: var(--s-4);
+    background: var(--bg-inset);
+    border: 1px solid var(--border);
+    border-radius: var(--r-m);
+    cursor: crosshair;
+    user-select: none;
+    -webkit-user-select: none;
+    overscroll-behavior: contain;
+  }
+
+  .cps-pad-hint {
+    max-width: 46ch;
+    margin: 0;
+    text-align: center;
+    font-size: 0.85rem;
+    color: var(--text-muted);
+  }
+
+  .cps-buttons {
+    grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr));
+  }
+
+  .cps-buttons .stat {
+    transition: background 120ms var(--ease-ui);
+  }
+
+  /* Two columns on phones: the fifth button takes the whole last row. */
+  @media (max-width: 34rem) {
+    .cps-buttons .stat:last-child {
+      grid-column: 1 / -1;
+    }
+  }
+
+  .cps-buttons .stat.cps-seen .stat-value {
+    color: var(--accent);
+  }
+
+  .cps-buttons .stat.cps-held {
+    background: var(--accent-subtle);
+  }
+
+  .cps-lines {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s-1);
+  }
+
+  .cps-chatter {
+    color: var(--warn);
+  }
+
+  .cps-chatter:empty {
+    display: none;
+  }
+</style>
+
+<script src="./client.ts"></script>
