@@ -15,6 +15,8 @@ related:
   - base64-encoder-decoder
   - markdown-preview
   - invisible-character-detector
+  - string-escape
+  - unicode-character-inspector
 privacy: local
 popular: false
 updated: 2026-07-03

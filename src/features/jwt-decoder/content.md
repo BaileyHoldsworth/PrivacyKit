@@ -15,6 +15,7 @@ related:
   - hash-generator
   - hmac-generator
   - unix-timestamp-converter
+  - saml-decoder
 privacy: local
 popular: true
 updated: 2026-12-18

@@ -20,6 +20,7 @@ related:
   - split-pdf
   - sign-pdf
   - jpg-to-pdf
+  - unlock-pdf
 privacy: local
 popular: false
 updated: 2026-12-17

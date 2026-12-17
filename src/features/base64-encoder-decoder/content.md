@@ -17,6 +17,7 @@ related:
   - jwt-decoder
   - text-to-binary
   - hex-to-text
+  - base32-encoder
 privacy: local
 popular: true
 updated: 2026-07-03

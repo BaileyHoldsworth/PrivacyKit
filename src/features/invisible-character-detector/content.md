@@ -22,6 +22,7 @@ related:
   - text-diff
   - html-entities
   - case-converter
+  - unicode-character-inspector
 privacy: local
 popular: false
 updated: 2026-12-17

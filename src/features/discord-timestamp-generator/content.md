@@ -21,6 +21,7 @@ related:
   - countdown-timer
   - date-calculator
   - stopwatch
+  - snowflake-id-decoder
 privacy: local
 popular: false
 updated: 2026-12-17

@@ -18,6 +18,8 @@ related:
   - jpg-to-pdf
   - pdf-to-jpg
   - image-compressor
+  - organize-pdf
+  - unlock-pdf
 privacy: local
 popular: false
 updated: 2026-12-17
