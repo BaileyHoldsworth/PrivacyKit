@@ -6,9 +6,25 @@ import {
   offsetMinutes,
   partsToUTC,
   wallParts,
-  wallToEpoch,
   type WallParts,
 } from '../../data/timezone-pairs';
+
+/**
+ * The instant whose wall clock in `zone` reads `wallUTC` (the wall time
+ * encoded with Date.UTC). Tries the offsets in force a day either side: a
+ * time repeated by a fall-back takes its first occurrence, and a time skipped
+ * by a spring-forward lands past the gap (01:30 on London's change night
+ * becomes 02:30 BST). Works the same east and west of UTC.
+ */
+function wallToEpoch(wallUTC: number, zone: string): number {
+  const before = offsetMinutes(zone, wallUTC - 86_400_000);
+  const after = offsetMinutes(zone, wallUTC + 86_400_000);
+  const valid = [...new Set([before, after])]
+    .map((o) => wallUTC - o * 60_000)
+    .filter((e) => wallUTC - offsetMinutes(zone, e) * 60_000 === e)
+    .sort((a, b) => a - b);
+  return valid[0] ?? wallUTC - before * 60_000;
+}
 
 const root = document.querySelector<HTMLElement>('[data-tool="timezone-converter"]');
 
