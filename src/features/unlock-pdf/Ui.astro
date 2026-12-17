@@ -1,0 +1,128 @@
+<div class="tool" data-tool="unlock-pdf">
+  <div
+    id="ulk-dropzone"
+    class="dropzone"
+    tabindex="0"
+    role="button"
+    aria-label="Choose a protected PDF. Press Enter to browse, or drag and drop one PDF onto this area."
+  >
+    <strong id="ulk-drop-title">Drop a protected PDF here or click to browse</strong><br />
+    <span class="field-hint">One file at a time, up to 200 MB. Decrypted and rebuilt on this device.</span>
+  </div>
+
+  <div class="stat-row" aria-live="polite">
+    <div class="stat ulk-stat-file">
+      <div class="stat-label">File</div>
+      <div class="stat-value ulk-stat-name" id="ulk-stat-name">–</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Pages</div>
+      <div class="stat-value" id="ulk-stat-pages">–</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Protection</div>
+      <div class="stat-value ulk-stat-prot" id="ulk-stat-prot">–</div>
+      <div class="field-hint" id="ulk-stat-cipher"></div>
+    </div>
+  </div>
+
+  <p id="ulk-error" class="field-error ulk-error" role="alert"></p>
+
+  <form id="ulk-form" class="pane-group" novalidate>
+    <div class="pane-group" id="ulk-pw-group">
+      <div class="field">
+        <label for="ulk-password">PDF password</label>
+        <input
+          id="ulk-password"
+          class="pane"
+          type="password"
+          autocomplete="current-password"
+          spellcheck="false"
+          disabled
+          aria-describedby="ulk-password-hint ulk-password-error"
+        />
+        <p id="ulk-password-error" class="field-error" aria-live="polite"></p>
+      </div>
+      <label class="checkbox-row">
+        <input id="ulk-show" type="checkbox" disabled />
+        Show password
+      </label>
+      <p id="ulk-password-hint" class="field-hint">
+        Type the password you were given for this file. Nothing here guesses or cracks passwords: a wrong one is refused
+        and you can try again. Files that open without a password but block printing or copying need no password at all.
+      </p>
+    </div>
+
+    <ul id="ulk-perms" class="result-list" aria-label="Restrictions in the original file"></ul>
+
+    <p class="field-hint ulk-rights">
+      Only remove protection from files you own or have permission to change. Taking restrictions off someone
+      else’s document can breach its licence or copyright.
+    </p>
+
+    <div class="action-row">
+      <button id="ulk-go" class="btn btn-primary" type="submit" disabled>Unlock and download</button>
+      <button id="ulk-again" class="btn" type="button" hidden>Download again</button>
+      <button id="ulk-clear" class="btn btn-ghost" type="button" disabled>Clear</button>
+    </div>
+  </form>
+
+  <p id="ulk-status" class="field-hint" aria-live="polite">
+    Open a PDF to see what protects it. A file that asks for a password needs that password here before an unprotected
+    copy can be made.
+  </p>
+
+  <div class="pane-group" id="ulk-report-wrap" hidden>
+    <div class="pane-toolbar">
+      <span class="pane-label" id="ulk-report-label">What the unlocked copy keeps</span>
+    </div>
+    <ul id="ulk-report" class="result-list ulk-report" aria-labelledby="ulk-report-label"></ul>
+  </div>
+</div>
+
+<style>
+  .dropzone.is-compact {
+    padding: var(--s-4) var(--s-5);
+  }
+
+  .ulk-error:empty,
+  #ulk-password-error:empty {
+    display: none;
+  }
+
+  .ulk-stat-name,
+  .ulk-stat-prot {
+    font-size: 0.95rem;
+  }
+
+  @media (max-width: 560px) {
+    .ulk-stat-file {
+      grid-column: 1 / -1;
+    }
+  }
+
+  #ulk-form .field {
+    max-width: 26rem;
+  }
+
+  .ulk-rights {
+    color: var(--text-muted);
+  }
+
+  /* Rows are built in client.ts: a label on the left, a verdict on the right. */
+  .tool[data-tool='unlock-pdf'] :global(.result-list li) {
+    font-family: var(--font-ui);
+    font-size: 0.88rem;
+  }
+
+  .tool[data-tool='unlock-pdf'] :global(.ulk-verdict) {
+    flex-shrink: 0;
+    white-space: nowrap;
+    font-family: var(--font-mono);
+    font-size: 0.84rem;
+    text-align: right;
+    color: var(--text-muted);
+  }
+</style>
+
+<script src="./client.ts"></script>
