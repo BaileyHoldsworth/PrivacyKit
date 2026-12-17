@@ -1,0 +1,84 @@
+---
+// The sample is converted at build time with the same code the client runs,
+// so the page shows a finished compose.yaml before any script loads.
+import yaml from 'js-yaml';
+import { SAMPLE, toCompose } from './client';
+
+const result = toCompose(SAMPLE, yaml);
+---
+
+<div class="tool" data-tool="docker-run-to-compose">
+  <div class="pane-group">
+    <div class="pane-toolbar">
+      <label class="pane-label" for="dkr-input">docker run commands</label>
+      <div class="pane-actions">
+        <button id="dkr-sample" class="btn btn-ghost btn-sm" type="button">Sample</button>
+        <button id="dkr-clear" class="btn btn-ghost btn-sm" type="button">Clear</button>
+      </div>
+    </div>
+    <textarea
+      id="dkr-input"
+      class="pane pane-mono dkr-in"
+      rows="12"
+      spellcheck="false"
+      autocomplete="off"
+      autocapitalize="off"
+      aria-describedby="dkr-hint"
+      placeholder="docker run -d --name web -p 8080:80 nginx:1.27">{SAMPLE}</textarea>
+    <p id="dkr-hint" class="field-hint">
+      One or more commands. Backslash line breaks (bash), backticks (PowerShell) and carets (cmd) are all understood.
+    </p>
+  </div>
+
+  <p id="dkr-summary" class="dkr-summary" aria-live="polite">
+    {result.services} services in compose.yaml, {result.warnings.length} notes below.
+  </p>
+  <ul id="dkr-warn" class="dkr-warn" aria-label="Conversion notes">
+    {result.warnings.map((w) => <li>{w}</li>)}
+  </ul>
+
+  <div class="pane-group">
+    <div class="pane-toolbar">
+      <label class="pane-label" for="dkr-output">compose.yaml</label>
+      <div class="pane-actions">
+        <button class="btn btn-ghost btn-sm" type="button" data-copy-target="#dkr-output">Copy</button>
+        <button id="dkr-download" class="btn btn-ghost btn-sm" type="button">Download</button>
+      </div>
+    </div>
+    <textarea
+      id="dkr-output"
+      class="pane pane-mono dkr-out"
+      rows="20"
+      readonly
+      spellcheck="false"
+      placeholder="compose.yaml appears here as you type">{result.yaml}</textarea>
+  </div>
+</div>
+
+<style is:global>
+  [data-tool='docker-run-to-compose'] .dkr-in,
+  [data-tool='docker-run-to-compose'] .dkr-out {
+    white-space: pre;
+    overflow-x: auto;
+  }
+  [data-tool='docker-run-to-compose'] .dkr-summary {
+    font-size: 0.92rem;
+    font-weight: 550;
+    color: var(--text);
+  }
+  [data-tool='docker-run-to-compose'] .dkr-warn {
+    margin: calc(var(--s-3) * -1) 0 0;
+    padding-left: 1.2rem;
+    color: var(--text-muted);
+    font-size: 0.86rem;
+    line-height: 1.5;
+  }
+  [data-tool='docker-run-to-compose'] .dkr-warn li + li {
+    margin-top: 0.25rem;
+  }
+  [data-tool='docker-run-to-compose'] .dkr-warn:empty {
+    display: none;
+  }
+</style>
+
+<script src="./client.ts"></script>
