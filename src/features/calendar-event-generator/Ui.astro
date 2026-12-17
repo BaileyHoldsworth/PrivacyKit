@@ -1,0 +1,290 @@
+<div class="tool" data-tool="calendar-event-generator">
+  <div class="ics-stack">
+    <div class="field">
+      <label for="ics-title">Event title</label>
+      <input id="ics-title" class="pane" type="text" maxlength="250" value="Quarterly planning review" autocomplete="off" required />
+    </div>
+    <p id="ics-title-error" class="field-error" role="alert"></p>
+  </div>
+
+  <div class="ics-stack">
+    <label class="checkbox-row"><input type="checkbox" id="ics-allday" /> All-day event</label>
+    <div class="field-row">
+      <div class="field">
+        <label for="ics-start-date">Starts</label>
+        <div class="ics-when">
+          <input id="ics-start-date" class="pane ics-date" type="date" />
+          <input id="ics-start-time" class="pane ics-time" type="time" value="10:00" aria-label="Start time" />
+        </div>
+      </div>
+      <div class="field">
+        <label for="ics-end-date">Ends</label>
+        <div class="ics-when">
+          <input id="ics-end-date" class="pane ics-date" type="date" />
+          <input id="ics-end-time" class="pane ics-time" type="time" value="11:00" aria-label="End time" />
+        </div>
+      </div>
+      <div class="field ics-zone-field" id="ics-zone-field">
+        <label for="ics-zone">Time zone</label>
+        <select id="ics-zone" class="select">
+          <option value="floating">Floating (same clock time everywhere)</option>
+          <option value="UTC">UTC</option>
+          <option value="Australia/Sydney" selected>Australia/Sydney</option>
+          <option value="Europe/London">Europe/London</option>
+          <option value="America/New_York">America/New_York</option>
+        </select>
+      </div>
+    </div>
+    <p id="ics-when-hint" class="field-hint">For an all-day event the end date is the last day it covers; the file stores the day after, as the standard requires.</p>
+    <p id="ics-when-error" class="field-error" role="alert"></p>
+  </div>
+
+  <div class="field-row">
+    <div class="field ics-grow">
+      <label for="ics-location">Location</label>
+      <input id="ics-location" class="pane" type="text" maxlength="500" value="Level 3, 88 Phillip Street, Sydney" autocomplete="off" />
+    </div>
+    <div class="field ics-grow">
+      <label for="ics-url">Link</label>
+      <input id="ics-url" class="pane" type="url" maxlength="2000" placeholder="https://meet.example.com/q1-review" autocomplete="off" />
+    </div>
+  </div>
+
+  <div class="field">
+    <label for="ics-desc">Description</label>
+    <textarea id="ics-desc" class="pane ics-desc" rows="3" maxlength="5000">Agenda: Q4 results, hiring plan, roadmap for January.</textarea>
+  </div>
+
+  <div class="field-row">
+    <div class="field">
+      <label for="ics-alarm">Reminder</label>
+      <select id="ics-alarm" class="select">
+        <option value="">No reminder</option>
+        <option value="PT0M">At the start time</option>
+        <option value="PT5M">5 minutes before</option>
+        <option value="PT10M">10 minutes before</option>
+        <option value="PT15M" selected>15 minutes before</option>
+        <option value="PT30M">30 minutes before</option>
+        <option value="PT1H">1 hour before</option>
+        <option value="PT2H">2 hours before</option>
+        <option value="P1D">1 day before</option>
+        <option value="P2D">2 days before</option>
+        <option value="P1W">1 week before</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="ics-freq">Repeat</label>
+      <select id="ics-freq" class="select">
+        <option value="" selected>Does not repeat</option>
+        <option value="DAILY">Daily</option>
+        <option value="WEEKLY">Weekly</option>
+        <option value="MONTHLY">Monthly</option>
+      </select>
+    </div>
+  </div>
+
+  <fieldset id="ics-repeat" class="ics-group" hidden>
+    <legend class="pane-label">Repeat settings</legend>
+    <div class="field-row">
+      <div class="field">
+        <label for="ics-interval">Every</label>
+        <div class="ics-when">
+          <input id="ics-interval" class="pane ics-num" type="number" min="1" max="99" step="1" value="1" inputmode="numeric" />
+          <span id="ics-interval-unit" class="field-hint">week</span>
+        </div>
+      </div>
+      <div class="field">
+        <label for="ics-end-kind">Stop</label>
+        <select id="ics-end-kind" class="select">
+          <option value="count" selected>After a number of times</option>
+          <option value="until">On a date</option>
+        </select>
+      </div>
+      <div class="field" id="ics-count-field">
+        <label for="ics-count">Occurrences</label>
+        <input id="ics-count" class="pane ics-num" type="number" min="1" max="730" step="1" value="6" inputmode="numeric" />
+      </div>
+      <div class="field" id="ics-until-field" hidden>
+        <label for="ics-until">Last date</label>
+        <input id="ics-until" class="pane ics-date" type="date" />
+      </div>
+    </div>
+    <fieldset id="ics-days" class="ics-group ics-days" hidden>
+      <legend class="pane-label">On these days</legend>
+      <div class="ics-day-row">
+        <label class="checkbox-row"><input type="checkbox" value="MO" /> Mon</label>
+        <label class="checkbox-row"><input type="checkbox" value="TU" /> Tue</label>
+        <label class="checkbox-row"><input type="checkbox" value="WE" /> Wed</label>
+        <label class="checkbox-row"><input type="checkbox" value="TH" /> Thu</label>
+        <label class="checkbox-row"><input type="checkbox" value="FR" /> Fri</label>
+        <label class="checkbox-row"><input type="checkbox" value="SA" /> Sat</label>
+        <label class="checkbox-row"><input type="checkbox" value="SU" /> Sun</label>
+      </div>
+      <p class="field-hint">The start date's own weekday is always included.</p>
+    </fieldset>
+    <p id="ics-repeat-summary" class="field-hint" aria-live="polite"></p>
+  </fieldset>
+
+  <div class="pane-group">
+    <div class="pane-toolbar ics-toolbar">
+      <label class="pane-label" for="ics-output">Your .ics file</label>
+      <div class="pane-actions">
+        <button id="ics-copy" class="btn btn-ghost btn-sm" type="button" disabled>Copy</button>
+        <button id="ics-download" class="btn btn-primary btn-sm" type="button" disabled>Download .ics</button>
+      </div>
+    </div>
+    <textarea id="ics-output" class="pane pane-mono ics-output" rows="14" readonly spellcheck="false" placeholder="The calendar file appears here once the event has a title and a start date"></textarea>
+    <p id="ics-check" class="field-hint" aria-live="polite">Fill in the event and the file is built and checked as you type.</p>
+  </div>
+
+  <div class="pane-group">
+    <span class="pane-label" id="ics-links-label">Add-to-calendar links</span>
+    <ul class="ics-links" aria-labelledby="ics-links-label">
+      <li>
+        <a id="ics-google" href="https://calendar.google.com/calendar/render?action=TEMPLATE" target="_blank" rel="noopener noreferrer">Google Calendar</a>
+        <button class="btn btn-ghost btn-sm" type="button" data-copy-target="#ics-google-url">Copy</button>
+        <span id="ics-google-url" class="ics-url-text"></span>
+      </li>
+      <li>
+        <a id="ics-outlook" href="https://outlook.live.com/calendar/0/action/compose?rru=addevent" target="_blank" rel="noopener noreferrer">Outlook.com</a>
+        <button class="btn btn-ghost btn-sm" type="button" data-copy-target="#ics-outlook-url">Copy</button>
+        <span id="ics-outlook-url" class="ics-url-text"></span>
+      </li>
+      <li>
+        <a id="ics-office" href="https://outlook.office.com/calendar/0/action/compose?rru=addevent" target="_blank" rel="noopener noreferrer">Microsoft 365 (work or school)</a>
+        <button class="btn btn-ghost btn-sm" type="button" data-copy-target="#ics-office-url">Copy</button>
+        <span id="ics-office-url" class="ics-url-text"></span>
+      </li>
+    </ul>
+    <p id="ics-links-note" class="field-hint">
+      Links open the provider's own "new event" page with the details filled in. Apple Calendar has no such link; it opens the .ics
+      file instead.
+    </p>
+  </div>
+</div>
+
+<style>
+  .ics-stack {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s-2);
+  }
+
+  .ics-stack > .field-error:empty {
+    min-height: 0;
+  }
+
+  .ics-when {
+    display: flex;
+    gap: var(--s-2);
+    align-items: center;
+  }
+
+  .ics-date {
+    width: 10.5rem;
+  }
+
+  .ics-time {
+    width: 9rem;
+  }
+
+  .ics-num {
+    width: 5.5rem;
+  }
+
+  .ics-zone-field {
+    flex: 1 1 14rem;
+  }
+
+  .ics-zone-field .select {
+    width: 100%;
+  }
+
+  .ics-grow {
+    flex: 1 1 16rem;
+  }
+
+  .ics-desc {
+    min-height: 5rem;
+  }
+
+  .ics-group {
+    border: none;
+    margin: 0;
+    padding: 0;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--s-3);
+  }
+
+  .ics-group > legend {
+    padding: 0;
+    margin-bottom: var(--s-2);
+  }
+
+  .ics-day-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-2) var(--s-4);
+  }
+
+  .ics-toolbar {
+    flex-wrap: wrap;
+  }
+
+  .ics-output {
+    min-height: 16rem;
+    white-space: pre;
+    overflow-x: auto;
+    font-size: 0.8rem;
+  }
+
+  .ics-links {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--s-2);
+  }
+
+  .ics-links li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--s-1) var(--s-3);
+  }
+
+  .ics-links a {
+    font-weight: 600;
+  }
+
+  .ics-url-text {
+    flex-basis: 100%;
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    color: var(--text-faint);
+    overflow-wrap: anywhere;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    overflow: hidden;
+  }
+
+  @media (max-width: 560px) {
+    .ics-date,
+    .ics-time {
+      width: auto;
+      flex: 1 1 0;
+      min-width: 0;
+    }
+
+    .ics-stack .field-row > .field {
+      flex: 1 1 100%;
+    }
+  }
+</style>
+
+<script src="./client.ts"></script>
