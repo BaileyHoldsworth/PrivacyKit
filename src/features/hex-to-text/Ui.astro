@@ -1,0 +1,143 @@
+---
+import { textToHex, segmentUtf8 } from './client';
+
+const sample = 'Café ☕';
+const sampleBytes = new TextEncoder().encode(sample);
+const sampleHex = textToHex(sample, 'space', false);
+const sampleChars = segmentUtf8(sampleBytes).length;
+const sampleNonAscii = Array.from(sampleBytes).filter((b) => b > 0x7f).length;
+---
+
+<div class="tool" data-tool="hex-to-text">
+  <div class="pane-group">
+    <div class="pane-toolbar">
+      <label class="pane-label" for="hxt-text">Text <span class="hxt-sub">type here to encode</span></label>
+      <div class="pane-actions">
+        <button class="btn btn-ghost btn-sm" type="button" data-copy-target="#hxt-text" aria-label="Copy the text">Copy</button>
+        <button id="hxt-clear" class="btn btn-ghost btn-sm" type="button" disabled>Clear</button>
+      </div>
+    </div>
+    <textarea
+      id="hxt-text"
+      class="pane hxt-text"
+      rows="3"
+      spellcheck="false"
+      autocomplete="off"
+      placeholder="Type or paste text; accents and emoji become multi-byte UTF-8"
+      aria-describedby="hxt-text-error">{sample}</textarea>
+    <p id="hxt-text-error" class="field-error" role="alert"></p>
+  </div>
+
+  <div class="field-row hxt-options">
+    <div class="field">
+      <label for="hxt-format">Hex format</label>
+      <select id="hxt-format" class="select">
+        <option value="space" selected>Spaced: 43 61 66</option>
+        <option value="none">Unbroken: 436166</option>
+        <option value="colon">Colons: 43:61:66</option>
+        <option value="c">C array: 0x43, 0x61</option>
+        <option value="escape">Escapes: \x43\x61</option>
+      </select>
+    </div>
+    <div class="hxt-checks">
+      <label class="checkbox-row"><input type="checkbox" id="hxt-upper" /> Uppercase A to F</label>
+      <label class="checkbox-row"><input type="checkbox" id="hxt-show-dump" /> Show hex dump with offsets</label>
+    </div>
+  </div>
+
+  <div class="pane-group">
+    <div class="pane-toolbar">
+      <label class="pane-label" for="hxt-hex">Hex <span class="hxt-sub">paste here to decode</span></label>
+      <div class="pane-actions">
+        <button class="btn btn-ghost btn-sm" type="button" data-copy-target="#hxt-hex" aria-label="Copy the hex">Copy</button>
+        <button id="hxt-download" class="btn btn-ghost btn-sm" type="button" disabled>Download</button>
+      </div>
+    </div>
+    <textarea
+      id="hxt-hex"
+      class="pane pane-mono"
+      rows="5"
+      spellcheck="false"
+      autocomplete="off"
+      placeholder="48 65 78 or 0x48, 0x65 or \x48\x65"
+      aria-describedby="hxt-hex-error hxt-hex-note">{sampleHex}</textarea>
+    <p id="hxt-hex-error" class="field-error" role="alert"></p>
+    <p id="hxt-hex-note" class="field-hint" aria-live="polite"></p>
+  </div>
+
+  <div class="stat-row hxt-stats" aria-live="polite">
+    <div class="stat"><div class="stat-label">Characters</div><div class="stat-value" id="hxt-stat-chars">{sampleChars}</div></div>
+    <div class="stat"><div class="stat-label">Bytes</div><div class="stat-value" id="hxt-stat-bytes">{sampleBytes.length}</div></div>
+    <div class="stat"><div class="stat-label">Non-ASCII bytes</div><div class="stat-value" id="hxt-stat-nonascii">{sampleNonAscii}</div></div>
+  </div>
+
+  <div id="hxt-dump-wrap" class="pane-group" hidden>
+    <div class="pane-toolbar">
+      <span class="pane-label" id="hxt-dump-label">Hex dump</span>
+      <div class="pane-actions">
+        <button class="btn btn-ghost btn-sm" type="button" data-copy-target="#hxt-dump" aria-label="Copy the hex dump">Copy</button>
+      </div>
+    </div>
+    <pre id="hxt-dump" class="pane pane-mono hxt-dump" role="region" aria-labelledby="hxt-dump-label" tabindex="0"></pre>
+    <p id="hxt-dump-note" class="field-hint" aria-live="polite"></p>
+  </div>
+</div>
+
+<style is:global>
+  .tool[data-tool='hex-to-text'] .hxt-sub {
+    font-weight: 400;
+    color: var(--text-faint);
+    margin-left: var(--s-1);
+  }
+
+  .tool[data-tool='hex-to-text'] .hxt-text {
+    font-size: 1.05rem;
+  }
+
+  .tool[data-tool='hex-to-text'] textarea.hxt-text {
+    min-height: 5.5rem;
+  }
+
+  .tool[data-tool='hex-to-text'] .hxt-options {
+    align-items: center;
+    gap: var(--s-4) var(--s-6);
+  }
+
+  .tool[data-tool='hex-to-text'] .hxt-checks {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s-2);
+  }
+
+  .tool[data-tool='hex-to-text'] .hxt-stats {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .tool[data-tool='hex-to-text'] #hxt-dump-wrap[hidden] {
+    display: none;
+  }
+
+  .tool[data-tool='hex-to-text'] .hxt-dump {
+    margin: 0;
+    font-size: 0.8rem;
+    line-height: 1.6;
+    white-space: pre;
+    overflow: auto;
+    max-height: 26rem;
+    resize: none;
+  }
+
+  .tool[data-tool='hex-to-text'] .hxt-dump:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  @media (max-width: 480px) {
+    .tool[data-tool='hex-to-text'] .hxt-sub {
+      display: block;
+      margin-left: 0;
+    }
+  }
+</style>
+
+<script src="./client.ts"></script>
