@@ -1,7 +1,7 @@
 ---
 name: JWT Decoder
 title: "JWT Decoder: Inspect JSON Web Tokens Online | PrivacyKit"
-description: Decode a JWT header and payload in your browser and read exp, nbf and iat as plain dates with live expiry status. Decoding only; signatures are never verified.
+description: Decode a JWT in your browser, read exp, nbf and iat as plain dates, and optionally verify the signature with a secret, PEM key or JWK. Nothing is uploaded.
 category: encoding
 keywords:
   - jwt
@@ -17,17 +17,19 @@ related:
   - unix-timestamp-converter
 privacy: local
 popular: true
-updated: 2026-07-03
+updated: 2026-12-18
 jsonLdCategory: DeveloperApplication
 faqs:
   - q: Does decoding a JWT verify it?
     a: >-
-      No, and the difference matters. The header and payload are just
-      Base64URL-encoded JSON. Anyone can decode them, and anyone can forge
-      them. Verification means recomputing the signature with the issuer's
-      secret (HMAC) or checking it against a public key (RSA/ECDSA), and this
-      tool deliberately does neither: it has no keys and never asks for one.
-      Never trust claims from a token you have only decoded.
+      No. Decoding a JWT only reads the header and payload, which are
+      Base64URL-encoded JSON that anyone can read and anyone can forge.
+      Verification means recomputing the signature with the issuer's shared
+      secret (HMAC) or checking it against their public key (RSA, ECDSA or
+      EdDSA). This page does that only when you add a key in the **Verify**
+      box, using the browser's Web Crypto API; until then the badge reads
+      **Not checked**, and claims from an unchecked token should not be
+      trusted.
   - q: Is it safe to paste a token into this page?
     a: >-
       Decoding runs entirely in your browser: open the network tab and paste
@@ -84,21 +86,22 @@ faqs:
 1. Paste your token into the **Encoded token** box. A full `Authorization: Bearer …` header, or a token wrapped in quotes copied from a log line, works too, because the prefix, the quotes and any line breaks are stripped before decoding.
 2. Read the header, payload and signature panes below, which fill in as you type; the decode fires about 150 ms after you stop typing.
 3. Glance at the three stat tiles: the detected **Algorithm**, a live **Token status** badge, and the **Signature** size in bytes.
-4. Scan the time-claims list, where `exp`, `nbf` and `iat` show up as local dates with badges that refresh every second.
-5. No token handy? Press **Load sample** for a synthetic one built inside the page, or **Clear** to empty every field.
+4. Scan the time-claims list, where `exp`, `nbf` and `iat` show up as local dates with relative times such as "Expired 3 days ago".
+5. To check the signature, paste the shared secret (for HS256, HS384 or HS512) or the issuer's public key as PEM, a certificate, a JWK or a JWKS into **Verify with secret or public key**. The badge changes to valid or invalid.
+6. The page opens with a sample token signed with a demo secret, so you can see a valid result straight away; **Load sample** brings it back and **Clear** empties every field.
 
 ## How it works
 
 A signed JWT (technically a JWS) is three Base64URL strings joined by dots: `header.payload.signature`. The decoder splits on those dots, insists on exactly three parts, then decodes the first two from Base64URL to UTF-8 bytes and parses each as JSON. Base64URL is ordinary Base64 with two swaps (`+` becomes `-`, `/` becomes `_`) and the `=` padding dropped, so a token survives inside a URL untouched.
 
-Worked example: take the payload segment `eyJpc3MiOiJrZXN0cmVsLWFwaSIsInN1YiI6ImFjY3RfNTU2NyIsImV4cCI6MjM1NzAzNTIwMH0`. Decoding those characters yields the JSON `{"iss":"kestrel-api","sub":"acct_5567","exp":2357035200}`. The `exp` value is a NumericDate, counted in seconds since 1 January 1970 UTC, so the tool multiplies by 1000 and formats it as 9 September 2044 (12:00 UTC). Because that moment is still ahead of now, the status badge reads **Not expired** and counts down live; let the clock pass it and the badge flips to **Expired** with no reload. The signature is shown with its byte length, but no key is applied, so nothing is ever computed against it.
+Worked example: take the payload segment `eyJpc3MiOiJrZXN0cmVsLWFwaSIsInN1YiI6ImFjY3RfNTU2NyIsImV4cCI6MjM1NzAzNTIwMH0`. Decoding those characters yields the JSON `{"iss":"kestrel-api","sub":"acct_5567","exp":2357035200}`. The `exp` value is a NumericDate, counted in seconds since 1 January 1970 UTC, so the tool multiplies by 1000 and formats it as 9 September 2044 (12:00 UTC). Because that moment is still ahead of now, the status badge reads **Not expired** and counts down live; let the clock pass it and the badge flips to **Expired** with no reload. Verification is a separate step: for HS256 the page recomputes HMAC-SHA256 over `header.payload` with your secret and compares it with the decoded signature bytes, and for RS256, ES256 or EdDSA it hands the same bytes, the signature and your public key to `crypto.subtle.verify`.
 
 ## Use cases & limitations
 
 You reach for a decoder when a login returns a token and you want to see what the server actually put inside it (which scopes it granted, which audience it names, when it lapses), or when an API keeps rejecting a request and you suspect the token expired or isn't valid yet. It also settles the argument about whether a millisecond value slipped into a time claim.
 
-The limitation is the whole point of the tool: decoding is not verification. Anyone can read a JWT and anyone can forge one, because the signature, the only thing binding those claims to their issuer, is never checked here. A decoded token proves nothing about who minted it. To recompute an HS256 signature yourself, the [HMAC generator](/tools/hmac-generator/) does that arithmetic; to convert a raw epoch claim on its own, the [Unix timestamp converter](/tools/unix-timestamp-converter/) handles it.
+The limitation to keep in mind: decoding is not verification. Anyone can read a JWT and anyone can forge one, so a decoded token proves nothing about who minted it until its signature checks out against a key you trust. A valid signature still only proves the issuer signed it; your server must also check `exp`, `aud` and `iss`, and must refuse `alg: none`. Encrypted tokens (JWE, five dot-separated parts) cannot be decoded or verified here. To recompute an HMAC by hand, the [HMAC generator](/tools/hmac-generator/) does that arithmetic; to convert a raw epoch claim on its own, the [Unix timestamp converter](/tools/unix-timestamp-converter/) handles it.
 
 ## Privacy note
 
-Every segment is decoded on your device using the browser's own Base64 and JSON facilities; the token is never sent in a network request, which you can confirm by watching your browser's network tab while you paste. Even so, a valid token is a live credential that lets whoever holds it act as you until it expires, so treat production tokens as secrets and decode expired, test, or **Load sample** tokens instead. The underlying Base64URL step is the same operation the [Base64 encoder/decoder](/tools/base64-encoder-decoder/) exposes on its own.
+Every segment is decoded, and every signature checked, on your device using the browser's own Base64, JSON and Web Crypto facilities; neither the token nor any key you paste is sent in a network request, which you can confirm by watching your browser's network tab while you paste. Even so, a valid token is a live credential that lets whoever holds it act as you until it expires, so treat production tokens as secrets and decode expired, test, or **Load sample** tokens instead. The underlying Base64URL step is the same operation the [Base64 encoder/decoder](/tools/base64-encoder-decoder/) exposes on its own.

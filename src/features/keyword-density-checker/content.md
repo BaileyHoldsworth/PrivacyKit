@@ -84,7 +84,7 @@ This keyword density checker counts every word in an article or a page's HTML an
 
 ## How to use
 
-1. Paste your text into **Text or HTML**, or press **Sample** to load the example about beeswax wraps. A page's full source works too; the checker detects HTML and strips the tags.
+1. Drop the copy you want to analyse into **Text or HTML**, or press **Sample** to load the example about beeswax wraps. A page's full source works too; the checker detects HTML and strips the tags.
 2. Type a **Target keyword or phrase** to see its count, its density and where it first appears.
 3. Leave **Leave out common words** ticked to hide words like "the" and "of", or untick it to see every word.
 4. Switch between **1 word**, **2 words** and **3 words**, and change **Rows** to show more.
