@@ -6,8 +6,15 @@ tools:
 relatedGuides:
   - base64-is-not-encryption
   - csprng-vs-math-random
-updated: 2026-07-03
+updated: 2026-12-17
 ---
+
+The JWT mistakes that still cause breaches are trusting a decoded token without
+verifying its signature, accepting `alg: none`, letting the token's header choose
+between HMAC and RSA verification, putting secrets in a payload anyone can read,
+and issuing long-lived tokens with no way to revoke them. Each has a simple fix:
+verify against an explicit algorithm allow-list, keep confidential data out of
+the claims, and pair short access tokens with a revocable refresh token.
 
 A JSON Web Token looks reassuringly cryptographic: three chunks of gibberish
 separated by dots, one of them a signature. That appearance hides how little a
@@ -17,7 +24,7 @@ where that goes wrong, and what a correct implementation does instead.
 
 ## Anatomy of a token
 
-A signed JWT (formally a JWS) has three Base64URL segments:
+A signed JWT (formally a [JWS](https://www.rfc-editor.org/rfc/rfc7515.html)) has three Base64URL segments:
 `header.payload.signature`. Take a concrete one issued for user 1042:
 
 ```
@@ -56,7 +63,7 @@ and display, never for authorisation.
 
 ## Mistake 2: honouring `alg: none`
 
-The JWT spec defines an "unsecured" token whose header says `alg: none` and
+The [JWT spec](https://www.rfc-editor.org/rfc/rfc7519.html) defines an "unsecured" token whose header says `alg: none` and
 whose third segment is empty. It exists for cases where transport already
 guarantees integrity. The trouble began when libraries accepted these tokens
 during normal verification. An attacker takes our token, rewrites the header to
@@ -71,6 +78,9 @@ A vulnerable verifier reads `alg: none`, concludes no signature is needed,
 and waves it through. The defence is an allow-list: pass the exact algorithms
 you expect (`algorithms: ['HS256']`) so the library never consults the
 attacker-controlled header to decide how, or whether, to check the signature.
+That is the first rule in [RFC 8725](https://www.rfc-editor.org/rfc/rfc8725.html),
+the IETF's JWT best-practice document: libraries must let the caller fix the
+set of acceptable algorithms and must use no others.
 The decoder flags that empty third segment so a `none` token cannot slip past
 you unnoticed.
 
@@ -155,3 +165,20 @@ claim, and converts `exp`, `nbf` and `iat` to real dates so a millisecond
 mistake or a `none` header is obvious at a glance. Just remember what it is: a
 reader, not a verifier. Paste test tokens, never live production ones, because a valid
 token is a bearer credential for as long as it lasts.
+
+## Sources
+
+- [RFC 7519: JSON Web Token (JWT)](https://www.rfc-editor.org/rfc/rfc7519.html)
+  (IETF): registered claims such as `exp`, `iat`, `iss` and `aud`, NumericDate
+  in seconds, and unsecured `alg: none` tokens.
+- [RFC 7515: JSON Web Signature (JWS)](https://www.rfc-editor.org/rfc/rfc7515.html)
+  (IETF): the `header.payload.signature` structure and Base64URL encoding.
+- [RFC 8725: JSON Web Token Best Current Practices](https://www.rfc-editor.org/rfc/rfc8725.html)
+  (IETF): algorithm allow-lists, key-type confusion, and validating issuer and
+  audience.
+- [Tim McLean, "Critical vulnerabilities in JSON Web Token libraries"](https://auth0.com/blog/critical-vulnerabilities-in-json-web-token-libraries/)
+  (Auth0, 2015): the original disclosure of the `alg: none` and RS256-to-HS256
+  attacks.
+- [OWASP JSON Web Token Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/JSON_Web_Token_Cheat_Sheet.html):
+  unsecured tokens, key type confusion, issuer and audience confusion,
+  revocation, and why signed JWTs are not confidential.

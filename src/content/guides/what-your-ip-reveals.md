@@ -8,8 +8,15 @@ relatedGuides:
   - browser-fingerprinting
   - url-tracking-parameters
 affiliateGroup: vpn
-updated: 2026-07-03
+updated: 2026-12-17
 ---
+
+Your public IP address tells every site you visit which network you are on (your
+ISP and its autonomous system number) and roughly where that network meets you:
+the country reliably, the city often, your street address never. A VPN swaps
+that address for the VPN server's, hiding your location and ISP from sites and
+your destinations from your ISP, but it does nothing about logins, cookies or
+browser fingerprinting.
 
 Every reply from a server has to find its way back to you, so every request you
 send carries a return address. That return address is your public IP, and it is
@@ -24,7 +31,9 @@ nothing at all.
 Think of the IP as the sender line on an envelope, not the letter inside. It
 exists so packets can be routed and answers returned; it is visible to anyone
 who handles the mail. A typical home connection presents a single public IPv4
-address (something like `203.0.113.42`) shared by every device in the house
+address (something like `203.0.113.42`, from a block [reserved for
+documentation](https://www.rfc-editor.org/rfc/rfc5737.html) so no real subscriber
+is implied) shared by every device in the house
 through NAT, plus possibly an IPv6 address per device if your ISP routes it. You
 can see exactly which addresses you present with [What Is My
 IP](/tools/what-is-my-ip/); the value there is the one the whole internet reads.
@@ -53,6 +62,12 @@ zoom in:
 | City | 50–75% | Depends on ISP density; often the POP, not you |
 | Postcode | 20–50% | Mostly a guess extrapolated from city centroid |
 | Street address | ~0% | Not encoded anywhere in the IP system |
+
+MaxMind's own [accuracy comparison](https://www.maxmind.com/en/geoip-accuracy-comparison),
+for example, places about 63% of United States addresses within 50 km of the
+right city, and its [database documentation](https://dev.maxmind.com/geoip/docs/databases/city-and-country/)
+warns that the coordinates should not be used to identify a street address or
+household.
 
 The trap is the map pin. A provider returns latitude, longitude *and* an
 accuracy radius (say 20 km), but consumer maps render only the pin. So a
@@ -97,7 +112,9 @@ to, because even when the *content* is encrypted by HTTPS, the *addresses* and
 often the hostnames are not. That last point is why a [DNS
 lookup](/tools/dns-lookup/) is worth understanding: unless you use encrypted DNS,
 your resolver (often your ISP) watches you translate `my-health-clinic.example`
-to an address before any TLS handshake begins.
+to an address before any TLS handshake begins. Encrypted DNS, such as [DNS over
+HTTPS](https://www.rfc-editor.org/rfc/rfc8484.html), hides those lookups from the
+network in between.
 
 So one address, three very different disclosures: an approximate location to a
 website, a durable tracking key to advertisers, and a full destination log to
@@ -153,7 +170,7 @@ strongest reputations in this space are earned on that point:
 and has been audited repeatedly. It is worth naming precisely because we earn nothing
 from it. Weigh any paid pick against that bar rather than against marketing.
 
-## What to do next
+## Checking your own exposure
 
 Start by seeing your own exposure. Open [What Is My IP](/tools/what-is-my-ip/),
 note the address and ISP, then run a geolocation lookup on it to check how close
@@ -163,3 +180,17 @@ tunnel is carrying your traffic. Then run a [DNS lookup](/tools/dns-lookup/) on 
 site you use to see the naming layer your resolver watches, and consider
 encrypted DNS so that log closes too. The IP is one signal among many, and worth
 understanding precisely so you spend effort where it actually moves the needle.
+
+## Sources
+
+- [RFC 5737: IPv4 Address Blocks Reserved for Documentation](https://www.rfc-editor.org/rfc/rfc5737.html)
+  (IETF): `203.0.113.0/24` (TEST-NET-3), the range the worked example uses.
+- [MaxMind: GeoIP accuracy comparison](https://www.maxmind.com/en/geoip-accuracy-comparison):
+  per-country shares of addresses located within 50 km, about 63% for the
+  United States.
+- [MaxMind developer docs: GeoIP City and Country databases](https://dev.maxmind.com/geoip/docs/databases/city-and-country/):
+  the `accuracy_radius` field in kilometres and the warning against using
+  coordinates to identify a household.
+- [RFC 8484: DNS Queries over HTTPS (DoH)](https://www.rfc-editor.org/rfc/rfc8484.html)
+  (IETF): the encrypted-DNS protocol that keeps lookups away from on-path
+  observers.
