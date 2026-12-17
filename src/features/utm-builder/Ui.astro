@@ -1,0 +1,214 @@
+---
+// The example link is built at build time with the client's own functions, so
+// the tagged URL, channel and checks show before any script runs.
+import { DEFAULT_TAGS as T, DEFAULT_URL, PRESETS, buildUrl, checkTags, ga4Channel, levelClass, levelLabel } from './client';
+
+const built = buildUrl(DEFAULT_URL, T);
+const findings = checkTags(T);
+const keptText = [
+  built.kept.length ? `Kept your existing parameter${built.kept.length > 1 ? 's' : ''}: ${built.kept.join(', ')}.` : '',
+  built.fragment ? `The ${built.fragment} fragment stays at the end, after the tags, where browsers expect it.` : '',
+]
+  .filter(Boolean)
+  .join(' ');
+
+const MAIN = [
+  { f: 'utm_source', label: 'utm_source', hint: 'Where the link is placed: newsletter, facebook, google', required: true },
+  { f: 'utm_medium', label: 'utm_medium', hint: 'The kind of traffic: email, social, paid_social, cpc' },
+  { f: 'utm_campaign', label: 'utm_campaign', hint: 'The promotion: winter_knits_2026' },
+  { f: 'utm_term', label: 'utm_term', hint: 'Paid search keyword (optional)' },
+  { f: 'utm_content', label: 'utm_content', hint: 'Which link or ad variant: header_button' },
+  { f: 'utm_id', label: 'utm_id', hint: 'Campaign ID, if you import cost data' },
+] as const;
+const EXTRA = [
+  { f: 'utm_source_platform', label: 'utm_source_platform', hint: 'Buying platform, such as Search Ads 360' },
+  { f: 'utm_creative_format', label: 'utm_creative_format', hint: 'Creative type, such as video or display' },
+  { f: 'utm_marketing_tactic', label: 'utm_marketing_tactic', hint: 'Targeting, such as remarketing or prospecting' },
+] as const;
+const idOf = (f: string) => `utm-${f.replace(/_/g, '-')}`;
+---
+
+<div class="tool" data-tool="utm-builder">
+  <div class="action-row" role="group" aria-label="Mode">
+    <button class="btn btn-sm btn-primary" type="button" data-utm-mode="single" aria-pressed="true">One link</button>
+    <button class="btn btn-sm" type="button" data-utm-mode="urls" aria-pressed="false">Bulk: many URLs</button>
+    <button class="btn btn-sm" type="button" data-utm-mode="sources" aria-pressed="false">Bulk: many sources</button>
+  </div>
+
+  <div class="field" id="utm-base-field">
+    <label for="utm-base">Website URL</label>
+    <input id="utm-base" class="pane pane-mono" type="url" value={DEFAULT_URL} placeholder="https://example.com/page/" autocomplete="off" spellcheck="false" />
+  </div>
+
+  <div class="field" id="utm-bulk-field" hidden>
+    <label for="utm-bulk" id="utm-bulk-label">Page addresses, one per line</label>
+    <textarea id="utm-bulk" class="pane pane-mono" rows="5" spellcheck="false" aria-describedby="utm-bulk-hint"></textarea>
+    <p id="utm-bulk-hint" class="field-hint">Every line gets the same campaign tags from the fields below.</p>
+  </div>
+
+  <div class="field-row utm-preset-row">
+    <div class="field utm-preset">
+      <label for="utm-preset">Preset</label>
+      <select id="utm-preset" class="select">
+        <option value="">Choose a platform</option>
+        {PRESETS.map((p) => <option value={p.id}>{p.label} ({p.source} / {p.medium})</option>)}
+      </select>
+    </div>
+    <button id="utm-tidy" class="btn btn-sm" type="button">Tidy values</button>
+  </div>
+
+  <div class="utm-grid">
+    {
+      MAIN.map((m) => (
+        <div class="field" id={`utm-field-${m.f}`}>
+          <label for={idOf(m.f)}>
+            {m.label}
+            {'required' in m && <span class="utm-req"> (required)</span>}
+          </label>
+          <input
+            id={idOf(m.f)}
+            class="pane pane-mono"
+            type="text"
+            value={T[m.f]}
+            placeholder={m.hint}
+            autocomplete="off"
+            spellcheck="false"
+          />
+        </div>
+      ))
+    }
+  </div>
+  <details class="utm-more">
+    <summary>More GA4 fields</summary>
+    <div class="utm-grid">
+      {
+        EXTRA.map((m) => (
+          <div class="field">
+            <label for={idOf(m.f)}>{m.label}</label>
+            <input id={idOf(m.f)} class="pane pane-mono" type="text" placeholder={m.hint} autocomplete="off" spellcheck="false" />
+          </div>
+        ))
+      }
+    </div>
+  </details>
+
+  <p id="utm-error" class="field-error" role="alert"></p>
+
+  <div id="utm-single" class="pane-group">
+    <div class="pane-toolbar">
+      <label class="pane-label" for="utm-output">Campaign URL</label>
+      <div class="pane-actions">
+        <button class="btn btn-ghost btn-sm" type="button" data-copy-target="#utm-output">Copy</button>
+        <a id="utm-open" class="btn btn-ghost btn-sm" href={built.url} target="_blank" rel="noopener noreferrer">Open</a>
+      </div>
+    </div>
+    <textarea id="utm-output" class="pane pane-mono utm-out" rows="3" readonly spellcheck="false" aria-live="polite">{built.url}</textarea>
+    <p id="utm-kept" class="field-hint" aria-live="polite">{keptText}</p>
+    <div class="stat utm-channel">
+      <div class="stat-label">Likely GA4 channel</div>
+      <div class="stat-value" id="utm-channel" aria-live="polite">{ga4Channel(T)}</div>
+    </div>
+  </div>
+
+  <div id="utm-bulk-out" class="pane-group" hidden>
+    <div class="pane-toolbar utm-wrap">
+      <label class="pane-label" for="utm-bulk-output">Campaign URLs</label>
+      <div class="pane-actions">
+        <button class="btn btn-ghost btn-sm" type="button" data-copy-target="#utm-bulk-output">Copy all</button>
+        <button id="utm-csv" class="btn btn-ghost btn-sm" type="button" disabled>Download CSV</button>
+      </div>
+    </div>
+    <textarea id="utm-bulk-output" class="pane pane-mono utm-out" rows="4" readonly spellcheck="false" aria-live="polite"></textarea>
+    <p id="utm-bulk-count" class="field-hint" aria-live="polite">No lines yet</p>
+  </div>
+
+  <div class="pane-group">
+    <span class="pane-label" id="utm-findings-label">Checks</span>
+    <ul id="utm-findings" class="result-list utm-findings" aria-labelledby="utm-findings-label" aria-live="polite">
+      {
+        findings.map((f) => (
+          <li>
+            <span class={levelClass(f.level)}>{levelLabel(f.level)}</span>
+            <span>{f.text}</span>
+          </li>
+        ))
+      }
+    </ul>
+    <p id="utm-findings-none" class="field-hint" hidden={findings.length > 0}>Tags look consistent: lowercase, no spaces, source, medium and campaign all set.</p>
+  </div>
+
+  <p class="field-hint">
+    Printing the link? Turn it into a code with the <a href="/tools/qr-code-generator/">QR code generator</a>. Need the
+    reverse? The <a href="/tools/url-cleaner/">URL tracker cleaner</a> strips utm_ tags from links.
+  </p>
+
+  <style is:global>
+    [data-tool='utm-builder'] .utm-preset-row {
+      gap: var(--s-3);
+    }
+    [data-tool='utm-builder'] .utm-preset {
+      flex: 1 1 18rem;
+      min-width: 0;
+    }
+    [data-tool='utm-builder'] .utm-preset .select {
+      width: 100%;
+    }
+    [data-tool='utm-builder'] #utm-tidy {
+      height: 2.45rem;
+    }
+    [data-tool='utm-builder'] .utm-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+      gap: var(--s-3) var(--s-4);
+    }
+    [data-tool='utm-builder'] .utm-grid .field[hidden] {
+      display: none;
+    }
+    [data-tool='utm-builder'] .utm-req {
+      font-weight: 400;
+      color: var(--text-faint);
+    }
+    [data-tool='utm-builder'] .utm-more summary {
+      cursor: pointer;
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: var(--text);
+    }
+    [data-tool='utm-builder'] .utm-more[open] summary {
+      margin-bottom: var(--s-3);
+    }
+    [data-tool='utm-builder'] .utm-out {
+      min-height: 0;
+      overflow-wrap: anywhere;
+    }
+    [data-tool='utm-builder'] #utm-bulk-output {
+      white-space: pre;
+      overflow-x: auto;
+      overflow-wrap: normal;
+    }
+    [data-tool='utm-builder'] .utm-wrap {
+      flex-wrap: wrap;
+    }
+    [data-tool='utm-builder'] .utm-channel {
+      align-self: flex-start;
+      min-width: 14rem;
+    }
+    [data-tool='utm-builder'] a[hidden] {
+      display: none;
+    }
+    [data-tool='utm-builder'] .utm-findings li {
+      justify-content: flex-start;
+      align-items: baseline;
+      font-family: var(--font-ui);
+      font-size: 0.88rem;
+      color: var(--text-body);
+    }
+    [data-tool='utm-builder'] .utm-findings .badge {
+      flex-shrink: 0;
+      min-width: 4.4rem;
+      justify-content: center;
+    }
+  </style>
+</div>
+
+<script src="./client.ts"></script>
