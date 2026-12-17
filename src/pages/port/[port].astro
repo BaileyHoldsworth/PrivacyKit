@@ -1,0 +1,377 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Breadcrumbs from '../../components/Breadcrumbs.astro';
+import RelatedTools from '../../components/RelatedTools.astro';
+import { breadcrumbLd } from '../../lib/jsonld';
+import { techArticleLd, fitTitle, fitDescription, assertCopy } from '../../lib/reference';
+import { PORTS, PORT_BY_NUMBER, PORT_GROUPS, PORTS_UPDATED, type PortInfo, type PortGroup } from '../../data/ports';
+
+export function getStaticPaths() {
+  return PORTS.map((info) => ({ params: { port: String(info.port) }, props: { info } }));
+}
+
+interface Props {
+  info: PortInfo;
+}
+
+const { info } = Astro.props;
+const n = info.port;
+const where = `/port/${n}/`;
+const hasTcp = info.transports.includes('TCP');
+const hasUdp = info.transports.includes('UDP');
+const protoText = info.transports.join(' and ');
+const group = PORT_GROUPS.find((g) => g.key === info.group)!;
+
+// ------------------------------------------------------------- head copy
+const h1 = `Port ${n} (${info.short})`;
+const title = fitTitle(
+  [
+    `Port ${n} (${info.short}): Uses, Risks & How to Check It`,
+    `Port ${n} (${info.short}): Uses and Security`,
+    `Port ${n} (${info.short}) Explained`,
+  ],
+  where,
+);
+const description = fitDescription(
+  info.desc ?? info.answer,
+  [
+    ' See what listens on it, whether to expose it, and lsof, ss and PowerShell checks.',
+    ' Covers the security risks and how to check it on macOS, Linux and Windows.',
+    ' Plus security advice and listener checks for macOS, Linux and Windows.',
+    ' Plus security advice and listener checks.',
+    ' Security advice included.',
+    '',
+  ],
+  where,
+);
+
+// --------------------------------------------------------- listener checks
+const psSelect = `Select-Object LocalAddress, LocalPort, OwningProcess, @{n='Process';e={(Get-Process -Id $_.OwningProcess).ProcessName}}`;
+const mac: string[] = [];
+const linux: string[] = [];
+const ps: string[] = [];
+if (info.outbound) {
+  mac.push(`sudo lsof -nP -iTCP:${n}`);
+  linux.push(`sudo ss -tnp '( sport = :${n} or dport = :${n} )'`);
+  ps.push(`Get-NetTCPConnection -LocalPort ${n} | ${psSelect}`);
+} else {
+  if (hasTcp) {
+    mac.push(`sudo lsof -nP -iTCP:${n} -sTCP:LISTEN`);
+    linux.push(`sudo ss -ltnp 'sport = :${n}'`);
+    ps.push(`Get-NetTCPConnection -LocalPort ${n} -State Listen | ${psSelect}`);
+  }
+  if (hasUdp) {
+    mac.push(`sudo lsof -nP -iUDP:${n}`);
+    linux.push(`sudo ss -lunp 'sport = :${n}'`);
+    ps.push(`Get-NetUDPEndpoint -LocalPort ${n} | ${psSelect}`);
+  }
+}
+const remote: string[] = [];
+if (info.fw !== 'none') {
+  if (hasTcp) {
+    remote.push(`nc -vz server.example.com ${n}`);
+    remote.push(`Test-NetConnection server.example.com -Port ${n}`);
+  }
+  if (hasUdp) remote.push(`sudo nmap -sU -p ${n} server.example.com`);
+}
+const linuxFlags = [
+  info.outbound ? '' : '-l lists listening sockets',
+  hasTcp ? '-t selects TCP' : '',
+  hasUdp ? '-u selects UDP' : '',
+  '-n keeps numbers',
+]
+  .filter(Boolean)
+  .join(', ');
+
+// -------------------------------------------------------- firewall rules
+const SRC: Record<string, { cidr: string; what: string; subnet: number }> = {
+  trusted: { cidr: '198.51.100.0/24', what: 'a documentation range standing in for your admin or partner network', subnet: 24 },
+  lan: { cidr: '192.168.1.0/24', what: 'standing in for your local subnet', subnet: 24 },
+  internal: { cidr: '10.0.1.0/24', what: 'standing in for the subnet your application servers use', subnet: 24 },
+};
+const src = SRC[info.fw];
+const showFw = info.fw !== 'none';
+let ufw: string[] = [];
+let firewalld: string[] = [];
+let win: string[] = [];
+if (info.fwCustom) {
+  ufw = info.fwCustom.ufw.split('\n');
+  firewalld = info.fwCustom.firewalld.split('\n');
+  win = info.fwCustom.windows.split('\n');
+} else if (showFw) {
+  for (const t of info.transports) {
+    const proto = t.toLowerCase();
+    const action = info.fw === 'block' ? 'Block' : 'Allow';
+    if (info.fw === 'open') {
+      ufw.push(`sudo ufw allow ${n}/${proto}`);
+      firewalld.push(`sudo firewall-cmd --permanent --add-port=${n}/${proto}`);
+    } else if (info.fw === 'block') {
+      ufw.push(`sudo ufw deny ${n}/${proto}`);
+      firewalld.push(`sudo firewall-cmd --permanent --add-rich-rule='rule family="ipv4" port port="${n}" protocol="${proto}" reject'`);
+    } else if (src) {
+      ufw.push(`sudo ufw allow from ${src.cidr} to any port ${n} proto ${proto}`);
+      firewalld.push(
+        `sudo firewall-cmd --permanent --add-rich-rule='rule family="ipv4" source address="${src.cidr}" port port="${n}" protocol="${proto}" accept'`,
+      );
+    }
+    win.push(
+      `New-NetFirewallRule -DisplayName "${action} ${t} ${n}" -Direction Inbound -Protocol ${t} -LocalPort ${n}${src ? ` -RemoteAddress ${src.cidr}` : ''} -Action ${action}`,
+    );
+  }
+  firewalld.push('sudo firewall-cmd --reload');
+}
+
+// ------------------------------------------------------ code blocks + ids
+interface CmdBlock {
+  id: string;
+  label: string;
+  text: string;
+}
+const block = (id: string, label: string, lines: string[]): CmdBlock => ({ id: `cmd-${id}`, label, text: lines.join('\n') });
+const checkMac = block('mac', 'Terminal (macOS)', mac);
+const checkLinux = block('linux', 'Terminal (Linux)', linux);
+const checkPs = block('ps', 'PowerShell', ps);
+const checkCmd = block('cmd', 'Command Prompt', [`netstat -ano | findstr /c:":${n} "`]);
+const checkRemote = block('remote', 'Terminal or PowerShell', remote);
+const fwUfw = block('ufw', 'ufw (Ubuntu, Debian)', ufw);
+const fwFirewalld = block('firewalld', 'firewalld (RHEL, Fedora)', firewalld);
+const fwWin = block('win', 'PowerShell (Windows Defender Firewall)', win);
+
+const fwIntro: Record<string, string> = {
+  open: `These rules open port ${n} to everyone, which is what a public ${info.short} service needs.`,
+  block: `Default inbound policies in ufw, firewalld and Windows Defender Firewall already drop unsolicited traffic, so port ${n} stays closed unless something opened it. Explicit deny rules record the intent and win over a broader allow rule added later: Windows block rules always beat allow rules, firewalld evaluates reject rules first, and in ufw the first matching rule wins (use sudo ufw insert 1 if an allow rule already exists).`,
+};
+
+const extraCode = (info.extra ?? []).map((s, i) => (s.code ? block(`extra-${i}`, 'Command', [s.code]) : null));
+
+// --------------------------------------------------------------- related
+const related = info.related.map((r) => PORT_BY_NUMBER.get(r)!);
+const RELATED_TOOLS: Record<PortGroup, string[]> = {
+  web: ['dns-lookup', 'what-is-my-ip', 'whois-lookup', 'subnet-calculator'],
+  mail: ['dns-lookup', 'whois-lookup', 'what-is-my-ip', 'password-generator'],
+  remote: ['password-generator', 'what-is-my-ip', 'subnet-calculator', 'passphrase-generator'],
+  data: ['password-generator', 'subnet-calculator', 'what-is-my-ip', 'json-formatter'],
+  files: ['subnet-calculator', 'hash-generator', 'what-is-my-ip', 'password-generator'],
+  infra: ['dns-lookup', 'subnet-calculator', 'whois-lookup', 'what-is-my-ip'],
+  vpn: ['webrtc-leak-test', 'what-is-my-ip', 'subnet-calculator', 'dns-lookup'],
+  dev: ['json-formatter', 'what-is-my-ip', 'subnet-calculator', 'url-encoder-decoder'],
+  iot: ['what-is-my-ip', 'subnet-calculator', 'password-generator', 'webrtc-leak-test'],
+};
+
+const FW_LABEL: Record<string, string> = {
+  open: 'Yes, if serving',
+  trusted: 'Trusted IPs only',
+  lan: 'LAN only',
+  internal: 'Internal only',
+  block: 'No, block it',
+  none: 'Nothing to open',
+};
+
+const path = `/port/${n}/`;
+const crumbs = [
+  { name: 'Home', path: '/' },
+  { name: 'Port numbers', path: '/port/' },
+  { name: `Port ${n}`, path },
+];
+
+for (const t of [
+  info.answer, info.registry, info.verdict, info.proc, info.firewallNote ?? '',
+  ...info.listens, ...info.security, ...(info.extra ?? []).flatMap((s) => [s.h, ...s.p]),
+]) assertCopy(t, where);
+---
+
+<BaseLayout
+  title={title}
+  description={description}
+  path={path}
+  jsonLd={[
+    techArticleLd({ headline: h1, description, path, updated: PORTS_UPDATED, about: `TCP/UDP port ${n}` }),
+    breadcrumbLd(crumbs),
+  ]}
+>
+  <main class="container tool-page">
+    <Breadcrumbs crumbs={crumbs} />
+    <h1>{h1}</h1>
+    <p class="tool-lede">{info.answer}</p>
+
+    <div class="stat-row">
+      <div class="stat">
+        <div class="stat-label">Service</div>
+        <div class="stat-value pt-plain">{info.short}</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">Transport</div>
+        <div class="stat-value">{protoText}</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">IANA name</div>
+        <div class="stat-value">{info.iana || 'Unassigned'}</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">Internet-facing</div>
+        <div class="stat-value pt-plain">{FW_LABEL[info.fw]}</div>
+      </div>
+    </div>
+
+    <article class="prose tool-content">
+      <h2>What uses port {n}?</h2>
+      {info.listens.map((p) => <p>{p}</p>)}
+
+      <h2>IANA registration and real-world use</h2>
+      <p>{info.registry}</p>
+
+      <h2>Is port {n} safe to open to the internet?</h2>
+      <p><strong>{info.verdict}</strong></p>
+      {info.security.map((p) => <p>{p}</p>)}
+
+      {(info.extra ?? []).map((s, i) => (
+        <>
+          <h2>{s.h}</h2>
+          {s.p.map((p) => <p>{p}</p>)}
+          {extraCode[i] && (
+            <div class="pt-cmd">
+              <div class="pane-toolbar">
+                <span class="pane-label">{extraCode[i]!.label}</span>
+                <div class="pane-actions">
+                  <button class="btn btn-ghost btn-sm" type="button" data-copy-target={`#${extraCode[i]!.id}`}>Copy</button>
+                </div>
+              </div>
+              <pre id={extraCode[i]!.id}><code>{extraCode[i]!.text}</code></pre>
+            </div>
+          )}
+        </>
+      ))}
+
+      <h2>How to check what is using port {n}</h2>
+      <p>
+        {info.outbound
+          ? `Port ${n} shows up on active connections rather than as a listener, so these commands list any connection using it.`
+          : `Each command below lists the process bound to ${protoText} port ${n}.`}
+        {' '}Expect to see {info.proc}.
+      </p>
+
+      <h3>macOS</h3>
+      <p>lsof needs sudo to see processes owned by other users; -n and -P skip name lookups so the output appears at once and shows port numbers rather than service names.</p>
+      {[checkMac].map((b) => (
+        <div class="pt-cmd">
+          <div class="pane-toolbar">
+            <span class="pane-label">{b.label}</span>
+            <div class="pane-actions"><button class="btn btn-ghost btn-sm" type="button" data-copy-target={`#${b.id}`}>Copy</button></div>
+          </div>
+          <pre id={b.id}><code>{b.text}</code></pre>
+        </div>
+      ))}
+
+      <h3>Linux</h3>
+      <p>ss replaced netstat on current distributions: {linuxFlags}, and -p (which needs sudo) adds the process name and PID. sudo lsof -i :{n} works too.</p>
+      {[checkLinux].map((b) => (
+        <div class="pt-cmd">
+          <div class="pane-toolbar">
+            <span class="pane-label">{b.label}</span>
+            <div class="pane-actions"><button class="btn btn-ghost btn-sm" type="button" data-copy-target={`#${b.id}`}>Copy</button></div>
+          </div>
+          <pre id={b.id}><code>{b.text}</code></pre>
+        </div>
+      ))}
+
+      <h3>Windows</h3>
+      <p>
+        The PowerShell version prints the owning process by name; if nothing is using the port it reports that no
+        matching objects were found. In Command Prompt, netstat -ano shows the PID in the last column, which
+        tasklist /fi "PID eq 1234" turns into a program name.
+      </p>
+      {[checkPs, checkCmd].map((b) => (
+        <div class="pt-cmd">
+          <div class="pane-toolbar">
+            <span class="pane-label">{b.label}</span>
+            <div class="pane-actions"><button class="btn btn-ghost btn-sm" type="button" data-copy-target={`#${b.id}`}>Copy</button></div>
+          </div>
+          <pre id={b.id}><code>{b.text}</code></pre>
+        </div>
+      ))}
+
+      {remote.length > 0 && (
+        <>
+          <h3>From another machine</h3>
+          <p>
+            {hasTcp &&
+              `A listener only helps if the network lets traffic reach it. nc reports success when port ${n} accepts a connection and "refused" when the host answers but nothing listens; silence usually means a firewall is dropping packets. Test-NetConnection, the PowerShell equivalent, ends with TcpTestSucceeded : True or False.`}
+            {hasTcp && hasUdp && ' '}
+            {hasUdp &&
+              `UDP has no handshake, so a scan can only call port ${n} open when the service replies; otherwise nmap reports open|filtered.`}
+          </p>
+          {[checkRemote].map((b) => (
+            <div class="pt-cmd">
+              <div class="pane-toolbar">
+                <span class="pane-label">{b.label}</span>
+                <div class="pane-actions"><button class="btn btn-ghost btn-sm" type="button" data-copy-target={`#${b.id}`}>Copy</button></div>
+              </div>
+              <pre id={b.id}><code>{b.text}</code></pre>
+            </div>
+          ))}
+        </>
+      )}
+
+      {showFw && (
+        <>
+          <h2>Firewall rules for port {n}</h2>
+          <p>
+            {info.fwCustom
+              ? `The usual source-address rule does not fit port ${n}, so these rules allow it on the LAN-facing interface instead (eth1, the internal zone and "Ethernet 2" are placeholders for yours).`
+              : src
+                ? <>These rules allow port {n} only from <code>{src.cidr}</code>, {src.what} (a <a href={`/subnet/${src.subnet}/`}>/{src.subnet}</a> of 254 hosts); swap in your own range. Anything else stays blocked by the default inbound policy.</>
+                : fwIntro[info.fw]}
+          </p>
+          {[fwUfw, fwFirewalld, fwWin].map((b) => (
+            <div class="pt-cmd">
+              <div class="pane-toolbar">
+                <span class="pane-label">{b.label}</span>
+                <div class="pane-actions"><button class="btn btn-ghost btn-sm" type="button" data-copy-target={`#${b.id}`}>Copy</button></div>
+              </div>
+              <pre id={b.id}><code>{b.text}</code></pre>
+            </div>
+          ))}
+          {info.firewallNote && <p>{info.firewallNote}</p>}
+          {['open', 'trusted', 'internal'].includes(info.fw) && (
+            <p>Cloud servers have a second firewall in front of the host: an AWS security group, Azure network security group or Google Cloud VPC firewall rule must allow the same traffic.</p>
+          )}
+        </>
+      )}
+
+      <h2>Related ports</h2>
+      <ul>
+        {related.map((r) => (
+          <li><a href={`/port/${r.port}/`}>Port {r.port} ({r.short})</a>: {r.service}</li>
+        ))}
+      </ul>
+      <p>
+        Port {n} is grouped under {group.name.toLowerCase()} in the <a href="/port/">list of common port numbers</a>.
+        To find the public address that a port-forwarding rule or allowlist should name, check
+        <a href="/tools/what-is-my-ip/"> what your IP address is</a>.
+      </p>
+    </article>
+
+    <RelatedTools slugs={RELATED_TOOLS[info.group]} />
+  </main>
+</BaseLayout>
+
+<style>
+  .pt-cmd {
+    margin-bottom: var(--s-4);
+  }
+  .pt-cmd .pane-toolbar {
+    margin-bottom: var(--s-1);
+  }
+  .pt-cmd pre {
+    margin-bottom: 0;
+    white-space: pre;
+  }
+  .pt-plain {
+    font-family: var(--font-ui);
+  }
+  /* Registry paths and long flags have no natural break points. */
+  .tool-content p,
+  .tool-content li {
+    overflow-wrap: break-word;
+  }
+</style>

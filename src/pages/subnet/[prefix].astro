@@ -1,0 +1,307 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Breadcrumbs from '../../components/Breadcrumbs.astro';
+import RelatedTools from '../../components/RelatedTools.astro';
+import { breadcrumbLd } from '../../lib/jsonld';
+import { techArticleLd, fitTitle, fitDescription, assertCopy, fmtInt } from '../../lib/reference';
+import {
+  PAGE_PREFIXES, PREFIX_NOTES, CLASSFUL, CLOUD_RESERVED, SUBNET_UPDATED,
+  prefixRow, blockOf, parseDotted, toDotted, usableHosts, totalAddresses,
+} from '../../data/subnets';
+
+export function getStaticPaths() {
+  return PAGE_PREFIXES.map((p) => ({ params: { prefix: String(p) }, props: { p } }));
+}
+
+interface Props {
+  p: number;
+}
+
+const { p } = Astro.props;
+const row = prefixRow(p);
+const note = PREFIX_NOTES[p]!;
+const hostBits = 32 - p;
+const total = fmtInt(row.total);
+const usable = fmtInt(row.usable);
+const where = `/subnet/${p}/`;
+
+// ------------------------------------------------------------- head copy
+const lede =
+  p === 32
+    ? `A /32 is a single IPv4 address with the netmask 255.255.255.255, used for host routes, loopback interfaces and firewall rules that match exactly one machine.`
+    : p === 31
+      ? `A /31 subnet has 2 IPv4 addresses and the netmask 255.255.255.254; under RFC 3021 both addresses are usable hosts on a point-to-point link.`
+      : `A /${p} subnet has ${total} IPv4 addresses, ${usable} of them usable by hosts, and its netmask is ${row.mask}.`;
+
+const title = fitTitle(
+  [
+    `/${p} Subnet Mask: ${row.mask}, ${usable} Usable Host${row.usable === 1 ? '' : 's'}`,
+    `/${p} Subnet Mask: ${row.mask} (${usable} Hosts)`,
+    `/${p} Subnet Mask: ${row.mask}`,
+  ],
+  where,
+);
+const descHead =
+  p === 32
+    ? 'A /32 (netmask 255.255.255.255) is one IPv4 address, used for host routes, loopbacks and single-IP firewall rules.'
+    : p === 31
+      ? 'A /31 (netmask 255.255.255.254) has 2 addresses, both usable on point-to-point links under RFC 3021.'
+      : `A /${p} subnet (netmask ${row.mask}) holds ${total} addresses with ${usable} usable hosts.`;
+const description = fitDescription(
+  descHead,
+  [
+    ' See its wildcard, binary mask, an example range, common uses and how it splits.',
+    ' See its wildcard, binary mask, an example range and common uses.',
+    ' Wildcard, binary mask, example range and uses.',
+    ' Wildcard and binary mask included.',
+  ],
+  where,
+);
+
+// --------------------------------------------------------------- example
+const exAddr = parseDotted(note.example);
+const ex = blockOf(exAddr, p);
+const exCidr = `${note.example}/${p}`;
+
+// ------------------------------------------------- "how the numbers work"
+const partial = p % 8 !== 0;
+const octetIdx = Math.floor(p / 8); // 0-based octet holding the boundary
+const octetVal = partial ? 256 - 2 ** (8 - (p % 8)) : 0;
+const step = partial ? 2 ** (8 - (p % 8)) : 0;
+const octetNames = ['first', 'second', 'third', 'fourth'];
+const octetBits = partial ? octetVal.toString(2).padStart(8, '0') : '';
+const placeValues = [128, 64, 32, 16, 8, 4, 2, 1].slice(0, p % 8);
+const starts = partial ? Array.from({ length: Math.min(256 / step, 5) }, (_, i) => i * step) : [];
+
+// --------------------------------------------------- fits in /16 and /24
+const fits = (container: number) =>
+  p >= container
+    ? `${fmtInt(2 ** (p - container))} /${p} subnet${p === container ? '' : 's'} fit in one /${container}`
+    : `One /${p} contains ${fmtInt(2 ** (container - p))} /${container} networks`;
+
+// ---------------------------------------------- sibling subnets in parent
+const parentP = p <= 16 ? 8 : p <= 24 ? 16 : 24;
+const parent = blockOf(exAddr, parentP).network;
+const siblingCount = 2 ** (p - parentP);
+const size = totalAddresses(p);
+const siblingAt = (i: number) => blockOf(parent + i * size, p);
+const siblingIdx: (number | null)[] =
+  siblingCount <= 8
+    ? Array.from({ length: siblingCount }, (_, i) => i)
+    : [0, 1, 2, 3, 4, 5, null, siblingCount - 1];
+const showSiblings = p > 8;
+
+// ------------------------------------------------------ split / combine
+const splitLine =
+  p < 32
+    ? `Split a /${p} in half and you get two /${p + 1} subnets of ${fmtInt(usableHosts(p + 1))} usable host${usableHosts(p + 1) === 1 ? '' : 's'} each` +
+      (p < 31 ? `, or four /${p + 2} subnets of ${fmtInt(usableHosts(p + 2))} each.` : '.')
+    : 'A /32 cannot be split any further: it is already a single address.';
+const combineLine = `Two adjacent /${p} blocks combine into one /${p - 1} only when the first starts on a /${p - 1} boundary: ${toDotted(blockOf(exAddr, p - 1).network)}/${p - 1} covers ${toDotted(blockOf(exAddr, p - 1).network)} to ${toDotted(blockOf(exAddr, p - 1).broadcast)}, ${fmtInt(usableHosts(p - 1))} usable hosts in all.`;
+
+const cloud = CLOUD_RESERVED.filter((c) => p >= c.min && p <= c.max);
+const classful = CLASSFUL[p];
+
+const path = `/subnet/${p}/`;
+const crumbs = [
+  { name: 'Home', path: '/' },
+  { name: 'Subnet cheat sheet', path: '/subnet/' },
+  { name: `/${p}`, path },
+];
+const h1 = `/${p} Subnet (${row.mask})`;
+for (const t of [lede, note.exampleNote, ...note.uses, note.ipv6 ?? '', splitLine, combineLine]) assertCopy(t, where);
+---
+
+<BaseLayout
+  title={title}
+  description={description}
+  path={path}
+  jsonLd={[
+    techArticleLd({ headline: h1, description, path, updated: SUBNET_UPDATED, about: 'IPv4 subnetting' }),
+    breadcrumbLd(crumbs),
+  ]}
+>
+  <main class="container tool-page">
+    <Breadcrumbs crumbs={crumbs} />
+    <h1>{h1}</h1>
+    <p class="tool-lede">{lede}</p>
+
+    <div class="stat-row">
+      <div class="stat">
+        <div class="stat-label">Netmask</div>
+        <div class="stat-value">{row.mask}</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">Wildcard</div>
+        <div class="stat-value">{row.wildcard}</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">Addresses</div>
+        <div class="stat-value">{total}</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">Usable hosts</div>
+        <div class="stat-value">{usable}</div>
+      </div>
+    </div>
+
+    <article class="prose tool-content">
+      <h2>/{p} at a glance</h2>
+      <table>
+        <tbody>
+          <tr><th scope="row">CIDR prefix</th><td>/{p}: {p} network bit{p === 1 ? '' : 's'}, {hostBits} host bit{hostBits === 1 ? '' : 's'}</td></tr>
+          <tr><th scope="row">Subnet mask</th><td><code>{row.mask}</code></td></tr>
+          <tr><th scope="row">Wildcard mask</th><td><code>{row.wildcard}</code></td></tr>
+          <tr><th scope="row">Binary mask</th><td><code class="sn-bits">{row.binary.split('.').map((o, i) => (i === 0 ? o : <>.<wbr />{o}</>))}</code></td></tr>
+          <tr><th scope="row">Hex mask</th><td><code>{row.hex}</code> (the form macOS <code>ifconfig</code> prints)</td></tr>
+          <tr><th scope="row">Total addresses</th><td>2<sup>{hostBits}</sup> = {total}</td></tr>
+          <tr>
+            <th scope="row">Usable hosts</th>
+            <td>
+              {p <= 30 && <>{total} minus the network and broadcast addresses = {usable}</>}
+              {p === 31 && <>2: both addresses, because RFC 3021 drops the network and broadcast on point-to-point links</>}
+              {p === 32 && <>1: the address itself</>}
+            </td>
+          </tr>
+          {classful && <tr><th scope="row">Classful name</th><td>{classful} (pre-1993 classful addressing)</td></tr>}
+          <tr><th scope="row">Compared with a /16</th><td>{fits(16)}</td></tr>
+          <tr><th scope="row">Compared with a /24</th><td>{fits(24)}</td></tr>
+          {cloud.map((c) => (
+            <tr><th scope="row">Usable on {c.name}</th><td>{fmtInt(row.total - c.reserved)} ({c.reserved} addresses reserved by the provider)</td></tr>
+          ))}
+        </tbody>
+      </table>
+
+      <h2>Example: {exCidr}</h2>
+      <p>{note.exampleNote}</p>
+      <table>
+        <tbody>
+          <tr><th scope="row">Network address</th><td><code>{toDotted(ex.network)}</code></td></tr>
+          {p <= 30 && (
+            <>
+              <tr><th scope="row">First usable host</th><td><code>{toDotted(ex.first)}</code></td></tr>
+              <tr><th scope="row">Last usable host</th><td><code>{toDotted(ex.last)}</code></td></tr>
+              <tr><th scope="row">Broadcast address</th><td><code>{toDotted(ex.broadcast)}</code></td></tr>
+            </>
+          )}
+          {p === 31 && (
+            <>
+              <tr><th scope="row">Host addresses</th><td><code>{toDotted(ex.first)}</code> and <code>{toDotted(ex.last)}</code></td></tr>
+              <tr><th scope="row">Broadcast address</th><td>None (RFC 3021)</td></tr>
+            </>
+          )}
+          {p === 32 && <tr><th scope="row">Host address</th><td><code>{toDotted(ex.first)}</code> (the network, first and last address are the same)</td></tr>}
+          <tr><th scope="row">Netmask in config files</th><td><code>{toDotted(ex.network)} {row.mask}</code></td></tr>
+        </tbody>
+      </table>
+
+      <h2>Common uses for a /{p}</h2>
+      {note.uses.map((u) => <p>{u}</p>)}
+
+      <h2>How the /{p} numbers work</h2>
+      {partial ? (
+        <p>
+          The boundary between network and host bits falls inside the {octetNames[octetIdx]} octet, which keeps
+          {p % 8 === 1 ? ' its top bit' : ` its top ${p % 8} bits`} for the network: <code>{octetBits}</code> is
+          {placeValues.length > 1 ? ` ${placeValues.join(' + ')} = ${octetVal}` : ` ${octetVal}`}, so the mask
+          reads <code>{row.mask}</code>. The leftover value, 256 minus {octetVal}, is {step}, and that is the block
+          size: /{p} networks start every {step} in the {octetNames[octetIdx]} octet
+          ({starts.join(', ')}{256 / step > starts.length ? ' and so on' : ''}).
+        </p>
+      ) : p === 32 ? (
+        <p>
+          All 32 bits belong to the network, so the mask is 255 in every octet and no host bits are left over.
+          2<sup>0</sup> is 1, which is why a /32 matches exactly one address.
+        </p>
+      ) : (
+        <p>
+          The /{p} boundary sits exactly between octets: the first {p / 8} octet{p === 8 ? '' : 's'}
+          {p === 8 ? ' is' : ' are'} all network (255) and the rest are all host (0). That is what makes
+          /{p} easy to read by eye: in <code>{exCidr}</code>, everything after
+          {' '}<code>{note.example.split('.').slice(0, p / 8).join('.')}.</code> is the host part.
+        </p>
+      )}
+      {p <= 30 && (
+        <p>
+          With {hostBits} host bits there are 2<sup>{hostBits}</sup> = {total} addresses. The one with every host
+          bit set to 0 names the network and the one with every host bit set to 1 is the broadcast address, which
+          leaves {total} minus 2 = {usable} for devices.
+        </p>
+      )}
+
+      {showSiblings && (
+        <>
+          <h2>/{p} subnets inside {toDotted(parent)}/{parentP}</h2>
+          <p>
+            A /{parentP} holds {fmtInt(siblingCount)} /{p} subnet{siblingCount === 1 ? '' : 's'}.
+            {siblingCount > 8 ? ' The first six and the last one are listed here.' : ' All of them are listed here.'}
+          </p>
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Subnet</th>
+                <th scope="col">{p === 32 ? 'Address' : p === 31 ? 'Both hosts' : 'Usable hosts'}</th>
+                {p <= 30 && <th scope="col">Broadcast</th>}
+              </tr>
+            </thead>
+            <tbody>
+              {siblingIdx.map((i) => {
+                if (i === null) return <tr><td colspan={p <= 30 ? 3 : 2}>{fmtInt(siblingCount - 7)} more</td></tr>;
+                const b = siblingAt(i);
+                return (
+                  <tr class={b.network === ex.network ? 'sn-current' : undefined}>
+                    <td><code>{toDotted(b.network)}/{p}</code></td>
+                    <td>
+                      {p === 32 ? <code>{toDotted(b.first)}</code> : <><code>{toDotted(b.first)}</code> {p === 31 ? 'and' : 'to'} <code>{toDotted(b.last)}</code></>}
+                    </td>
+                    {p <= 30 && <td><code>{toDotted(b.broadcast)}</code></td>}
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </>
+      )}
+
+      <h2>Splitting and combining /{p} blocks</h2>
+      <p>{splitLine}</p>
+      <p>{combineLine}</p>
+
+      {note.ipv6 && (
+        <>
+          <h2>IPv6 comparison</h2>
+          <p>{note.ipv6}</p>
+        </>
+      )}
+
+      <h2>Work out any other subnet</h2>
+      <p>
+        These figures cover the /{p} size in general. To check a specific address, such as which /{p} a host
+        belongs to, paste it into the <a href="/tools/subnet-calculator/">subnet calculator</a>, which accepts CIDR
+        or a dotted netmask and also handles IPv6. Every prefix from /0 to /32 sits side by side in the
+        <a href="/subnet/"> subnet mask cheat sheet</a>.
+      </p>
+      <nav class="index-jump" aria-label="Other prefix lengths">
+        {PAGE_PREFIXES.map((q) =>
+          q === p ? <span aria-current="page">/{q}</span> : <a href={`/subnet/${q}/`}>/{q}</a>,
+        )}
+      </nav>
+    </article>
+
+    <RelatedTools slugs={['subnet-calculator', 'what-is-my-ip', 'number-base-converter', 'dns-lookup']} />
+  </main>
+</BaseLayout>
+
+<style>
+  .sn-current td {
+    background: var(--accent-subtle);
+  }
+  .tool-content th[scope='row'] {
+    font-weight: 500;
+    border-bottom-color: var(--border);
+  }
+  .index-jump [aria-current='page'] {
+    color: var(--text);
+    font-weight: 600;
+  }
+</style>

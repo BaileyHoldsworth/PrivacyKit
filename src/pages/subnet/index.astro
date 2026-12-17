@@ -1,0 +1,157 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Breadcrumbs from '../../components/Breadcrumbs.astro';
+import RelatedTools from '../../components/RelatedTools.astro';
+import { breadcrumbLd } from '../../lib/jsonld';
+import { techArticleLd, fitTitle, fitDescription, fmtInt } from '../../lib/reference';
+import { ALL_PREFIXES, PAGE_PREFIXES, SUBNET_UPDATED, per24Text } from '../../data/subnets';
+
+const path = '/subnet/';
+const crumbs = [
+  { name: 'Home', path: '/' },
+  { name: 'Subnet cheat sheet', path },
+];
+const title = fitTitle(['Subnet Mask Cheat Sheet: CIDR /0 to /32 Table'], path);
+const description = fitDescription(
+  'Every IPv4 CIDR prefix from /0 to /32 in one table: subnet mask, wildcard, total addresses and usable hosts,',
+  [' with a page for each prefix from /8 to /32.', ' plus a page per prefix.'],
+  path,
+);
+const hasPage = new Set(PAGE_PREFIXES);
+
+// Special-purpose ranges people meet in practice (RFC 6890 and friends).
+const SPECIAL = [
+  { cidr: '10.0.0.0/8', p: 8, use: 'Private network (RFC 1918)' },
+  { cidr: '172.16.0.0/12', p: 12, use: 'Private network (RFC 1918)' },
+  { cidr: '192.168.0.0/16', p: 16, use: 'Private network (RFC 1918)' },
+  { cidr: '100.64.0.0/10', p: 10, use: 'Carrier-grade NAT shared space (RFC 6598)' },
+  { cidr: '127.0.0.0/8', p: 8, use: 'Loopback (this host)' },
+  { cidr: '169.254.0.0/16', p: 16, use: 'Link-local, self-assigned when DHCP fails' },
+  { cidr: '192.0.2.0/24', p: 24, use: 'Documentation, TEST-NET-1 (RFC 5737)' },
+  { cidr: '198.51.100.0/24', p: 24, use: 'Documentation, TEST-NET-2 (RFC 5737)' },
+  { cidr: '203.0.113.0/24', p: 24, use: 'Documentation, TEST-NET-3 (RFC 5737)' },
+  { cidr: '198.18.0.0/15', p: 15, use: 'Network benchmarking (RFC 2544)' },
+  { cidr: '224.0.0.0/4', p: 4, use: 'Multicast' },
+  { cidr: '0.0.0.0/0', p: 0, use: 'Default route: every IPv4 address' },
+];
+---
+
+<BaseLayout
+  title={title}
+  description={description}
+  path={path}
+  jsonLd={[
+    techArticleLd({ headline: 'Subnet mask cheat sheet', description, path, updated: SUBNET_UPDATED, about: 'IPv4 subnetting' }),
+    breadcrumbLd(crumbs),
+  ]}
+>
+  <main class="container tool-page">
+    <Breadcrumbs crumbs={crumbs} />
+    <h1>Subnet Mask Cheat Sheet</h1>
+    <p class="tool-lede">
+      A CIDR prefix such as /24 counts the leading 1-bits of the subnet mask, so /24 means 255.255.255.0: 256
+      addresses with 254 usable hosts. Each step to a shorter prefix doubles the block.
+    </p>
+
+    <article class="prose tool-content">
+      <h2>CIDR to subnet mask table</h2>
+      <p>
+        Every IPv4 prefix length with its dotted mask, wildcard, size and host count. Prefixes from /8 to /32 link
+        to a page with a worked example network, binary breakdown and typical uses.
+      </p>
+      <table class="sn-table">
+        <thead>
+          <tr>
+            <th scope="col">CIDR</th>
+            <th scope="col">Subnet mask</th>
+            <th scope="col">Wildcard</th>
+            <th scope="col">Addresses</th>
+            <th scope="col">Usable hosts</th>
+            <th scope="col">/24s</th>
+          </tr>
+        </thead>
+        <tbody>
+          {ALL_PREFIXES.map((r) => (
+            <tr>
+              <th scope="row">{hasPage.has(r.prefix) ? <a href={`/subnet/${r.prefix}/`}>/{r.prefix}</a> : `/${r.prefix}`}</th>
+              <td><code>{r.mask}</code></td>
+              <td><code>{r.wildcard}</code></td>
+              <td>{fmtInt(r.total)}</td>
+              <td>{fmtInt(r.usable)}{r.prefix >= 31 ? '*' : ''}</td>
+              <td>{per24Text(r)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p>
+        * A /31 has no network or broadcast address on point-to-point links (RFC 3021), so both of its addresses
+        are hosts; a /32 is a single host. Every other row is the address count minus two.
+      </p>
+
+      <h2>Reading the table</h2>
+      <ul>
+        <li>
+          <strong>Addresses</strong> is 2 raised to the number of host bits (32 minus the prefix). Lengthen the
+          prefix by one and the block halves; shorten it by one and it doubles.
+        </li>
+        <li>
+          <strong>Usable hosts</strong> subtracts the network address (host bits all 0) and the broadcast address
+          (host bits all 1). Cloud providers keep a few more: AWS and Azure reserve 5 addresses per subnet, Google
+          Cloud 4.
+        </li>
+        <li>
+          <strong>Wildcard</strong> is the mask with every bit flipped, the form Cisco ACLs and OSPF network
+          statements expect. 255.255.255.0 becomes 0.0.0.255.
+        </li>
+        <li>
+          <strong>/24s</strong> shows how many 256-address networks the block spans, or what fraction of one it
+          takes up. A /22 is four /24s; a /26 is a quarter of one.
+        </li>
+      </ul>
+
+      <h2>Masks that are easy to mix up</h2>
+      <p>
+        Only nine values can appear in a mask octet: 0, 128, 192, 224, 240, 248, 252, 254 and 255, because a mask
+        is a run of 1-bits followed by 0-bits. A mask like 255.255.0.255 is not valid. Within one octet the step
+        between subnet start addresses is 256 minus the mask value: /26 (192) steps by 64, /27 (224) by 32,
+        /28 (240) by 16.
+      </p>
+
+      <h2>Special-purpose IPv4 ranges</h2>
+      <table>
+        <thead>
+          <tr><th scope="col">Range</th><th scope="col">Size</th><th scope="col">Used for</th></tr>
+        </thead>
+        <tbody>
+          {SPECIAL.map((s) => (
+            <tr>
+              <td><code>{s.cidr}</code></td>
+              <td>{hasPage.has(s.p) ? <a href={`/subnet/${s.p}/`}>/{s.p}</a> : `/${s.p}`}</td>
+              <td>{s.use}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+
+      <h2>Check a specific address</h2>
+      <p>
+        The table gives sizes. To find the network, broadcast and host range for an actual address, such as
+        which subnet 10.40.7.19/21 belongs to, use the <a href="/tools/subnet-calculator/">subnet calculator</a>.
+        It runs in your browser and also covers IPv6 prefixes.
+      </p>
+    </article>
+
+    <RelatedTools slugs={['subnet-calculator', 'what-is-my-ip', 'number-base-converter', 'whois-lookup']} />
+  </main>
+</BaseLayout>
+
+<style>
+  .sn-table th[scope='row'] {
+    font-weight: 600;
+    border-bottom-color: var(--border);
+  }
+  .sn-table td,
+  .sn-table th {
+    white-space: nowrap;
+  }
+</style>

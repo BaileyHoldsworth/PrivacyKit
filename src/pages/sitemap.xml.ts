@@ -9,6 +9,8 @@ import { BASE_PRESETS } from '../data/base-presets';
 import { TIMEZONE_PAIRS } from '../data/timezone-pairs';
 import { CHMOD_MODES } from '../data/chmod-modes';
 import { WEEK_YEARS } from '../data/week-years';
+import { PAGE_PREFIXES, SUBNET_UPDATED } from '../data/subnets';
+import { PORTS, PORTS_UPDATED } from '../data/ports';
 
 /**
  * Hand-rolled sitemap so <lastmod> only ever comes from truthful per-entry
@@ -80,6 +82,10 @@ export const GET: APIRoute = async () => {
     ...TIMEZONE_PAIRS.map((p) => ({ path: `/time/${p.slug}/` })),
     ...CHMOD_MODES.map((m) => ({ path: `/chmod/${m.mode}/` })),
     ...WEEK_YEARS.map((y) => ({ path: `/week-numbers/${y}/` })),
+    { path: '/subnet/', lastmod: SUBNET_UPDATED },
+    ...PAGE_PREFIXES.map((p) => ({ path: `/subnet/${p}/`, lastmod: SUBNET_UPDATED })),
+    { path: '/port/', lastmod: PORTS_UPDATED },
+    ...PORTS.map((p) => ({ path: `/port/${p.port}/`, lastmod: PORTS_UPDATED })),
   ];
 
   const urls = entries

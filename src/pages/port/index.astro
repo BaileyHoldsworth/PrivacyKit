@@ -1,0 +1,130 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Breadcrumbs from '../../components/Breadcrumbs.astro';
+import RelatedTools from '../../components/RelatedTools.astro';
+import { breadcrumbLd } from '../../lib/jsonld';
+import { techArticleLd, fitTitle, fitDescription } from '../../lib/reference';
+import { PORTS, PORT_GROUPS, PORTS_UPDATED, type FirewallMode } from '../../data/ports';
+
+const path = '/port/';
+const crumbs = [
+  { name: 'Home', path: '/' },
+  { name: 'Port numbers', path },
+];
+const title = fitTitle(['Common Port Numbers: TCP and UDP Ports List'], path);
+const description = fitDescription(
+  `A reference list of ${PORTS.length} commonly used TCP and UDP port numbers, grouped by use, with the service, protocol`,
+  [' and whether each one should face the internet.', ' and exposure advice.'],
+  path,
+);
+const groups = PORT_GROUPS.map((g) => ({
+  ...g,
+  ports: PORTS.filter((p) => p.group === g.key).sort((a, b) => a.port - b.port),
+}));
+const EXPOSE: Record<FirewallMode, string> = {
+  open: 'Yes, when serving it',
+  trusted: 'Trusted addresses only',
+  lan: 'Local network only',
+  internal: 'Internal hosts only',
+  block: 'No',
+  none: 'Nothing to open',
+};
+---
+
+<BaseLayout
+  title={title}
+  description={description}
+  path={path}
+  jsonLd={[
+    techArticleLd({ headline: 'Common port numbers', description, path, updated: PORTS_UPDATED, about: 'TCP and UDP port numbers' }),
+    breadcrumbLd(crumbs),
+  ]}
+>
+  <main class="container tool-page">
+    <Breadcrumbs crumbs={crumbs} />
+    <h1>Common Port Numbers <span class="page-count">{PORTS.length}</span></h1>
+    <p class="tool-lede">
+      A port number tells a machine which service a connection is for: 22 for SSH, 80 and 443 for the web, 3389
+      for Remote Desktop. These are the {PORTS.length} ports people look up most, grouped by what they do, each
+      with its own page on security and how to check it.
+    </p>
+    <nav class="index-jump" aria-label="Jump to group">
+      {groups.map((g) => <a href={`#${g.key}`}>{g.name}</a>)}
+    </nav>
+
+    <article class="prose tool-content">
+      {groups.map((g) => (
+        <section aria-labelledby={g.key}>
+          <h2 id={g.key} class="pt-group">{g.name}</h2>
+          <p>{g.blurb}</p>
+          <table class="pt-table">
+            <thead>
+              <tr>
+                <th scope="col">Port</th>
+                <th scope="col">Service</th>
+                <th scope="col">Protocol</th>
+                <th scope="col">Internet-facing</th>
+              </tr>
+            </thead>
+            <tbody>
+              {g.ports.map((p) => (
+                <tr>
+                  <th scope="row"><a href={`/port/${p.port}/`}>{p.port}</a></th>
+                  <td>{p.short === p.service ? p.service : <>{p.short}<span class="pt-sub">{p.service}</span></>}</td>
+                  <td>{p.transports.join(', ')}</td>
+                  <td>{EXPOSE[p.fw]}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </section>
+      ))}
+
+      <h2>Well-known, registered and dynamic ports</h2>
+      <p>
+        Port numbers run from 0 to 65535 for TCP and, separately, for UDP. RFC 6335 splits them into three ranges.
+        Ports 0 to 1023 are the well-known or system ports, which IANA assigns for core protocols such as SSH, DNS
+        and HTTPS; on Linux a process needs root or a capability to bind them. Ports 1024 to 49151 are registered
+        ports, assigned on request to products like MySQL (3306) and RDP (3389), although plenty of software uses
+        numbers in this range without registering them. Ports 49152 to 65535 are dynamic or private: IANA never
+        assigns them, operating systems draw temporary client ports from them, and WireGuard's 51820 lives here by
+        convention.
+      </p>
+
+      <h2>Reading the Internet-facing column</h2>
+      <ul>
+        <li><strong>Yes, when serving it</strong>: the port exists to be reached from anywhere, as long as you actually run that public service.</li>
+        <li><strong>Trusted addresses only</strong>: administration and partner services; allow your own ranges or reach them over a VPN.</li>
+        <li><strong>Internal hosts only</strong>: databases, caches and control planes that only application servers should touch.</li>
+        <li><strong>Local network only</strong>: discovery, printing and LAN services that should stop at your router.</li>
+        <li><strong>No</strong>: legacy or dangerous services to switch off or block outright.</li>
+      </ul>
+
+      <h2>Checking which ports a machine is listening on</h2>
+      <p>
+        To list every listening port with its program, run <code>sudo lsof -nP -iTCP -sTCP:LISTEN</code> on macOS,
+        <code>sudo ss -ltnup</code> on Linux, or <code>Get-NetTCPConnection -State Listen</code> in PowerShell on
+        Windows. Each port page above gives the exact command for that number, plus ufw, firewalld and Windows
+        firewall rules. When you write a rule that names a network, the <a href="/subnet/">subnet mask cheat
+        sheet</a> shows how many addresses a range like 192.168.1.0/24 covers.
+      </p>
+    </article>
+
+    <RelatedTools slugs={['what-is-my-ip', 'subnet-calculator', 'dns-lookup', 'whois-lookup']} />
+  </main>
+</BaseLayout>
+
+<style>
+  .pt-group {
+    scroll-margin-top: calc(var(--header-h) + var(--s-4));
+  }
+  .pt-table th[scope='row'] {
+    border-bottom-color: var(--border);
+    font-variant-numeric: tabular-nums;
+  }
+  .pt-sub {
+    display: block;
+    font-size: 0.82rem;
+    color: var(--text-faint);
+  }
+</style>
