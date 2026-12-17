@@ -1,0 +1,133 @@
+<div class="tool" data-tool="age-calculator">
+  <div class="field-row">
+    <div class="field age-f">
+      <label for="age-dob">Date of birth</label>
+      <input id="age-dob" class="pane" type="date" min="0001-01-01" max="9999-12-31" />
+    </div>
+    <div class="field age-f">
+      <label for="age-time">Time of birth (optional)</label>
+      <input id="age-time" class="pane" type="time" />
+    </div>
+  </div>
+  <div class="field-row">
+    <div class="field age-f">
+      <label for="age-on">Age on this date</label>
+      <input id="age-on" class="pane" type="date" min="0001-01-01" max="9999-12-31" />
+    </div>
+    <button id="age-today" class="btn age-today" type="button">Today</button>
+  </div>
+
+  <fieldset id="age-rule" class="age-rule" hidden>
+    <legend id="age-rule-intro" class="field-hint">Born on 29 February. In years without that date, count the birthday on:</legend>
+    <div class="field-row age-radios">
+      <label class="checkbox-row"><input type="radio" name="age-rule" value="last" checked /> the last day of the month (28 February)</label>
+      <label class="checkbox-row"><input type="radio" name="age-rule" value="next" /> the 1st of the next month (1 March)</label>
+    </div>
+  </fieldset>
+
+  <p id="age-error" class="field-error" role="alert"></p>
+
+  <div class="pane-group">
+    <div class="pane-toolbar">
+      <span class="pane-label">Exact age</span>
+      <button class="btn btn-ghost btn-sm" type="button" data-copy-target="#age-big">Copy</button>
+    </div>
+    <div class="age-result" aria-live="polite">
+      <p id="age-big" class="age-big">–</p>
+      <p id="age-sub" class="field-hint">Enter a date of birth to see the exact age.</p>
+    </div>
+  </div>
+
+  <div class="stat-row" aria-live="polite">
+    <div class="stat"><div class="stat-label">In months</div><div class="stat-value" id="age-months">–</div></div>
+    <div class="stat"><div class="stat-label">In weeks</div><div class="stat-value" id="age-weeks">–</div></div>
+    <div class="stat"><div class="stat-label">In days</div><div class="stat-value" id="age-days">–</div></div>
+    <div class="stat">
+      <div class="stat-label" id="age-hours-label">Hours lived</div>
+      <div class="stat-value" id="age-hours">–</div>
+    </div>
+  </div>
+
+  <ul class="result-list" aria-live="polite">
+    <li>
+      <span class="badge">Born on</span>
+      <code id="age-born" class="age-val">–</code>
+      <button class="btn btn-ghost btn-sm" type="button" data-copy-target="#age-born" aria-label="Copy birth weekday and date">Copy</button>
+    </li>
+    <li>
+      <span class="badge" id="age-next-label">Next birthday</span>
+      <code id="age-next" class="age-val">–</code>
+      <button class="btn btn-ghost btn-sm" type="button" data-copy-target="#age-next" aria-label="Copy next birthday">Copy</button>
+    </li>
+    <li>
+      <span class="badge">Next round number</span>
+      <code id="age-milestone" class="age-val">–</code>
+      <button class="btn btn-ghost btn-sm" type="button" data-copy-target="#age-milestone" aria-label="Copy next round-number day">Copy</button>
+    </li>
+  </ul>
+  <p id="age-note" class="field-hint" aria-live="polite"></p>
+</div>
+
+<style>
+  .age-f {
+    flex: 1 1 12rem;
+    min-width: 0;
+  }
+
+  .age-today {
+    flex: 0 0 auto;
+  }
+
+  .age-rule {
+    border: none;
+    padding: 0;
+    margin: 0;
+  }
+
+  .age-rule legend {
+    padding: 0 0 var(--s-2);
+  }
+
+  .age-radios {
+    gap: var(--s-2) var(--s-5);
+  }
+
+  .age-result {
+    border: 1px solid var(--border);
+    border-radius: var(--r-m);
+    background: var(--bg-inset);
+    padding: var(--s-4) var(--s-4) var(--s-3);
+  }
+
+  .age-big {
+    font-family: var(--font-display);
+    font-size: clamp(1.6rem, 6vw, 2.4rem);
+    line-height: 1.15;
+    letter-spacing: -0.01em;
+    color: var(--text);
+    font-variant-numeric: lining-nums;
+    margin-bottom: var(--s-1);
+  }
+
+  .age-val {
+    flex: 1;
+  }
+
+  @media (max-width: 560px) {
+    .result-list li {
+      flex-wrap: wrap;
+      row-gap: var(--s-1);
+    }
+
+    .result-list .btn {
+      margin-left: auto;
+    }
+
+    .age-val {
+      flex: 1 1 100%;
+      order: 3;
+    }
+  }
+</style>
+
+<script src="./client.ts"></script>
