@@ -16,11 +16,13 @@ keywords:
   - canonical tag generator
 icon: tags
 related:
+  - serp-snippet-preview
+  - open-graph-preview
+  - robots-txt-generator
   - favicon-generator
   - slug-generator
   - html-entities
   - url-cleaner
-  - word-counter
 privacy: local
 popular: false
 updated: 2026-12-17
@@ -119,6 +121,6 @@ The Open Graph fields follow the [Open Graph protocol](https://ogp.me/). Link-pr
 
 ## Use cases & limitations
 
-Reach for it when launching a page, building a CMS template, or auditing a page whose shared links show the wrong picture. Developers can paste the output into a layout and swap the values for template variables. Make the URL part with the [slug generator](/tools/slug-generator/) and the tab icons with the [favicon generator](/tools/favicon-generator/).
+Reach for it when launching a page, building a CMS template, or auditing a page whose shared links show the wrong picture. Developers can paste the output into a layout and swap the values for template variables, and the [slug generator](/tools/slug-generator/) makes the URL part. Before publishing, check the result in the [Google SERP preview](/tools/serp-snippet-preview/) and the [Open Graph preview](/tools/open-graph-preview/), which draws the cards Facebook, X and LinkedIn will show.
 
 The tool writes tags; it does not visit your site. It cannot confirm that the image exists, that the canonical URL returns 200, or that the page has no conflicting tags further down the `<head>`. Pixel figures are estimates: Google changes its layout, scales text on some devices, and rewrites titles it judges unhelpful, so treat 600 px as a guide rather than a promise. Structured data, hreflang and favicon links are outside its scope.

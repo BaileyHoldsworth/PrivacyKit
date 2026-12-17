@@ -17,6 +17,7 @@ keywords:
 icon: browser-share
 related:
   - meta-tag-generator
+  - serp-snippet-preview
   - robots-txt-generator
   - image-resizer
   - image-cropper
