@@ -1,0 +1,308 @@
+---
+// Defaults are converted at build time with the client's own functions, so the
+// result, the full unit table and the transfer time are in the HTML before JS.
+import { UNITS, SPEEDS, UNIT, convert, tableHtml, tableText, transfer, othersHtml } from './client';
+
+const D = { value: '2,500', from: 'MB', to: 'GB' };
+const T = { size: '50', sizeUnit: 'GB', speed: '100', speedUnit: 'Mbps', overhead: 0 };
+const c = convert(D.value, D.from, D.to);
+const t = transfer(T.size, T.sizeUnit, T.speed, T.speedUnit, T.overhead);
+
+const groups = [
+  { label: 'Decimal (powers of 1,000)', units: UNITS.filter((u) => u.group === 'decimal') },
+  { label: 'Binary (powers of 1,024)', units: UNITS.filter((u) => u.group === 'binary') },
+  { label: 'Bits', units: UNITS.filter((u) => u.group === 'bits') },
+];
+const overheads = [
+  { value: 0, label: 'None (full line rate)' },
+  { value: 5, label: '5% (TCP/IP on Ethernet)' },
+  { value: 10, label: '10%' },
+  { value: 25, label: '25% (busy Wi-Fi)' },
+];
+---
+
+<div class="tool" data-tool="data-size-converter">
+  <div class="field-row dsc-row">
+    <div class="field dsc-value">
+      <label for="dsc-value">Value</label>
+      <input
+        id="dsc-value"
+        class="pane pane-mono"
+        type="text"
+        inputmode="decimal"
+        autocomplete="off"
+        spellcheck="false"
+        maxlength="60"
+        value={D.value}
+        placeholder="e.g. 1500"
+        aria-describedby="dsc-error"
+      />
+    </div>
+    <div class="field dsc-unit">
+      <label for="dsc-from">From</label>
+      <select id="dsc-from" class="select">
+        {
+          groups.map((g) => (
+            <optgroup label={g.label}>
+              {g.units.map((u) => (
+                <option value={u.id} selected={u.id === D.from}>
+                  {u.symbol} ({u.name})
+                </option>
+              ))}
+            </optgroup>
+          ))
+        }
+      </select>
+    </div>
+    <button id="dsc-swap" class="btn dsc-swap" type="button" aria-label="Swap the from and to units" disabled>Swap</button>
+    <div class="field dsc-unit">
+      <label for="dsc-to">To</label>
+      <select id="dsc-to" class="select">
+        {
+          groups.map((g) => (
+            <optgroup label={g.label}>
+              {g.units.map((u) => (
+                <option value={u.id} selected={u.id === D.to}>
+                  {u.symbol} ({u.name})
+                </option>
+              ))}
+            </optgroup>
+          ))
+        }
+      </select>
+    </div>
+  </div>
+  <p id="dsc-error" class="field-error" role="alert"></p>
+
+  <div class="pane-group">
+    <div class="pane-toolbar">
+      <span class="pane-label">Result</span>
+      <div class="pane-actions">
+        <button class="btn btn-ghost btn-sm" type="button" data-copy-target="#dsc-copy-value">Copy</button>
+      </div>
+    </div>
+    <div class="pane dsc-result" aria-live="polite">
+      <p id="dsc-result-from" class="dsc-eq">{`${c.input} ${UNIT.get(D.from)!.symbol} =${c.exact ? '' : ' about'}`}</p>
+      <p class="dsc-big"><span id="dsc-result">{c.value}</span> <span id="dsc-result-unit">{UNIT.get(D.to)!.symbol}</span></p>
+      <span id="dsc-copy-value" hidden>{`${c.value.replace(/,/g, '')} ${UNIT.get(D.to)!.symbol}`}</span>
+      <p id="dsc-twin" class="dsc-twin">{c.twin}</p>
+    </div>
+    <p id="dsc-bytes" class="field-hint dsc-note">{c.bytes}</p>
+    <p id="dsc-drive" class="field-hint dsc-note">{c.drive}</p>
+  </div>
+
+  <div class="pane-group">
+    <div class="pane-toolbar">
+      <span class="pane-label" id="dsc-table-label">The same amount in every unit</span>
+      <div class="pane-actions">
+        <button id="dsc-copy-table" class="btn btn-ghost btn-sm" type="button" data-copy-target="#dsc-table-text">Copy</button>
+      </div>
+    </div>
+    <div class="dsc-table-wrap">
+      <table class="dsc-table" aria-labelledby="dsc-table-label">
+        <tbody id="dsc-table-body" set:html={tableHtml(c)} />
+      </table>
+    </div>
+    <pre id="dsc-table-text" hidden>{tableText(c)}</pre>
+  </div>
+
+  <div class="pane-group dsc-transfer" role="group" aria-labelledby="dsc-t-label">
+    <span class="pane-label dsc-t-title" id="dsc-t-label">Transfer time</span>
+    <div class="field-row">
+      <div class="field dsc-value">
+        <label for="dsc-t-size">File size</label>
+        <input id="dsc-t-size" class="pane pane-mono" type="text" inputmode="decimal" autocomplete="off" value={T.size} />
+      </div>
+      <div class="field dsc-unit">
+        <label for="dsc-t-size-unit">Size unit</label>
+        <select id="dsc-t-size-unit" class="select">
+          {
+            groups.map((g) => (
+              <optgroup label={g.label}>
+                {g.units.map((u) => (
+                  <option value={u.id} selected={u.id === T.sizeUnit}>
+                    {u.symbol}
+                  </option>
+                ))}
+              </optgroup>
+            ))
+          }
+        </select>
+      </div>
+      <div class="field dsc-value">
+        <label for="dsc-t-speed">Connection speed</label>
+        <input id="dsc-t-speed" class="pane pane-mono" type="text" inputmode="decimal" autocomplete="off" value={T.speed} />
+      </div>
+      <div class="field dsc-unit">
+        <label for="dsc-t-speed-unit">Speed unit</label>
+        <select id="dsc-t-speed-unit" class="select">
+          {SPEEDS.map((s) => <option value={s.id} selected={s.id === T.speedUnit}>{s.label}</option>)}
+        </select>
+      </div>
+      <div class="field dsc-unit">
+        <label for="dsc-t-overhead">Overhead</label>
+        <select id="dsc-t-overhead" class="select">
+          {overheads.map((o) => <option value={o.value} selected={o.value === T.overhead}>{o.label}</option>)}
+        </select>
+      </div>
+    </div>
+    <p id="dsc-t-error" class="field-error" role="alert"></p>
+    <div class="pane dsc-result" aria-live="polite">
+      <p class="dsc-eq">Download or upload time, <span id="dsc-t-overhead-note">at full line rate</span></p>
+      <p id="dsc-t-time" class="dsc-big">{t.time}</p>
+      <p class="dsc-twin"><span id="dsc-t-seconds">{t.seconds}</span> <span id="dsc-t-rate">{t.rate}</span></p>
+    </div>
+    <div class="dsc-table-wrap">
+      <table class="dsc-table dsc-speeds">
+        <caption>The same file at common connection speeds</caption>
+        <tbody id="dsc-t-others" set:html={othersHtml(t)} />
+      </table>
+    </div>
+  </div>
+</div>
+
+<style is:global>
+  .tool[data-tool='data-size-converter'] .dsc-row {
+    align-items: end;
+  }
+
+  .tool[data-tool='data-size-converter'] .dsc-value {
+    flex: 1 1 8rem;
+    min-width: 0;
+  }
+
+  .tool[data-tool='data-size-converter'] .dsc-unit {
+    flex: 1 1 11rem;
+    min-width: 0;
+  }
+
+  .tool[data-tool='data-size-converter'] .dsc-unit .select {
+    width: 100%;
+  }
+
+  .tool[data-tool='data-size-converter'] .dsc-swap {
+    flex: 0 0 auto;
+  }
+
+  .tool[data-tool='data-size-converter'] .dsc-result {
+    resize: none;
+    display: flex;
+    flex-direction: column;
+    gap: var(--s-1);
+  }
+
+  .tool[data-tool='data-size-converter'] .dsc-eq {
+    margin: 0;
+    font-family: var(--font-mono);
+    font-size: 0.88rem;
+    color: var(--text-muted);
+    overflow-wrap: anywhere;
+  }
+
+  .tool[data-tool='data-size-converter'] .dsc-big {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: clamp(1.8rem, 7vw, 2.8rem);
+    line-height: 1.1;
+    letter-spacing: -0.01em;
+    color: var(--text);
+    font-variant-numeric: lining-nums tabular-nums;
+    overflow-wrap: anywhere;
+  }
+
+  .tool[data-tool='data-size-converter'] .dsc-twin {
+    margin: var(--s-1) 0 0;
+    font-size: 0.88rem;
+    line-height: 1.5;
+    color: var(--text-body);
+  }
+
+  .tool[data-tool='data-size-converter'] .dsc-twin:empty,
+  .tool[data-tool='data-size-converter'] .dsc-note:empty {
+    display: none;
+  }
+
+  .tool[data-tool='data-size-converter'] .dsc-note {
+    margin: 0;
+  }
+
+  .tool[data-tool='data-size-converter'] .dsc-table-wrap {
+    border: 1px solid var(--border);
+    border-radius: var(--r-m);
+    background: var(--bg-inset);
+    overflow-x: auto;
+  }
+
+  .tool[data-tool='data-size-converter'] .dsc-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.88rem;
+  }
+
+  .tool[data-tool='data-size-converter'] .dsc-table caption {
+    caption-side: top;
+    text-align: left;
+    padding: 0.55rem 0.8rem;
+    font-size: 0.8rem;
+    color: var(--text-faint);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .tool[data-tool='data-size-converter'] .dsc-table th,
+  .tool[data-tool='data-size-converter'] .dsc-table td {
+    padding: 0.4rem 0.8rem;
+    border-bottom: 1px solid var(--border);
+    text-align: left;
+    font-weight: 500;
+  }
+
+  .tool[data-tool='data-size-converter'] .dsc-table tr:last-child th,
+  .tool[data-tool='data-size-converter'] .dsc-table tr:last-child td {
+    border-bottom: none;
+  }
+
+  .tool[data-tool='data-size-converter'] .dsc-table td {
+    text-align: right;
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    color: var(--text);
+    overflow-wrap: anywhere;
+  }
+
+  .tool[data-tool='data-size-converter'] .dsc-table tbody th {
+    color: var(--text-muted);
+    white-space: nowrap;
+    width: 5.5rem;
+  }
+
+  .tool[data-tool='data-size-converter'] .dsc-table abbr {
+    text-decoration: none;
+  }
+
+  .tool[data-tool='data-size-converter'] .dsc-table .dsc-group th {
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--text-faint);
+    padding-top: 0.7rem;
+    background: var(--bg-raised);
+  }
+
+  .tool[data-tool='data-size-converter'] .dsc-table tr.is-current th,
+  .tool[data-tool='data-size-converter'] .dsc-table tr.is-current td {
+    background: var(--accent-subtle);
+    color: var(--accent);
+    font-weight: 600;
+  }
+
+  .tool[data-tool='data-size-converter'] .dsc-transfer {
+    border-top: 1px solid var(--border);
+    padding-top: var(--s-5);
+    gap: var(--s-3);
+  }
+
+  .tool[data-tool='data-size-converter'] .dsc-t-title {
+    font-size: 0.95rem;
+  }
+</style>
+
+<script src="./client.ts"></script>
