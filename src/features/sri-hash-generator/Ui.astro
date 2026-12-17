@@ -1,0 +1,207 @@
+---
+const sample = "document.title='Hobart';";
+---
+
+<div class="tool" data-tool="sri-hash-generator">
+  <div class="action-row" role="group" aria-label="Where the file comes from">
+    <button id="sri-tab-text" class="btn btn-primary btn-sm" type="button" aria-pressed="true" aria-controls="sri-panel-text">Paste contents</button>
+    <button id="sri-tab-file" class="btn btn-sm" type="button" aria-pressed="false" aria-controls="sri-panel-file">File</button>
+    <button id="sri-tab-url" class="btn btn-sm" type="button" aria-pressed="false" aria-controls="sri-panel-url">URL</button>
+  </div>
+
+  <div id="sri-panel-text" class="pane-group">
+    <label class="pane-label" for="sri-text">File contents</label>
+    <textarea
+      id="sri-text"
+      class="pane pane-mono"
+      rows="5"
+      spellcheck="false"
+      autocomplete="off"
+      aria-describedby="sri-text-hint">{sample}</textarea>
+    <p id="sri-text-hint" class="field-hint">Hashed as UTF-8. Browsers turn line breaks in a text box into LF, so for a file saved with Windows (CRLF) line endings, use the File option instead.</p>
+  </div>
+
+  <div id="sri-panel-file" class="pane-group" hidden>
+    <div
+      id="sri-drop"
+      class="dropzone"
+      tabindex="0"
+      role="button"
+      aria-label="Choose a file to hash. Press Enter to browse, or drop a file here."
+    >
+      <strong>Drop a .js or .css file here, or click to browse</strong><br />
+      <span class="field-hint">Read and hashed on this device; it is never uploaded</span>
+    </div>
+  </div>
+
+  <div id="sri-panel-url" class="pane-group" hidden>
+    <label class="pane-label" for="sri-url">File URL</label>
+    <div class="sri-url-row">
+      <input
+        id="sri-url"
+        class="pane pane-mono"
+        type="url"
+        inputmode="url"
+        placeholder="https://cdn.example.com/lib.min.js"
+        autocomplete="off"
+        spellcheck="false"
+        aria-describedby="sri-url-hint"
+      />
+      <button id="sri-fetch" class="btn btn-primary" type="button">Fetch and hash</button>
+    </div>
+    <p id="sri-url-hint" class="field-hint">Your browser requests the file directly from that server, exactly as a page using it would; nothing passes through PrivacyKit. It only works when the server allows cross-origin reads (CORS), which a cross-origin SRI tag needs anyway.</p>
+  </div>
+
+  <p id="sri-error" class="field-error" role="alert"></p>
+
+  <fieldset class="sri-fieldset">
+    <legend class="pane-label">Hash algorithms</legend>
+    <div class="field-row">
+      <label class="checkbox-row"><input type="checkbox" id="sri-alg-256" /> SHA-256</label>
+      <label class="checkbox-row"><input type="checkbox" id="sri-alg-384" checked /> SHA-384 (recommended)</label>
+      <label class="checkbox-row"><input type="checkbox" id="sri-alg-512" /> SHA-512</label>
+    </div>
+  </fieldset>
+
+  <div class="field-row">
+    <div class="field sri-grow">
+      <label for="sri-src">URL to put in the tag</label>
+      <input id="sri-src" class="pane pane-mono" type="text" value="https://cdn.example.com/title.js" spellcheck="false" autocomplete="off" />
+    </div>
+    <div class="field">
+      <label for="sri-kind">Tag</label>
+      <select id="sri-kind" class="select">
+        <option value="auto" selected>Auto (from extension)</option>
+        <option value="script">Classic script</option>
+        <option value="module">Module script</option>
+        <option value="style">Stylesheet link</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="sri-cors">crossorigin</label>
+      <select id="sri-cors" class="select">
+        <option value="anonymous" selected>anonymous</option>
+        <option value="use-credentials">use-credentials</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="stat-row" aria-live="polite">
+    <div class="stat">
+      <div class="stat-label">Source</div>
+      <div class="stat-value sri-small" id="sri-st-src">Pasted text</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Size</div>
+      <div class="stat-value" id="sri-st-size">24 B</div>
+    </div>
+  </div>
+
+  <div class="pane-group">
+    <div class="pane-toolbar">
+      <label class="pane-label" for="sri-integrity">integrity attribute value</label>
+      <div class="pane-actions">
+        <button class="btn btn-ghost btn-sm" type="button" data-copy-target="#sri-integrity">Copy</button>
+      </div>
+    </div>
+    <input id="sri-integrity" class="pane pane-mono" type="text" readonly value="sha384-iAJgrja/hT/igvoPMCRK5tJ864xgzmVsKZobyYJcSoDHt7PBgxvXQ4VKiAsRqcNC" />
+  </div>
+
+  <div class="pane-group">
+    <div class="pane-toolbar">
+      <label class="pane-label" for="sri-tag">HTML tag</label>
+      <div class="pane-actions">
+        <button class="btn btn-ghost btn-sm" type="button" data-copy-target="#sri-tag">Copy</button>
+      </div>
+    </div>
+    <textarea id="sri-tag" class="pane pane-mono" rows="3" readonly spellcheck="false">&lt;script src="https://cdn.example.com/title.js" integrity="sha384-iAJgrja/hT/igvoPMCRK5tJ864xgzmVsKZobyYJcSoDHt7PBgxvXQ4VKiAsRqcNC" crossorigin="anonymous"&gt;&lt;/script&gt;</textarea>
+    <p id="sri-multi" class="field-hint" aria-live="polite"></p>
+  </div>
+
+  <div class="pane-group">
+    <div class="pane-toolbar">
+      <label class="pane-label" for="sri-verify">Check an existing integrity value against this file</label>
+    </div>
+    <input
+      id="sri-verify"
+      class="pane pane-mono"
+      type="text"
+      placeholder="sha384-… (paste the value from a tag, a CDN page or package docs)"
+      spellcheck="false"
+      autocomplete="off"
+      aria-describedby="sri-verdict"
+    />
+    <div id="sri-verdict" aria-live="polite"></div>
+  </div>
+</div>
+
+<style is:global>
+  .tool[data-tool='sri-hash-generator'] .sri-url-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-2);
+  }
+
+  .tool[data-tool='sri-hash-generator'] .sri-url-row .pane {
+    flex: 1 1 16rem;
+    min-width: 0;
+  }
+
+  .tool[data-tool='sri-hash-generator'] .sri-fieldset {
+    border: none;
+    padding: 0;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--s-2);
+  }
+
+  .tool[data-tool='sri-hash-generator'] .sri-fieldset legend {
+    padding: 0;
+    margin-bottom: var(--s-2);
+  }
+
+  .tool[data-tool='sri-hash-generator'] .sri-grow {
+    flex: 1 1 18rem;
+    min-width: 0;
+  }
+
+  .tool[data-tool='sri-hash-generator'] .sri-small {
+    font-size: 0.9rem;
+  }
+
+  .tool[data-tool='sri-hash-generator'] #sri-text {
+    min-height: 7rem;
+  }
+
+  .tool[data-tool='sri-hash-generator'] #sri-tag {
+    min-height: 5.5rem;
+    overflow-wrap: anywhere;
+  }
+
+  .tool[data-tool='sri-hash-generator'] #sri-multi:empty,
+  .tool[data-tool='sri-hash-generator'] #sri-verdict:empty {
+    display: none;
+  }
+
+  .tool[data-tool='sri-hash-generator'] #sri-verdict {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s-2);
+    font-size: 0.9rem;
+  }
+
+  .tool[data-tool='sri-hash-generator'] #sri-verdict p {
+    margin: 0;
+  }
+
+  .tool[data-tool='sri-hash-generator'] #sri-verdict ul {
+    margin: 0;
+  }
+
+  .tool[data-tool='sri-hash-generator'] #sri-verdict code {
+    overflow-wrap: anywhere;
+  }
+</style>
+
+<script src="./client.ts"></script>
