@@ -17,6 +17,8 @@ related:
   - business-days-calculator
   - hours-calculator
   - countdown-timer
+  - age-calculator
+  - countdown-to-date
 privacy: local
 popular: true
 updated: 2026-07-07

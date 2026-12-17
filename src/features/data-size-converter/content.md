@@ -22,6 +22,7 @@ related:
   - image-compressor
   - subnet-calculator
   - word-counter
+  - unit-converter
 privacy: local
 popular: false
 updated: 2026-12-17

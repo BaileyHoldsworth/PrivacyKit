@@ -21,6 +21,7 @@ related:
   - aspect-ratio-calculator
   - date-calculator
   - random-number-generator
+  - unit-converter
 privacy: local
 popular: false
 updated: 2026-12-17

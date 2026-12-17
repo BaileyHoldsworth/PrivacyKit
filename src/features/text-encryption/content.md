@@ -21,6 +21,7 @@ related:
   - hmac-generator
   - base64-encoder-decoder
   - text-redactor
+  - online-notepad
 privacy: local
 affiliateGroup: passwords
 popular: false

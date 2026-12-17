@@ -23,7 +23,7 @@ related:
   - what-is-my-browser
   - webcam-test
   - microphone-test
-  - browser-fingerprint
+  - typing-speed-test
 privacy: local
 popular: false
 updated: 2026-12-17
