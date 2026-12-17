@@ -1,0 +1,130 @@
+---
+import { TEMPLATES, GROUPS, DEFAULT_IDS, buildGitignore } from './templates';
+
+const initial = buildGitignore(DEFAULT_IDS, '', true);
+---
+
+<div class="tool" data-tool="gitignore-generator">
+  <div class="field-row gig-top">
+    <div class="field gig-grow">
+      <label for="gig-filter">Filter templates</label>
+      <input id="gig-filter" class="pane" type="search" placeholder="e.g. python, unity, jetbrains" autocomplete="off" spellcheck="false" />
+    </div>
+    <div class="action-row gig-bulk">
+      <button id="gig-none" class="btn btn-ghost btn-sm" type="button">Clear selection</button>
+      <button id="gig-reset" class="btn btn-ghost btn-sm" type="button">Back to defaults</button>
+    </div>
+  </div>
+
+  <div class="gig-groups">
+    {
+      GROUPS.map((g) => (
+        <fieldset class="gig-group" data-group={g}>
+          <legend class="pane-label">{g}</legend>
+          <div class="gig-options">
+            {TEMPLATES.filter((t) => t.group === g).map((t) => (
+              <label class="checkbox-row gig-option" data-search={`${t.name} ${t.id} ${t.keywords}`.toLowerCase()}>
+                <input type="checkbox" value={t.id} checked={DEFAULT_IDS.includes(t.id)} />
+                {t.name}
+              </label>
+            ))}
+          </div>
+        </fieldset>
+      ))
+    }
+    <p id="gig-no-match" class="field-hint" hidden>No template matches that filter. Add the pattern under Your own patterns instead.</p>
+  </div>
+
+  <div class="field">
+    <label for="gig-custom">Your own patterns</label>
+    <textarea
+      id="gig-custom"
+      class="pane pane-mono gig-custom"
+      rows="3"
+      spellcheck="false"
+      autocomplete="off"
+      placeholder={'/uploads/\n*.sqlite'}
+      aria-describedby="gig-custom-hint"></textarea>
+    <p id="gig-custom-hint" class="field-hint">One pattern per line; they are added at the end, under a Project-specific heading.</p>
+  </div>
+
+  <label class="checkbox-row"><input type="checkbox" id="gig-comments" checked /> Label each section with a comment</label>
+
+  <div class="pane-group">
+    <div class="pane-toolbar">
+      <label class="pane-label" for="gig-output">.gitignore</label>
+      <div class="pane-actions">
+        <button class="btn btn-ghost btn-sm" type="button" data-copy-target="#gig-output">Copy</button>
+        <button id="gig-download" class="btn btn-primary btn-sm" type="button">Download</button>
+      </div>
+    </div>
+    <textarea id="gig-output" class="pane pane-mono gig-output" rows="18" readonly spellcheck="false" placeholder="Pick at least one template">{initial.text}</textarea>
+    <div class="stat-row" aria-live="polite">
+      <div class="stat">
+        <div class="stat-label">Templates</div>
+        <div class="stat-value" id="gig-stat-templates">{DEFAULT_IDS.length}</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">Patterns</div>
+        <div class="stat-value" id="gig-stat-patterns">{initial.patterns}</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">Duplicates merged</div>
+        <div class="stat-value" id="gig-stat-dupes">{initial.duplicates}</div>
+      </div>
+    </div>
+    <p id="gig-status" class="field-hint" aria-live="polite">
+      Save the file in the root of your repository. If your browser saves it as gitignore.txt or without the leading dot, rename it to
+      .gitignore.
+    </p>
+  </div>
+</div>
+
+<style>
+  .gig-top {
+    justify-content: space-between;
+  }
+
+  .gig-grow {
+    flex: 1 1 16rem;
+  }
+
+  .gig-bulk {
+    padding-bottom: 0.2rem;
+  }
+
+  .gig-groups {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s-4);
+  }
+
+  .gig-group {
+    border: none;
+    margin: 0;
+    padding: 0;
+    min-width: 0;
+  }
+
+  .gig-group > legend {
+    padding: 0;
+    margin-bottom: var(--s-2);
+  }
+
+  .gig-options {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
+    gap: var(--s-2) var(--s-4);
+  }
+
+  .gig-custom {
+    min-height: 0;
+  }
+
+  .gig-output {
+    min-height: 18rem;
+    font-size: 0.82rem;
+  }
+</style>
+
+<script src="./client.ts"></script>
