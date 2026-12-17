@@ -1,0 +1,272 @@
+<div class="tool" data-tool="organize-pdf">
+  <div
+    id="opdf-dropzone"
+    class="dropzone"
+    tabindex="0"
+    role="button"
+    aria-label="Choose a PDF to rearrange. Press Enter to browse, or drag and drop one PDF onto this area."
+  >
+    <strong id="opdf-drop-title">Drop a PDF here or click to browse</strong><br />
+    <span class="field-hint">One file at a time, up to 200 MB. Pages are reordered and saved on this device.</span>
+  </div>
+
+  <div class="stat-row" aria-live="polite">
+    <div class="stat opdf-stat-file">
+      <div class="stat-label">File</div>
+      <div class="stat-value opdf-stat-name" id="opdf-stat-name">–</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Original pages</div>
+      <div class="stat-value" id="opdf-stat-orig">–</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Pages in new file</div>
+      <div class="stat-value" id="opdf-stat-out">–</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Deleted</div>
+      <div class="stat-value" id="opdf-stat-deleted">–</div>
+    </div>
+  </div>
+
+  <p id="opdf-error" class="field-error opdf-error" role="alert"></p>
+
+  <div class="pane-group">
+    <div class="opdf-toolbar" role="toolbar" aria-label="Actions for the selected pages" aria-controls="opdf-grid">
+      <span class="opdf-selinfo" id="opdf-selinfo" aria-live="polite">Select pages to act on them</span>
+      <div class="opdf-actions">
+        <button id="opdf-earlier" class="btn btn-sm" type="button" disabled>Move earlier</button>
+        <button id="opdf-later" class="btn btn-sm" type="button" disabled>Move later</button>
+        <button id="opdf-rleft" class="btn btn-sm" type="button" disabled>Rotate left</button>
+        <button id="opdf-rright" class="btn btn-sm" type="button" disabled>Rotate right</button>
+        <button id="opdf-dup" class="btn btn-sm" type="button" disabled>Duplicate</button>
+        <button id="opdf-delete" class="btn btn-sm opdf-delete" type="button" disabled>Delete</button>
+      </div>
+      <div class="opdf-actions">
+        <button id="opdf-all" class="btn btn-ghost btn-sm" type="button" disabled>Select all</button>
+        <button id="opdf-none" class="btn btn-ghost btn-sm" type="button" disabled>Select none</button>
+        <button id="opdf-undo" class="btn btn-ghost btn-sm" type="button" disabled>Undo</button>
+        <button id="opdf-reset" class="btn btn-ghost btn-sm" type="button" disabled>Start over</button>
+      </div>
+    </div>
+
+    <ol id="opdf-grid" class="opdf-grid" aria-label="Pages in their new order" aria-describedby="opdf-grid-hint">
+      <li class="opdf-empty">
+        Your pages appear here in order. Drag them into place, or select some and use the buttons above to move, turn,
+        copy or remove them.
+      </li>
+    </ol>
+    <span id="opdf-grid-hint" class="field-hint">
+      Click or press Space to select a page; Shift+click selects a run. Arrow keys move between pages. Shortcuts:
+      <kbd>Delete</kbd> removes, <kbd>R</kbd> rotates right (<kbd>Shift</kbd>+<kbd>R</kbd> left), <kbd>D</kbd>
+      duplicates, <kbd>Alt</kbd>+arrow moves the selection, and <kbd>Ctrl</kbd>+<kbd>Z</kbd> undoes.
+    </span>
+  </div>
+
+  <div class="action-row">
+    <button id="opdf-save" class="btn btn-primary" type="button" disabled>Save new PDF</button>
+    <button id="opdf-clear" class="btn btn-ghost" type="button" disabled>Clear</button>
+  </div>
+
+  <p id="opdf-status" class="field-hint" aria-live="polite">Open a PDF to rearrange, rotate, duplicate or delete its pages.</p>
+  <p id="opdf-announce" class="visually-hidden" aria-live="assertive"></p>
+</div>
+
+<style>
+  .dropzone.is-compact {
+    padding: var(--s-4) var(--s-5);
+  }
+
+  .opdf-error:empty {
+    display: none;
+  }
+
+  .opdf-stat-name {
+    font-size: 0.95rem;
+  }
+
+  @media (max-width: 560px) {
+    .opdf-stat-file {
+      grid-column: 1 / -1;
+    }
+  }
+
+  .opdf-toolbar {
+    position: sticky;
+    top: calc(var(--header-h) + var(--s-2));
+    z-index: 2;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--s-2) var(--s-3);
+    padding: var(--s-2) var(--s-3);
+    background: var(--bg-raised);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--r-m);
+  }
+
+  /* On a phone the toolbar would cover half the screen if it stuck. */
+  @media (max-width: 560px) {
+    .opdf-toolbar {
+      position: static;
+    }
+  }
+
+  .opdf-selinfo {
+    flex-basis: 100%;
+    font-size: 0.84rem;
+    font-weight: 600;
+    color: var(--text);
+  }
+
+  .opdf-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-1);
+  }
+
+  .opdf-delete:not(:disabled) {
+    color: var(--danger);
+    border-color: var(--danger);
+  }
+
+  .opdf-grid {
+    list-style: none;
+    margin: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(7.5rem, 1fr));
+    gap: var(--s-3);
+    align-items: start;
+    padding: var(--s-3);
+    background: var(--bg-inset);
+    border: 1px solid var(--border);
+    border-radius: var(--r-m);
+  }
+
+  @media (max-width: 560px) {
+    .opdf-grid {
+      grid-template-columns: repeat(auto-fill, minmax(6.25rem, 1fr));
+      gap: var(--s-2);
+      padding: var(--s-2);
+    }
+  }
+
+  .opdf-empty {
+    grid-column: 1 / -1;
+    padding: var(--s-5) var(--s-3);
+    text-align: center;
+    color: var(--text-muted);
+    font-size: 0.9rem;
+  }
+
+  .opdf-grid :global(.opdf-item) {
+    position: relative;
+  }
+
+  .opdf-grid :global(.opdf-card) {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s-1);
+    width: 100%;
+    padding: var(--s-1);
+    background: none;
+    border: 1px solid transparent;
+    border-radius: var(--r-m);
+    color: var(--text-muted);
+    font: inherit;
+    font-size: 0.78rem;
+    text-align: left;
+    cursor: pointer;
+    transition: border-color var(--dur-ui) var(--ease-ui);
+  }
+
+  .opdf-grid :global(.opdf-card:hover) {
+    border-color: var(--border-strong);
+  }
+
+  .opdf-grid :global(.opdf-card:focus-visible) {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+  }
+
+  .opdf-grid :global(.opdf-card[aria-pressed='true']) {
+    border-color: var(--accent);
+    background: var(--accent-subtle);
+  }
+
+  .opdf-grid :global(.opdf-item.is-dragging) {
+    opacity: 0.45;
+  }
+
+  .opdf-grid :global(.opdf-item.drop-before)::before,
+  .opdf-grid :global(.opdf-item.drop-after)::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 3px;
+    border-radius: 2px;
+    background: var(--accent);
+  }
+
+  .opdf-grid :global(.opdf-item.drop-before)::before {
+    left: calc(-1 * var(--s-2));
+  }
+
+  .opdf-grid :global(.opdf-item.drop-after)::after {
+    right: calc(-1 * var(--s-2));
+  }
+
+  .opdf-grid :global(.opdf-stage) {
+    position: relative;
+    display: block;
+    width: 100%;
+    aspect-ratio: 1;
+  }
+
+  .opdf-grid :global(.opdf-sheet) {
+    position: absolute;
+    inset: 0;
+    margin: auto;
+    background: var(--n-1);
+    border: 1px solid var(--border-strong);
+    border-radius: 2px;
+    overflow: hidden;
+    transition: transform 260ms var(--ease-out);
+  }
+
+  .opdf-grid :global(.opdf-sheet img) {
+    display: block;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+
+  .opdf-grid :global(.opdf-cap) {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: var(--s-1);
+    min-height: 1.3em;
+  }
+
+  .opdf-grid :global(.opdf-pos) {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    color: var(--text);
+    font-weight: 600;
+  }
+
+  .opdf-grid :global(.opdf-src) {
+    text-align: right;
+  }
+
+  .opdf-grid :global(.opdf-note) {
+    color: var(--accent);
+    font-weight: 600;
+    min-height: 1.2em;
+  }
+</style>
+
+<script src="./client.ts"></script>

@@ -119,8 +119,10 @@ export async function renderPage(
   const canvas = document.createElement('canvas');
   canvas.width = Math.floor(viewport.width);
   canvas.height = Math.floor(viewport.height);
+  // Create the context here, with an alpha channel. Given a bare canvas,
+  // pdf.js asks for `{ alpha: false }`, which turns a transparent render black.
+  const ctx = canvas.getContext('2d')!;
   if (background) {
-    const ctx = canvas.getContext('2d')!;
     ctx.fillStyle = background;
     ctx.fillRect(0, 0, canvas.width, canvas.height);
   }
