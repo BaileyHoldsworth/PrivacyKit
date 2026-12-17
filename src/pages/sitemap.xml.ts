@@ -11,6 +11,7 @@ import { CHMOD_MODES } from '../data/chmod-modes';
 import { WEEK_YEARS } from '../data/week-years';
 import { PAGE_PREFIXES, SUBNET_UPDATED } from '../data/subnets';
 import { PORTS, PORTS_UPDATED } from '../data/ports';
+import { HTTP_STATUSES, HTTP_STATUS_UPDATED } from '../data/http-status';
 
 /**
  * Hand-rolled sitemap so <lastmod> only ever comes from truthful per-entry
@@ -86,6 +87,8 @@ export const GET: APIRoute = async () => {
     ...PAGE_PREFIXES.map((p) => ({ path: `/subnet/${p}/`, lastmod: SUBNET_UPDATED })),
     { path: '/port/', lastmod: PORTS_UPDATED },
     ...PORTS.map((p) => ({ path: `/port/${p.port}/`, lastmod: PORTS_UPDATED })),
+    { path: '/http-status/', lastmod: HTTP_STATUS_UPDATED },
+    ...HTTP_STATUSES.map((s) => ({ path: `/http-status/${s.code}/`, lastmod: HTTP_STATUS_UPDATED })),
   ];
 
   const urls = entries

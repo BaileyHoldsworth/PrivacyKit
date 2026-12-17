@@ -1,0 +1,184 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Breadcrumbs from '../../components/Breadcrumbs.astro';
+import RelatedTools from '../../components/RelatedTools.astro';
+import { breadcrumbLd } from '../../lib/jsonld';
+import { definedTermSetLd, inline } from '../../lib/http-status';
+import { HTTP_STATUSES, CLASS_INFO, classOf, type HttpStatus, type StatusClass } from '../../data/http-status';
+
+const path = '/http-status/';
+const crumbs = [
+  { name: 'Home', path: '/' },
+  { name: 'HTTP status codes', path },
+];
+const description =
+  'Every HTTP status code with its meaning: the full IANA list from RFC 9110 and later RFCs, plus nginx and Cloudflare codes, each with causes, headers and fixes.';
+
+const registered = HTTP_STATUSES.filter((s) => s.kind !== 'unofficial');
+const classes = ([1, 2, 3, 4, 5] as StatusClass[]).map((c) => ({
+  ...CLASS_INFO[c],
+  rows: registered.filter((s) => classOf(s.code) === c),
+}));
+const vendors = [
+  {
+    id: 'nginx',
+    name: 'nginx',
+    intro:
+      'nginx uses a handful of numbers outside the registry for conditions it wants to log or intercept with `error_page`. 444 and 499 never reach the client at all; 494 to 497 go out as a plain 400 Bad Request.',
+    rows: HTTP_STATUSES.filter((s) => s.vendor === 'nginx'),
+  },
+  {
+    id: 'cloudflare',
+    name: 'Cloudflare',
+    intro:
+      "Cloudflare's 52x codes describe a failure between its edge and your origin server, so the visitor's own connection is usually fine. 530 arrives with a numbered 1xxx error that names the real problem.",
+    rows: HTTP_STATUSES.filter((s) => s.vendor === 'Cloudflare'),
+  },
+];
+const marker = (s: HttpStatus) =>
+  s.kind === 'reserved'
+    ? 'reserved'
+    : s.state === 'deprecated'
+      ? 'deprecated'
+      : s.state === 'obsolete'
+        ? 'obsolete'
+        : s.state === 'temporary'
+          ? 'provisional'
+          : '';
+---
+
+<BaseLayout
+  title="HTTP Status Codes: Full List with Meanings | PrivacyKit"
+  description={description}
+  path={path}
+  jsonLd={[definedTermSetLd(HTTP_STATUSES, description), breadcrumbLd(crumbs)]}
+>
+  <main class="container tool-page">
+    <Breadcrumbs crumbs={crumbs} />
+    <header class="page-head">
+      <h1>HTTP status codes <span class="page-count">{HTTP_STATUSES.length}</span></h1>
+      <p class="tool-lede">
+        Every code in the IANA registry, from 100 Continue to 511 Network Authentication Required, plus the nginx
+        and Cloudflare codes that show up in logs and error pages. Each one links to a page covering what the spec
+        says, the headers that travel with it, and how to fix it.
+      </p>
+      <nav class="index-jump" aria-label="Jump to a class">
+        {classes.map((c) => <a href={`#class-${c.range}`}>{c.range} {c.name.toLowerCase()}</a>)}
+        {vendors.map((v) => <a href={`#${v.id}`}>{v.name}</a>)}
+      </nav>
+    </header>
+
+    <div class="prose hs-index">
+      <h2>How status classes work</h2>
+      <p>
+        The first digit of a status code is its class, and the class carries most of the meaning. RFC 9110 §15
+        requires every client to understand the five classes and to treat a code it does not recognise as the x00
+        code of that class, so a client that meets an unassigned 461 handles it exactly like a 400 Bad Request. That
+        rule is why new codes can be added without breaking old software.
+      </p>
+      <p>
+        The words after the number, such as "Not Found", are the reason phrase. It is advisory and clients must not
+        act on it; HTTP/2 and HTTP/3 drop it entirely and send only the three digits in the <code>:status</code>
+        pseudo-header. Only 12 codes are cacheable by default without explicit freshness headers: 200, 203, 204,
+        206, 300, 301, 308, 404, 405, 410, 414 and 501.
+      </p>
+      <p>
+        Codes are assigned by IANA through the HTTP Status Code Registry, mostly by RFC 9110 and a few later RFCs.
+        The registry was last updated on 8 December 2026. Anything outside it is a vendor's private convention:
+        those are listed separately at the end and marked unofficial on their own pages.
+      </p>
+
+      {classes.map((c) => (
+        <section aria-labelledby={`class-${c.range}`}>
+          <h2 id={`class-${c.range}`}>{c.range} {c.name}</h2>
+          <p>{c.summary}</p>
+          <table class="hs-table">
+            <thead>
+              <tr>
+                <th scope="col">Code</th>
+                <th scope="col">Name</th>
+                <th scope="col">What it means</th>
+              </tr>
+            </thead>
+            <tbody>
+              {c.rows.map((s) => (
+                <tr>
+                  <td><a href={`/http-status/${s.code}/`}>{s.code}</a></td>
+                  <td>{s.name}{marker(s) && <span class="hs-mark"> ({marker(s)})</span>}</td>
+                  <td>{s.short}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </section>
+      ))}
+
+      {vendors.map((v) => (
+        <section aria-labelledby={v.id}>
+          <h2 id={v.id}>{v.name} codes (unofficial)</h2>
+          <p set:html={inline(v.intro)} />
+          <table class="hs-table">
+            <thead>
+              <tr>
+                <th scope="col">Code</th>
+                <th scope="col">Name</th>
+                <th scope="col">What it means</th>
+              </tr>
+            </thead>
+            <tbody>
+              {v.rows.map((s) => (
+                <tr>
+                  <td><a href={`/http-status/${s.code}/`}>{s.code}</a></td>
+                  <td>{s.name}</td>
+                  <td>{s.short}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </section>
+      ))}
+
+      <h2>Checking the code a server sends</h2>
+      <p>
+        Browser DevTools show the status of every request in the Network panel's Status column, and
+        <code>curl -sI https://example.com/page</code> prints just the status line and headers. When a 5xx comes
+        from a CDN rather than your own server, a <a href="/tools/dns-lookup/">DNS lookup</a> shows whether the
+        hostname points at the CDN's edge or straight at your origin.
+      </p>
+    </div>
+
+    <RelatedTools slugs={['dns-lookup', 'what-is-my-ip', 'whois-lookup', 'url-encoder-decoder', 'jwt-decoder']} />
+  </main>
+</BaseLayout>
+
+<style>
+  .hs-index {
+    margin-top: var(--s-5);
+  }
+
+  .hs-index section {
+    scroll-margin-top: calc(var(--header-h) + var(--s-4));
+  }
+
+  .hs-index h2 {
+    scroll-margin-top: calc(var(--header-h) + var(--s-4));
+  }
+
+  .hs-table td:first-child {
+    font-family: var(--font-display);
+    font-size: 1.05rem;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .hs-table td:nth-child(2) {
+    min-width: 9rem;
+    color: var(--text);
+    font-weight: 550;
+  }
+
+  .hs-mark {
+    color: var(--text-faint);
+    font-weight: 400;
+  }
+</style>
