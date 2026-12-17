@@ -1,0 +1,123 @@
+<div class="tool" data-tool="yaml-validator">
+  <div class="pane-group">
+    <div class="pane-toolbar">
+      <label class="pane-label" for="yml-input">YAML</label>
+      <div class="pane-actions">
+        <button id="yml-sample" class="btn btn-ghost btn-sm" type="button">Sample</button>
+        <button id="yml-open" class="btn btn-ghost btn-sm" type="button">Open file</button>
+        <button id="yml-clear" class="btn btn-ghost btn-sm" type="button">Clear</button>
+      </div>
+    </div>
+    <textarea
+      id="yml-input"
+      class="pane pane-mono"
+      rows="12"
+      placeholder={'Paste YAML, e.g.\nname: ferry-times\nreplicas: 2'}
+      spellcheck="false"
+      autocomplete="off"
+      autocapitalize="off"
+    ></textarea>
+    <input id="yml-file" type="file" accept=".yml,.yaml,.txt,text/yaml,application/yaml,text/plain" hidden />
+    <p class="field-hint" id="yml-input-count">0 characters</p>
+  </div>
+
+  <div class="field-row">
+    <label class="checkbox-row"><input type="checkbox" id="yml-tags" checked /> Accept custom tags such as !Ref</label>
+  </div>
+
+  <div class="action-row">
+    <button id="yml-validate" class="btn btn-primary" type="button">Validate</button>
+    <span id="yml-status" class="badge" hidden aria-live="polite"></span>
+  </div>
+
+  <div>
+    <p id="yml-error" class="field-error" role="alert" aria-live="polite"></p>
+    <pre id="yml-context" class="pane pane-mono yml-context" tabindex="0" aria-label="Lines around the error" hidden></pre>
+    <p id="yml-hint" class="field-hint" aria-live="polite" hidden></p>
+  </div>
+
+  <div class="pane-group" id="yml-warn-group" hidden>
+    <div class="pane-toolbar">
+      <span class="pane-label" id="yml-warn-label">Warnings</span>
+    </div>
+    <ol id="yml-warnings" class="pane yml-warnings" aria-labelledby="yml-warn-label"></ol>
+  </div>
+
+  <div class="pane-group">
+    <div class="pane-toolbar">
+      <label class="pane-label" for="yml-output">Parsed structure (JSON)</label>
+      <div class="pane-actions">
+        <button id="yml-copy" class="btn btn-ghost btn-sm" type="button">Copy</button>
+        <button id="yml-download" class="btn btn-ghost btn-sm" type="button">Download</button>
+      </div>
+    </div>
+    <textarea
+      id="yml-output"
+      class="pane pane-mono"
+      rows="12"
+      readonly
+      placeholder="What a parser sees in your YAML, written out as JSON"
+      spellcheck="false"
+    ></textarea>
+  </div>
+
+  <div class="stat-row" aria-live="polite">
+    <div class="stat">
+      <div class="stat-label">Documents</div>
+      <div class="stat-value" id="yml-stat-docs">–</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Keys</div>
+      <div class="stat-value" id="yml-stat-keys">–</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Max depth</div>
+      <div class="stat-value" id="yml-stat-depth">–</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Warnings</div>
+      <div class="stat-value" id="yml-stat-warn">–</div>
+    </div>
+  </div>
+</div>
+
+<style is:global>
+  [data-tool='yaml-validator'] .yml-context {
+    margin: var(--s-2) 0 0;
+    white-space: pre;
+    overflow-x: auto;
+    resize: none;
+    font-size: 0.82rem;
+  }
+
+  [data-tool='yaml-validator'] .yml-warnings {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    resize: none;
+    max-height: 20rem;
+    overflow-y: auto;
+  }
+
+  [data-tool='yaml-validator'] .yml-warnings li {
+    display: flex;
+    gap: var(--s-3);
+    align-items: baseline;
+    padding: 0.5rem 0.8rem;
+    font-size: 0.88rem;
+    line-height: 1.5;
+    color: var(--text-body);
+  }
+
+  [data-tool='yaml-validator'] .yml-warnings li + li {
+    border-top: 1px solid var(--border);
+  }
+
+  [data-tool='yaml-validator'] .yml-warnings .btn {
+    flex: none;
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+</style>
+
+<script src="./client.ts"></script>
