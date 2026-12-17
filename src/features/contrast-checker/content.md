@@ -32,7 +32,7 @@ faqs:
       interface parts such as input borders, icons and focus indicators and
       the colours next to them. Logos, decorative text and disabled controls
       are exempt.
-  - q: Why does #777777 fail on white when it looks readable?
+  - q: "Why does #777777 fail on white when it looks readable?"
     a: >-
       It measures 4.478:1, a hair under the 4.5:1 AA line, and WCAG gives no
       allowance for rounding up. The grey one step darker, `#767676`, scores

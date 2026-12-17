@@ -149,9 +149,9 @@ for (const p of pages.filter((x) => isToolPage(x) || isGuidePage(x))) {
 const shingleOwners = new Map(); // normalized 8-gram -> first route
 const reportedPairs = new Set();
 for (const p of pages.filter(isToolPage)) {
-  const article = p.root.querySelector('article.prose');
+  const article = p.root.querySelector('.prose.tool-content') ?? p.root.querySelector('article.prose');
   if (!article) {
-    report('f: duplicate prose', `${p.route} has no <article class="prose">`);
+    report('f: duplicate prose', `${p.route} has no tool prose body (.prose.tool-content)`);
     continue;
   }
   const clone = parse(article.outerHTML);
@@ -231,6 +231,16 @@ for (const { loc, lastmod } of sitemapEntries) {
     report('i: lastmod sane', `${loc} lastmod "${lastmod}" is not YYYY-MM-DD`);
   else if (lastmod > today)
     report('i: lastmod sane', `${loc} lastmod ${lastmod} is in the future (today: ${today})`);
+}
+
+// ------------------------------------------- (j) FAQ questions are questions
+// Catches YAML truncation (an unquoted " #" starts a comment) and stray
+// statements in the FAQ list.
+for (const p of pages) {
+  for (const q of p.root.querySelectorAll('.faq-item summary')) {
+    const text = q.text.trim();
+    if (!text.endsWith('?')) report('j: FAQ questions', `${p.route} has an FAQ question not ending in "?": "${text}"`);
+  }
 }
 
 // -------------------------------------------------------------------- report

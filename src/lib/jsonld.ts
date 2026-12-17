@@ -34,6 +34,7 @@ export function organizationLd() {
     '@type': 'Organization',
     '@id': ORG_ID,
     name: SITE.name,
+    alternateName: 'privacykit.dev',
     url: `${SITE.url}/`,
     description: SITE.tagline,
     logo: {

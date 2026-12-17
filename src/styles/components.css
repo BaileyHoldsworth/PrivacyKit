@@ -1670,6 +1670,12 @@ kbd {
   margin-bottom: var(--s-4);
 }
 
+.tool-updated {
+  margin-top: var(--s-5);
+  color: var(--text-faint);
+  font-size: 0.85rem;
+}
+
 .article-meta {
   color: var(--text-faint);
   font-size: 0.85rem;

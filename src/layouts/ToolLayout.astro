@@ -27,6 +27,10 @@ const jsonLd = [
   softwareApplicationLd({ name: t.name, description: t.description, slug, jsonLdCategory: t.jsonLdCategory, updated: t.updated }),
   breadcrumbLd(crumbs),
 ];
+// Guides that name this tool in their `tools` list.
+const guides = (await getCollection('guides'))
+  .filter((g) => g.data.tools.includes(slug))
+  .sort((a, b) => a.data.title.localeCompare(b.data.title));
 // Sibling tools for the aside's category list (the current tool included, marked).
 const siblings = (await getCollection('tools'))
   .filter((x) => x.data.category === t.category)
@@ -42,7 +46,7 @@ const siblings = (await getCollection('tools'))
   ads={t.ads}
 >
   <main class="container tool-page">
-    <div class="tool-main">
+    <article class="tool-main">
       <Breadcrumbs crumbs={crumbs} />
       <div class="tool-head">
         <h1 data-vt-title style="view-transition-name: tool-title">{t.name}</h1>
@@ -63,18 +67,34 @@ const siblings = (await getCollection('tools'))
       {/* The tool itself — above the fold, never preceded by an ad. */}
       <slot name="ui" />
 
-      <article class="prose tool-content">
+      <div class="prose tool-content">
         <slot name="content" />
-      </article>
+      </div>
 
       <FaqAccordion faqs={t.faqs} />
 
+      <p class="tool-updated">
+        Last updated <time datetime={t.updated.toISOString().slice(0, 10)}>{
+          t.updated.toLocaleDateString('en-AU', { year: 'numeric', month: 'long', day: 'numeric' })
+        }</time>
+      </p>
+
       {t.affiliateGroup && <AffiliateBox group={t.affiliateGroup} />}
       {t.ads && <AdSlot slot="toolBottom" />}
-    </div>
+    </article>
 
     <aside class="tool-aside" aria-label="More tools">
       <RelatedTools slugs={t.related} />
+      {guides.length > 0 && (
+        <nav class="aside-block" aria-label="Guides">
+          <h2>Guides</h2>
+          <ul class="aside-list">
+            {guides.map((g) => (
+              <li><a href={`/guides/${g.id}/`}>{g.data.title}</a></li>
+            ))}
+          </ul>
+        </nav>
+      )}
       <nav class="aside-block" aria-label={`${category.name} tools`}>
         <h2>{category.name}</h2>
         <ul class="aside-list">

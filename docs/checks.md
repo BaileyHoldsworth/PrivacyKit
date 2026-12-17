@@ -29,7 +29,7 @@ generated `dist/sitemap.xml`. Violations are grouped by check letter.
   Applies only to tool/guide pages — the homepage and hubs are exempt.
 - **(f) duplicate prose** — no normalised (lowercased, punctuation-stripped)
   8-word sequence may appear in two different tool pages'
-  `<article class="prose">` bodies (code/pre excluded — the gate is about
+  `.prose.tool-content` bodies (code/pre excluded — the gate is about
   prose, per docs/voice.md). One violation is reported per page pair, with the
   first shared sequence found.
 - **(g) related tools resolve** — every `/tools/<slug>/` link inside a
@@ -42,6 +42,9 @@ generated `dist/sitemap.xml`. Violations are grouped by check letter.
   dated to the owner's local Australian day passes while UTC is still on the
   day before. (`updated` frontmatter must be truthful; a future date is a lie
   the check can catch, a falsely-bumped past date is not.)
+- **(j) FAQ questions** — every `.faq-item summary` ends in "?". This catches
+  YAML truncation: an unquoted ` #` in a `q:` value starts a comment, so quote
+  any question that contains `#`.
 
 **Known mid-rebuild state:** the sitemap deliberately lists all planned routes
 (`/about/`, `/guides/`, category hubs, …) before they are built, so check (h)

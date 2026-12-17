@@ -546,11 +546,36 @@ h1 {
   gap: var(--s-4);
 }
 
+/* Phones: keep Save beside the title as an icon, and tighten the intro so
+   the tool itself starts on the first screen. */
 @media (max-width: 560px) {
   .tool-head {
-    flex-direction: column;
-    align-items: flex-start;
+    align-items: center;
     gap: var(--s-3);
+  }
+
+  .tool-head .fav-btn {
+    margin-bottom: 0;
+    padding: 0.45rem;
+  }
+
+  .tool-head .fav-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .tool-main > .tool-lede {
+    font-size: 0.98rem;
+    line-height: 1.5;
+    margin-block: var(--s-3) var(--s-3);
+  }
+
+  .tool-main > .privacy-badge .pb-detail {
+    display: none;
   }
 }
 
@@ -559,6 +584,10 @@ h1 {
 }
 
 /* ---------- Prose (markdown bodies) ---------- */
+
+.prose code {
+  overflow-wrap: anywhere;
+}
 
 .prose {
   margin-top: var(--s-8);

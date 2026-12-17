@@ -36,7 +36,7 @@ faqs:
       paste production tokens into any website, ours included. Reach for an
       expired token, one from a test environment, or the **Load sample**
       button, which builds a synthetic token locally.
-  - q: Why isn't my JWT encrypted? Anyone can read it.
+  - q: Why isn't my JWT encrypted if anyone can read it?
     a: >-
       A standard JWT (technically a JWS) is signed, not encrypted; Base64URL
       is an encoding, not a cipher. The signature stops tampering; it does
