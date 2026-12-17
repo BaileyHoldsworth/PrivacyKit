@@ -1,0 +1,163 @@
+<div class="tool" data-tool="find-and-replace">
+  <div class="pane-group">
+    <div class="pane-toolbar far-toolbar">
+      <label class="pane-label" for="far-input">Text</label>
+      <div class="pane-actions">
+        <button id="far-sample" class="btn btn-ghost btn-sm" type="button">Try a sample</button>
+        <button id="far-copy" class="btn btn-ghost btn-sm" type="button" data-copy-target="#far-input">Copy</button>
+        <button id="far-download" class="btn btn-ghost btn-sm" type="button">Download</button>
+        <button id="far-clear" class="btn btn-ghost btn-sm" type="button">Clear</button>
+      </div>
+    </div>
+    <textarea
+      id="far-input"
+      class="pane pane-mono"
+      rows="8"
+      placeholder="Paste the text you want to search and edit"
+      spellcheck="false"
+      autocomplete="off"
+      autocapitalize="off"></textarea>
+  </div>
+
+  <div class="far-fields">
+    <div class="field">
+      <label for="far-find">Find</label>
+      <input
+        id="far-find"
+        class="pane pane-mono"
+        type="text"
+        placeholder="Word, phrase or pattern"
+        spellcheck="false"
+        autocomplete="off"
+        autocapitalize="off"
+        aria-describedby="far-error"
+      />
+      <p id="far-error" class="field-error" role="alert"></p>
+    </div>
+    <div class="field">
+      <label for="far-replace">Replace with</label>
+      <input
+        id="far-replace"
+        class="pane pane-mono"
+        type="text"
+        placeholder="Leave empty to delete each match"
+        spellcheck="false"
+        autocomplete="off"
+        autocapitalize="off"
+        aria-describedby="far-replace-hint"
+      />
+    </div>
+  </div>
+
+  <fieldset class="field" style="border:none;padding:0;margin:0">
+    <legend class="field-hint" style="padding:0 0 var(--s-1)">Options</legend>
+    <div class="field-row">
+      <label class="checkbox-row"><input type="checkbox" id="far-regex" /> Regular expression</label>
+      <label class="checkbox-row"><input type="checkbox" id="far-case" /> Match case</label>
+      <label class="checkbox-row"><input type="checkbox" id="far-word" /> Whole words only</label>
+    </div>
+    <p id="far-replace-hint" class="field-hint">
+      Plain mode replaces text exactly as typed. In regular expression mode, use $1, $2 or $&lt;name&gt; for
+      captured groups, $&amp; for the whole match, and \n or \t for a new line or tab.
+    </p>
+  </fieldset>
+
+  <div class="action-row far-actions">
+    <button id="far-apply" class="btn btn-primary" type="button" disabled>Replace all</button>
+    <button id="far-undo" class="btn" type="button" disabled>Undo</button>
+  </div>
+
+  <div class="stat-row" aria-live="polite">
+    <div class="stat">
+      <div class="stat-label">Matches</div>
+      <div class="stat-value" id="far-count">–</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Lines with a match</div>
+      <div class="stat-value" id="far-lines">–</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Characters now</div>
+      <div class="stat-value" id="far-length-now">–</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Characters after replacing</div>
+      <div class="stat-value" id="far-length">–</div>
+    </div>
+  </div>
+
+  <div class="pane-group">
+    <div class="pane-toolbar">
+      <span class="pane-label" id="far-preview-label">Preview</span>
+    </div>
+    <div
+      id="far-preview"
+      class="pane pane-mono far-preview"
+      tabindex="0"
+      role="region"
+      aria-labelledby="far-preview-label"
+    >
+      <span class="far-placeholder">Matches are highlighted here. Once you type a replacement, each match is shown struck through with its new text beside it.</span>
+    </div>
+    <p id="far-status" class="field-hint" aria-live="polite"></p>
+  </div>
+</div>
+
+{/* is:global because client.ts writes <mark>, <del> and <ins> at runtime, so
+    Astro's scope class never reaches them. Every selector starts at the tool
+    root, so nothing leaks. Tokens only. */}
+<style is:global>
+  [data-tool='find-and-replace'] .far-toolbar {
+    flex-wrap: wrap;
+  }
+  [data-tool='find-and-replace'] .far-fields {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--s-4);
+  }
+  @media (max-width: 560px) {
+    [data-tool='find-and-replace'] .far-fields {
+      grid-template-columns: 1fr;
+    }
+  }
+  [data-tool='find-and-replace'] textarea,
+  [data-tool='find-and-replace'] .far-preview {
+    contain: layout paint;
+  }
+  [data-tool='find-and-replace'] .far-preview {
+    min-height: 7rem;
+    max-height: 26rem;
+    overflow-y: auto;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  [data-tool='find-and-replace'] .far-preview mark {
+    background: var(--accent-subtle);
+    color: var(--accent);
+    outline: 1px solid var(--accent-border);
+    border-radius: 2px;
+  }
+  [data-tool='find-and-replace'] .far-preview mark:empty {
+    outline: none;
+    border-left: 2px solid var(--accent);
+  }
+  [data-tool='find-and-replace'] .far-preview del,
+  [data-tool='find-and-replace'] .far-preview ins {
+    border-radius: 2px;
+  }
+  [data-tool='find-and-replace'] .far-preview del {
+    background: var(--danger-subtle);
+    color: var(--danger);
+    text-decoration: line-through;
+  }
+  [data-tool='find-and-replace'] .far-preview ins {
+    background: var(--ok-subtle);
+    color: var(--ok);
+    text-decoration: none;
+  }
+  [data-tool='find-and-replace'] .far-placeholder {
+    color: var(--text-faint);
+  }
+</style>
+
+<script src="./client.ts"></script>
