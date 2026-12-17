@@ -15,6 +15,7 @@ related:
   - exif-viewer
   - base64-file
   - qr-code-generator
+  - image-watermark
 privacy: local
 popular: false
 updated: 2026-07-03

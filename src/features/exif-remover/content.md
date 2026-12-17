@@ -14,6 +14,7 @@ related:
   - exif-viewer
   - image-compressor
   - url-cleaner
+  - image-watermark
 privacy: local
 popular: false
 updated: 2026-07-03

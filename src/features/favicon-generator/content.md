@@ -15,6 +15,7 @@ related:
   - image-converter
   - qr-code-generator
   - color-converter
+  - svg-to-png
 privacy: local
 affiliateGroup: dev
 popular: false

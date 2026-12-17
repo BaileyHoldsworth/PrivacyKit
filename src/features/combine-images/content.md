@@ -23,6 +23,7 @@ related:
   - image-compressor
   - image-watermark
   - image-converter
+  - image-splitter
 privacy: local
 popular: false
 updated: 2026-12-17

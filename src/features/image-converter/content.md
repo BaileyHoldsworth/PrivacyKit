@@ -15,6 +15,8 @@ related:
   - image-compressor
   - exif-remover
   - base64-file
+  - svg-to-png
+  - rotate-image
 privacy: local
 popular: true
 updated: 2026-07-07
