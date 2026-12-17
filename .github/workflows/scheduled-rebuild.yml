@@ -1,0 +1,28 @@
+name: Scheduled rebuild
+
+# Some pages are computed at build time from the current date: the /time/
+# pages list this year's daylight-saving changes, for example. Rebuilding on
+# the 1st of every month (and so on 1 January) keeps them current without a
+# code change. Needs the repository secret CF_PAGES_DEPLOY_HOOK: Cloudflare
+# dashboard > Workers & Pages > privacykit > Settings > Builds > Deploy hooks
+# > Add (branch: main), then paste the URL into GitHub > Settings > Secrets and
+# variables > Actions > New repository secret.
+
+on:
+  schedule:
+    - cron: '10 0 1 * *'
+  workflow_dispatch:
+
+jobs:
+  trigger-deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Trigger Cloudflare Pages deploy hook
+        env:
+          HOOK: ${{ secrets.CF_PAGES_DEPLOY_HOOK }}
+        run: |
+          if [ -z "$HOOK" ]; then
+            echo "CF_PAGES_DEPLOY_HOOK is not set; nothing to do."
+            exit 0
+          fi
+          curl -fsS -X POST "$HOOK"
