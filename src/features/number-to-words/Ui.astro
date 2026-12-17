@@ -1,0 +1,218 @@
+---
+// The default number and phrase are converted at build time with the client's
+// own functions, so every output is in the HTML before any script runs.
+import { convert, wordsToNumber, MAX_DIGITS } from './client';
+
+const DEFAULT = '4,075.50';
+const DEFAULT_WORDS = 'two million three hundred and five thousand and forty-two';
+const r = convert(DEFAULT, { british: true, currency: 'dollar', letterCase: 'lower' });
+const back = wordsToNumber(DEFAULT_WORDS)!;
+
+const outputs = [
+  { id: 'n2w-words', label: 'In words', value: r.words },
+  { id: 'n2w-ordinal', label: 'Ordinal', value: r.ordinal },
+  { id: 'n2w-currency-out', label: 'Money', value: r.currency },
+  { id: 'n2w-cheque', label: 'Cheque', value: r.cheque },
+];
+---
+
+<div class="tool" data-tool="number-to-words">
+  <div class="field">
+    <label for="n2w-input">Number</label>
+    <input
+      id="n2w-input"
+      class="pane pane-mono n2w-input"
+      type="text"
+      inputmode="decimal"
+      autocomplete="off"
+      spellcheck="false"
+      maxlength="90"
+      value={DEFAULT}
+      placeholder="e.g. 1,250,000.75"
+      aria-describedby="n2w-hint n2w-error"
+    />
+    <p id="n2w-hint" class="field-hint">
+      Up to {MAX_DIGITS} digits before the point, negatives and decimals included. Commas and spaces between digit groups
+      are ignored.
+    </p>
+    <p id="n2w-error" class="field-error" role="alert"></p>
+  </div>
+
+  <div class="field-row n2w-options">
+    <label class="checkbox-row n2w-check"><input type="checkbox" id="n2w-british" checked /> British “and” (one hundred and five)</label>
+    <div class="field">
+      <label for="n2w-currency">Currency</label>
+      <select id="n2w-currency" class="select">
+        <option value="dollar" selected>Dollars and cents</option>
+        <option value="pound">Pounds and pence</option>
+        <option value="euro">Euros and cents</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="n2w-case">Letter case</label>
+      <select id="n2w-case" class="select">
+        <option value="lower" selected>lowercase</option>
+        <option value="sentence">Sentence case</option>
+        <option value="title">Title Case</option>
+        <option value="upper">UPPERCASE</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="n2w-outputs" aria-live="polite">
+    {
+      outputs.map((o) => (
+        <div class="pane-group">
+          <div class="pane-toolbar">
+            <span class="pane-label" id={`${o.id}-label`}>{o.label}</span>
+            <div class="pane-actions">
+              <button
+                class="btn btn-ghost btn-sm"
+                type="button"
+                data-n2w-copy
+                data-copy-target={`#${o.id}`}
+                aria-label={`Copy ${o.label.toLowerCase()}`}
+                disabled={!o.value}
+              >
+                Copy
+              </button>
+            </div>
+          </div>
+          <p id={o.id} class="pane n2w-out">{o.value || '–'}</p>
+        </div>
+      ))
+    }
+  </div>
+  <p id="n2w-notes" class="field-hint n2w-notes" aria-live="polite">{r.notes.join(' ')}</p>
+
+  <div class="stat-row">
+    <div class="stat">
+      <div class="stat-label">With separators</div>
+      <div class="stat-value" id="n2w-formatted">{r.formatted}</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Ordinal in figures</div>
+      <div class="stat-value" id="n2w-ordnum">{r.ordinalNumeral}</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">In short</div>
+      <div class="stat-value" id="n2w-scale">{r.scale}</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Digits</div>
+      <div class="stat-value" id="n2w-digits">{r.digits}</div>
+    </div>
+  </div>
+
+  <div class="pane-group n2w-back">
+    <div class="field">
+      <label for="n2w-back-input">Words to number</label>
+      <textarea
+        id="n2w-back-input"
+        class="pane n2w-back-input"
+        rows="2"
+        spellcheck="false"
+        placeholder="e.g. one hundred and twenty dollars and 50/100"
+        aria-describedby="n2w-back-hint n2w-back-error">{DEFAULT_WORDS}</textarea>
+      <p id="n2w-back-hint" class="field-hint">
+        Reads cardinals, ordinals (twenty-first), mixed forms (2.5 billion), “point” decimals and cheque amounts.
+      </p>
+      <p id="n2w-back-error" class="field-error" role="alert"></p>
+    </div>
+    <div class="pane-toolbar">
+      <span class="pane-label" id="n2w-back-label">Number</span>
+      <div class="pane-actions">
+        <button id="n2w-back-copy" class="btn btn-ghost btn-sm" type="button" data-copy-target="#n2w-back-plain">Copy</button>
+      </div>
+    </div>
+    <div class="pane n2w-back-result" aria-live="polite">
+      <p id="n2w-back-out" class="n2w-figure">{back.value}</p>
+      <p class="field-hint n2w-back-meta">
+        Without separators: <span id="n2w-back-plain">{back.plain}</span>
+        <span id="n2w-back-note">{back.note}</span>
+      </p>
+    </div>
+  </div>
+</div>
+
+<style is:global>
+  .tool[data-tool='number-to-words'] .n2w-input {
+    font-size: 1.15rem;
+  }
+
+  .tool[data-tool='number-to-words'] .n2w-options {
+    justify-content: space-between;
+  }
+
+  .tool[data-tool='number-to-words'] .n2w-check {
+    padding-bottom: 0.55rem;
+    flex: 1 1 16rem;
+  }
+
+  .tool[data-tool='number-to-words'] .n2w-options .field {
+    flex: 1 1 9rem;
+    max-width: 14rem;
+  }
+
+  .tool[data-tool='number-to-words'] .n2w-outputs {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s-4);
+  }
+
+  .tool[data-tool='number-to-words'] .n2w-out {
+    margin: 0;
+    resize: none;
+    font-family: var(--font-display);
+    font-size: 1.18rem;
+    line-height: 1.45;
+    color: var(--text);
+    overflow-wrap: anywhere;
+  }
+
+  .tool[data-tool='number-to-words'] .n2w-notes {
+    margin: 0;
+  }
+
+  .tool[data-tool='number-to-words'] .n2w-notes:empty {
+    display: none;
+  }
+
+  .tool[data-tool='number-to-words'] .n2w-back {
+    border-top: 1px solid var(--border);
+    padding-top: var(--s-5);
+  }
+
+  .tool[data-tool='number-to-words'] .n2w-back-input {
+    min-height: 0;
+  }
+
+  .tool[data-tool='number-to-words'] .n2w-back-result {
+    resize: none;
+    display: flex;
+    flex-direction: column;
+    gap: var(--s-1);
+  }
+
+  .tool[data-tool='number-to-words'] .n2w-figure {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: clamp(1.5rem, 6vw, 2.2rem);
+    line-height: 1.15;
+    color: var(--text);
+    font-variant-numeric: lining-nums tabular-nums;
+    overflow-wrap: anywhere;
+  }
+
+  .tool[data-tool='number-to-words'] .n2w-back-meta {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .tool[data-tool='number-to-words'] #n2w-back-plain {
+    font-family: var(--font-mono);
+    color: var(--text-muted);
+  }
+</style>
+
+<script src="./client.ts"></script>
