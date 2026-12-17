@@ -156,9 +156,14 @@ export function makeNanoids(symbols: string[], length: number, count: number, ra
   const needed = length * count;
   // Expected bytes per symbol is (mask + 1) / a; request a little extra per refill.
   const step = Math.max(64, Math.ceil((1.6 * (mask + 1) * needed) / a));
+  // Symbol indices for the ID being built; turned into a string once per ID
+  // (repeated string += on 256,000 symbols caused long garbage-collection pauses).
+  const picks = new Uint16Array(length);
+  // Fast path when every symbol is one UTF-16 unit (true unless the alphabet has emoji).
+  const units = symbols.every((s) => s.length === 1) ? Uint16Array.from(symbols, (s) => s.charCodeAt(0)) : null;
+  const chars = new Uint16Array(length);
   const out: string[] = [];
-  let id = '';
-  let k = 0; // symbols in `id` (an emoji symbol is two UTF-16 units)
+  let k = 0;
   let buf = random(Math.min(step, 65536));
   let at = 0;
   while (out.length < count) {
@@ -168,10 +173,16 @@ export function makeNanoids(symbols: string[], length: number, count: number, ra
     }
     const v = buf[at++]! & mask;
     if (v >= a) continue;
-    id += symbols[v];
-    if (++k === length) {
-      out.push(id);
-      id = '';
+    picks[k++] = v;
+    if (k === length) {
+      if (units) {
+        for (let i = 0; i < length; i++) chars[i] = units[picks[i]!]!;
+        out.push(String.fromCharCode.apply(null, chars as unknown as number[]));
+      } else {
+        let id = '';
+        for (let i = 0; i < length; i++) id += symbols[picks[i]!];
+        out.push(id);
+      }
       k = 0;
     }
   }
@@ -392,7 +403,11 @@ if (root) {
     nAlpha.readOnly = nPreset.value !== 'custom';
   }
 
-  function generateNano(): void {
+  let nanoRun = 0;
+  const CHUNK_SYMBOLS = 40_000; // per task, so a 1,000 x 256 batch never blocks input for long
+
+  async function generateNano(): Promise<void> {
+    const run = ++nanoRun;
     nError.textContent = '';
     const symbols = parseAlphabet(nAlpha.value);
     const length = Number(nLen.value);
@@ -408,7 +423,15 @@ if (root) {
       nTime.textContent = DASH;
       return;
     }
-    const ids = makeNanoids(symbols, length, count!);
+    const perChunk = Math.max(1, Math.floor(CHUNK_SYMBOLS / length));
+    const ids: string[] = [];
+    while (ids.length < count!) {
+      ids.push(...makeNanoids(symbols, length, Math.min(perChunk, count! - ids.length)));
+      if (ids.length < count!) {
+        await new Promise((r) => setTimeout(r, 0));
+        if (run !== nanoRun) return; // superseded by newer input
+      }
+    }
     nOut.value = ids.join('\n');
     nOut.rows = Math.min(10, Math.max(3, count!));
     nDl.disabled = false;
@@ -427,17 +450,17 @@ if (root) {
   nPreset.addEventListener('change', () => {
     syncAlphabetField();
     if (nPreset.value === 'custom') nAlpha.focus();
-    generateNano();
+    void generateNano();
   });
-  onInput(nAlpha, generateNano, 150);
-  onInput(nLen, generateNano, 150);
-  onInput(nCount, generateNano, 150);
+  onInput(nAlpha, () => void generateNano(), 150);
+  onInput(nLen, () => void generateNano(), 150);
+  onInput(nCount, () => void generateNano(), 150);
   onInput(nRate, () => {
     const symbols = parseAlphabet(nAlpha.value);
     const length = Number(nLen.value);
     if (typeof symbols !== 'string' && Number.isInteger(length) && length >= 2 && length <= 256) updateCollision(symbols.length, length);
   }, 100);
-  nGen.addEventListener('click', generateNano);
+  nGen.addEventListener('click', () => void generateNano());
   nDl.addEventListener('click', () => {
     if (nOut.value) downloadText(`${nOut.value}\n`, 'nanoids.txt');
   });
@@ -448,5 +471,5 @@ if (root) {
   uGen.disabled = false;
   nGen.disabled = false;
   generateUlids();
-  generateNano();
+  void generateNano();
 }

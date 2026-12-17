@@ -1,0 +1,155 @@
+---
+const samples = [
+  '867cd780e4d7c128f50fcc1101fb8131',
+  'B410E2E4FAC7B894EBBEFD863D531CF6',
+  '97b7e3b3064bf5200fb4cbd94c41252740f067cd6df9f25d057722af43a22ad9',
+  '$2b$10$caGoVh5/BZKYroOCFWiJWun2v48LmafHW8FR/LlPEJdorM5nshRRe',
+  '$6$Q9wbK2tLx0$MUsboKQpbuVP8Fp7/7uKd5tUK1qBOMsK8x9H7qd0EuV3H69qYW9hWVuG6d38EpDxqlVZBw9Kp3EPJcLsXnvI4/',
+  '$argon2id$v=19$m=19456,t=2,p=1$XB4KnXOyT26KHSw7Sllodw$vdeekHFrwr9ykvveSD0242z2M7OI7zP9FJs+ngVcQQk',
+  'pbkdf2_sha256$600000$Xk3vR9mQp2LwZ7aT$59zJ5GvsKvJEgUaYbiBPkSij0j82GxiLiFtLw1zWols=',
+  '*F77DB0AD37D0CF6BFB84ECDDF0A3D2A97EFA26FC',
+].join('\n');
+---
+
+<div class="tool" data-tool="hash-identifier">
+  <div class="pane-group">
+    <div class="pane-toolbar">
+      <label class="pane-label" for="hid-input">Hashes, one per line</label>
+      <div class="pane-actions">
+        <button id="hid-clear" class="btn btn-ghost btn-sm" type="button" disabled>Clear</button>
+      </div>
+    </div>
+    <textarea id="hid-input" class="pane pane-mono hid-input" rows="8" spellcheck="false" autocomplete="off" placeholder="$2y$12$… or 5f4d… or user:$apr1$…">{samples}</textarea>
+    <p class="field-hint">Up to 200 lines. Whole lines from /etc/shadow, .htpasswd and pwdump files work too.</p>
+  </div>
+
+  <div class="field">
+    <label for="hid-plain">Known plaintext (optional)</label>
+    <input id="hid-plain" class="pane pane-mono" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="hid-plain-hint" />
+    <span id="hid-plain-hint" class="field-hint">If you know the input behind a hash, type it and every candidate that can be recomputed here is tested. The samples above are all hashes of <code>marlin-Ochre-907</code>.</span>
+    <p id="hid-check-status" class="field-hint" aria-live="polite"></p>
+  </div>
+
+  <div class="stat-row hid-stats" aria-live="polite">
+    <div class="stat"><div class="stat-label">Lines</div><div class="stat-value" id="hid-stat-lines">–</div></div>
+    <div class="stat"><div class="stat-label">Identified for certain</div><div class="stat-value" id="hid-stat-certain">–</div></div>
+    <div class="stat"><div class="stat-label">Ambiguous</div><div class="stat-value" id="hid-stat-ambig">–</div></div>
+    <div class="stat"><div class="stat-label">Not recognised</div><div class="stat-value" id="hid-stat-unknown">–</div></div>
+  </div>
+
+  <div class="pane-group">
+    <span class="pane-label">Candidates, most likely first</span>
+    <p id="hid-status" class="field-hint" aria-live="polite">Paste one or more hashes, one per line.</p>
+    <ol id="hid-results" class="hid-results"></ol>
+  </div>
+
+  <style is:global>
+    [data-tool='hash-identifier'] .hid-input {
+      min-height: 0;
+      font-size: 0.8rem;
+      word-break: break-all;
+    }
+    [data-tool='hash-identifier'] .hid-stats {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+    @media (max-width: 560px) {
+      [data-tool='hash-identifier'] .hid-stats {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+    [data-tool='hash-identifier'] .hid-results {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: var(--s-4);
+    }
+    [data-tool='hash-identifier'] .hid-item {
+      border: 1px solid var(--border);
+      border-radius: var(--r-m);
+      background: var(--bg-inset);
+      padding: var(--s-3) var(--s-4);
+      display: flex;
+      flex-direction: column;
+      gap: var(--s-2);
+      min-width: 0;
+      /* Skip layout for results scrolled out of view: 200 pasted lines otherwise cost one long layout. */
+      content-visibility: auto;
+      contain-intrinsic-size: auto 14rem;
+    }
+    [data-tool='hash-identifier'] .hid-head {
+      display: flex;
+      gap: var(--s-3);
+      align-items: baseline;
+      min-width: 0;
+    }
+    [data-tool='hash-identifier'] .hid-line {
+      font-size: 0.78rem;
+      color: var(--text-faint);
+      flex: none;
+    }
+    [data-tool='hash-identifier'] .hid-hash {
+      font-size: 0.8rem;
+      overflow-wrap: anywhere;
+      min-width: 0;
+      color: var(--text);
+    }
+    [data-tool='hash-identifier'] .hid-note,
+    [data-tool='hash-identifier'] .hid-known {
+      margin: 0;
+      font-size: 0.86rem;
+      color: var(--text-body);
+    }
+    [data-tool='hash-identifier'] .hid-known {
+      color: var(--warn);
+    }
+    [data-tool='hash-identifier'] .hid-cands {
+      margin: 0;
+      padding: 0 0 0 1.3rem;
+      display: flex;
+      flex-direction: column;
+      gap: var(--s-2);
+    }
+    [data-tool='hash-identifier'] .hid-cand::marker {
+      color: var(--text-faint);
+      font-size: 0.85rem;
+    }
+    [data-tool='hash-identifier'] .hid-cand-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: var(--s-1) var(--s-3);
+    }
+    [data-tool='hash-identifier'] .hid-name {
+      font-size: 0.95rem;
+      color: var(--text);
+    }
+    [data-tool='hash-identifier'] .hid-conf {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+    [data-tool='hash-identifier'] .hid-hc {
+      font-size: 0.76rem;
+      color: var(--text-faint);
+    }
+    [data-tool='hash-identifier'] .hid-nomatch {
+      font-size: 0.78rem;
+      color: var(--text-faint);
+    }
+    [data-tool='hash-identifier'] .hid-why {
+      margin: 0.15rem 0 0;
+      font-size: 0.84rem;
+      line-height: 1.5;
+      color: var(--text-body);
+    }
+    [data-tool='hash-identifier'] .hid-why a {
+      color: var(--accent);
+    }
+    [data-tool='hash-identifier'] #hid-check-status:empty {
+      display: none;
+    }
+  </style>
+</div>
+
+<script src="./client.ts"></script>
