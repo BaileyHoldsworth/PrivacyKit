@@ -1,0 +1,230 @@
+---
+import { LAYOUTS } from './layouts';
+---
+
+<div class="tool" data-tool="snowflake-id-decoder">
+  <div class="field-row">
+    <div class="field snf-grow">
+      <label for="snf-preset">Platform</label>
+      <select id="snf-preset" class="select" aria-describedby="snf-preset-note">
+        {LAYOUTS.map((l, i) => <option value={l.id} selected={i === 0}>{l.label}</option>)}
+      </select>
+    </div>
+    <div class="field snf-grow">
+      <label for="snf-epoch">Epoch (Unix milliseconds)</label>
+      <input id="snf-epoch" class="pane pane-mono" type="text" inputmode="numeric" value="1420070400000" autocomplete="off" spellcheck="false" />
+    </div>
+  </div>
+  <p id="snf-preset-note" class="field-hint snf-note">{LAYOUTS[0]!.note} Choose Custom epoch to type your own.</p>
+
+  <div class="pane-group">
+    <div class="pane-toolbar">
+      <label class="pane-label" for="snf-input">Snowflake IDs or links, one per line</label>
+      <div class="pane-actions">
+        <button id="snf-clear" class="btn btn-ghost btn-sm" type="button">Clear</button>
+      </div>
+    </div>
+    <textarea
+      id="snf-input"
+      class="pane pane-mono"
+      rows="3"
+      spellcheck="false"
+      autocomplete="off"
+      aria-describedby="snf-input-hint snf-error">175928847299117063</textarea>
+    <p id="snf-input-hint" class="field-hint">Paste raw IDs, or whole Discord, X or Mastodon links: every number in a link is decoded.</p>
+  </div>
+
+  <p id="snf-error" class="field-error" role="alert"></p>
+
+  <div class="stat-row" aria-live="polite">
+    <div class="stat">
+      <div class="stat-label">Created (UTC)</div>
+      <div class="stat-value snf-small" id="snf-utc">2016-04-30 11:18:25.796</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Your time</div>
+      <div class="stat-value snf-small" id="snf-local">–</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Age</div>
+      <div class="stat-value snf-small" id="snf-age">–</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Unix milliseconds</div>
+      <div class="stat-value snf-small" id="snf-unix">1462015105796</div>
+    </div>
+  </div>
+  <p id="snf-warn" class="field-hint snf-warn" aria-live="polite"></p>
+
+  <div class="pane-group" id="snf-multi" hidden>
+    <span class="pane-label" id="snf-out-label">All IDs</span>
+    <div class="snf-scroll" tabindex="0" role="region" aria-labelledby="snf-out-label">
+      <table class="snf-table" id="snf-table" aria-live="polite">
+        <thead id="snf-thead">
+          <tr>
+            <th scope="col">ID</th>
+            <th scope="col">Created (UTC)</th>
+            <th scope="col">Your time</th>
+            <th scope="col">Age</th>
+            <th scope="col">Internal worker ID</th>
+            <th scope="col">Internal process ID</th>
+            <th scope="col">Increment</th>
+          </tr>
+        </thead>
+        <tbody id="snf-tbody">
+          <tr>
+            <td class="snf-mono">175928847299117063</td>
+            <td class="snf-mono">2016-04-30 11:18:25.796</td>
+            <td>–</td>
+            <td>–</td>
+            <td class="snf-mono">1</td>
+            <td class="snf-mono">0</td>
+            <td class="snf-mono">7</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="pane-group">
+    <span class="pane-label" id="snf-bits-label">Bit layout</span>
+    <div class="snf-scroll" tabindex="0" role="region" aria-labelledby="snf-bits-label">
+      <table class="snf-table">
+        <thead>
+          <tr>
+            <th scope="col">Segment</th>
+            <th scope="col">Value</th>
+            <th scope="col">Bits</th>
+            <th scope="col">Binary</th>
+          </tr>
+        </thead>
+        <tbody id="snf-bits"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="pane-group snf-build">
+    <span class="pane-label">Build a snowflake for a date (for search ranges)</span>
+    <div class="field-row">
+      <div class="field snf-grow">
+        <label for="snf-date">Date and time</label>
+        <input id="snf-date" class="pane" type="datetime-local" step="0.001" value="2025-01-01T00:00" />
+      </div>
+      <div class="field">
+        <label for="snf-zone">Interpret as</label>
+        <select id="snf-zone" class="select">
+          <option value="utc" selected>UTC</option>
+          <option value="local">My time zone</option>
+        </select>
+      </div>
+      <button id="snf-now" class="btn" type="button">Now</button>
+    </div>
+    <p id="snf-build-error" class="field-error" role="alert"></p>
+    <ul class="result-list" aria-live="polite">
+      <li>
+        <span class="badge">Smallest</span>
+        <code id="snf-min" class="snf-code">1323802873036800000</code>
+        <button class="btn btn-ghost btn-sm" type="button" data-copy-target="#snf-min" aria-label="Copy the smallest ID for this time">Copy</button>
+      </li>
+      <li>
+        <span class="badge">Largest</span>
+        <code id="snf-max" class="snf-code">1323802873040994303</code>
+        <button class="btn btn-ghost btn-sm" type="button" data-copy-target="#snf-max" aria-label="Copy the largest ID for this time">Copy</button>
+      </li>
+    </ul>
+    <p class="field-hint" id="snf-build-hint">Every ID created at or after this millisecond is at least the smallest value; use it for “after” and since_id style filters, and the largest for “before” and max_id.</p>
+  </div>
+</div>
+
+<style is:global>
+  .tool[data-tool='snowflake-id-decoder'] .snf-grow {
+    flex: 1 1 14rem;
+    min-width: 0;
+  }
+
+  .tool[data-tool='snowflake-id-decoder'] .snf-grow .select,
+  .tool[data-tool='snowflake-id-decoder'] .snf-grow .pane {
+    width: 100%;
+  }
+
+  .tool[data-tool='snowflake-id-decoder'] .snf-note {
+    margin: calc(-1 * var(--s-3)) 0 0;
+  }
+
+  .tool[data-tool='snowflake-id-decoder'] #snf-input {
+    min-height: 5rem;
+  }
+
+  .tool[data-tool='snowflake-id-decoder'] .snf-scroll {
+    overflow: auto;
+    max-height: 26rem;
+    border: 1px solid var(--border);
+    border-radius: var(--r-m);
+    background: var(--bg-inset);
+  }
+
+  .tool[data-tool='snowflake-id-decoder'] .snf-scroll:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  .tool[data-tool='snowflake-id-decoder'] .snf-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.86rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .tool[data-tool='snowflake-id-decoder'] .snf-table th,
+  .tool[data-tool='snowflake-id-decoder'] .snf-table td {
+    text-align: left;
+    vertical-align: top;
+    padding: 0.45rem 0.75rem;
+    border-bottom: 1px solid var(--border);
+    white-space: nowrap;
+  }
+
+  .tool[data-tool='snowflake-id-decoder'] .snf-table thead th {
+    position: sticky;
+    top: 0;
+    background: var(--bg-raised);
+    font-weight: 600;
+    color: var(--text);
+    border-bottom-color: var(--border-strong);
+  }
+
+  .tool[data-tool='snowflake-id-decoder'] .snf-mono,
+  .tool[data-tool='snowflake-id-decoder'] .snf-table code {
+    font-family: var(--font-mono);
+  }
+
+  .tool[data-tool='snowflake-id-decoder'] .snf-table tr.snf-bad td {
+    color: var(--danger);
+  }
+
+  .tool[data-tool='snowflake-id-decoder'] .snf-small {
+    font-size: 0.98rem;
+  }
+
+  .tool[data-tool='snowflake-id-decoder'] .snf-warn {
+    margin: 0;
+    color: var(--warn);
+  }
+
+  .tool[data-tool='snowflake-id-decoder'] .snf-warn:empty {
+    display: none;
+  }
+
+  .tool[data-tool='snowflake-id-decoder'] .snf-code {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .tool[data-tool='snowflake-id-decoder'] .snf-build {
+    border-top: 1px solid var(--border);
+    padding-top: var(--s-5);
+  }
+</style>
+
+<script src="./client.ts"></script>
