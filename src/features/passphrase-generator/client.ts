@@ -49,12 +49,12 @@ if (root) {
 
   function formatDuration(seconds: number): string {
     if (seconds < 1) return 'instant';
+    // Each divisor converts into the unit named beside it (60 s = 1 minute).
     const units: [number, string][] = [
-      [60, 'seconds'],
       [60, 'minutes'],
-      [24, 'hours'],
-      [365, 'days'],
-      [1000, 'years'],
+      [60, 'hours'],
+      [24, 'days'],
+      [365, 'years'],
       [1000, 'thousand years'],
       [1000, 'million years'],
       [1000, 'billion years'],
