@@ -1,0 +1,135 @@
+<div class="tool" data-tool="text-to-speech">
+  <div class="pane-group">
+    <div class="pane-toolbar">
+      <label class="pane-label" for="tts-input">Text to read aloud</label>
+      <div class="pane-actions">
+        <button id="tts-clear" class="btn btn-ghost btn-sm" type="button">Clear</button>
+      </div>
+    </div>
+    <textarea id="tts-input" class="pane" rows="7" spellcheck="true" maxlength="100000"
+      >Paste an article, a draft email or a page of study notes here, pick a voice, and press Speak. Each word lights up as it is read, so you can follow along or catch the sentence that sounds wrong before you send it.</textarea
+    >
+    <p id="tts-count" class="field-hint" aria-live="polite">37 words, 203 characters.</p>
+  </div>
+
+  <div class="field-row">
+    <div class="field tts-lang">
+      <label for="tts-lang">Language</label>
+      <select id="tts-lang" class="select">
+        <option value="">All languages</option>
+      </select>
+    </div>
+    <div class="field tts-voice">
+      <label for="tts-voice">Voice</label>
+      <select id="tts-voice" class="select" aria-describedby="tts-voice-note">
+        <option value="">System default voice</option>
+      </select>
+    </div>
+  </div>
+  <label class="checkbox-row">
+    <input type="checkbox" id="tts-online" aria-describedby="tts-voice-note" />
+    Also list online voices (these send your text to the company that runs them)
+  </label>
+  <p id="tts-voice-note" class="field-hint" aria-live="polite">
+    Only voices that run on this device are listed, so the text stays here. Voice names appear once the browser
+    has loaded them.
+  </p>
+
+  <div class="tts-sliders">
+    <div class="field">
+      <label for="tts-rate">Speed: <span id="tts-rate-value" class="range-value">1.0×</span></label>
+      <div class="range-row">
+        <input id="tts-rate" type="range" min="0.5" max="2" step="0.1" value="1" aria-valuetext="1.0 times normal speed" />
+      </div>
+    </div>
+    <div class="field">
+      <label for="tts-pitch">Pitch: <span id="tts-pitch-value" class="range-value">1.0</span></label>
+      <div class="range-row">
+        <input id="tts-pitch" type="range" min="0" max="2" step="0.1" value="1" aria-valuetext="1.0, normal pitch" />
+      </div>
+    </div>
+    <div class="field">
+      <label for="tts-volume">Volume: <span id="tts-volume-value" class="range-value">100%</span></label>
+      <div class="range-row">
+        <input id="tts-volume" type="range" min="0" max="1" step="0.05" value="1" aria-valuetext="100 percent" />
+      </div>
+    </div>
+  </div>
+
+  <p id="tts-error" class="field-error" role="alert"></p>
+
+  <div class="action-row">
+    <button id="tts-speak" class="btn btn-primary" type="button" disabled>Speak</button>
+    <button id="tts-pause" class="btn" type="button" disabled>Pause</button>
+    <button id="tts-stop" class="btn" type="button" disabled>Stop</button>
+  </div>
+
+  <div class="pane-group">
+    <div class="pane-toolbar">
+      <span class="pane-label" id="tts-follow-label">Read-along</span>
+      <span id="tts-progress" class="field-hint" aria-live="polite">Not speaking.</span>
+    </div>
+    <div id="tts-follow" class="pane tts-follow" role="region" aria-labelledby="tts-follow-label" tabindex="0"><span class="tts-placeholder">The text appears here while it is spoken, with the current word highlighted when the voice reports word positions.</span></div>
+    <p class="field-hint">
+      Speech plays through your speakers only. Browsers give web pages no way to capture speech synthesis as an
+      audio file, so there is no download button.
+    </p>
+  </div>
+</div>
+
+<style is:global>
+  /* The read-along view is rebuilt in client.ts, so rules are global but
+     scoped by the tool root. Tokens only. */
+  [data-tool='text-to-speech'] .tts-lang {
+    flex: 1 1 11rem;
+    min-width: 0;
+  }
+
+  [data-tool='text-to-speech'] .tts-voice {
+    flex: 3 1 18rem;
+    min-width: 0;
+  }
+
+  [data-tool='text-to-speech'] .tts-lang .select,
+  [data-tool='text-to-speech'] .tts-voice .select {
+    width: 100%;
+  }
+
+  [data-tool='text-to-speech'] .tts-sliders {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+    gap: var(--s-4);
+  }
+
+  [data-tool='text-to-speech'] #tts-error:empty {
+    display: none;
+  }
+
+  [data-tool='text-to-speech'] .tts-follow {
+    min-height: 6rem;
+    max-height: 18rem;
+    overflow-y: auto;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    line-height: 1.7;
+    color: var(--text-body);
+    resize: none;
+  }
+
+  [data-tool='text-to-speech'] .tts-follow .tts-done {
+    color: var(--text-faint);
+  }
+
+  [data-tool='text-to-speech'] .tts-follow mark {
+    background: var(--accent-subtle);
+    color: var(--text);
+    box-shadow: inset 0 -2px 0 var(--accent);
+    border-radius: 2px;
+  }
+
+  [data-tool='text-to-speech'] .tts-placeholder {
+    color: var(--text-faint);
+  }
+</style>
+
+<script src="./client.ts"></script>
