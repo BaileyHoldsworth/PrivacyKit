@@ -1,0 +1,238 @@
+---
+const presets = [1, 3, 5, 10, 15, 25, 30, 60];
+---
+
+<div class="tool" data-tool="countdown-timer">
+  <div id="tmr-stage" class="tmr-stage">
+    <p id="tmr-readout" class="tmr-display" role="timer" aria-label="Time remaining">05:00</p>
+    <div class="tmr-bar" aria-hidden="true"><span id="tmr-bar-fill" class="tmr-bar-fill"></span></div>
+    <p id="tmr-state" class="tmr-state">Ready: 5 minutes</p>
+
+    <div class="action-row tmr-transport">
+      <button id="tmr-start" class="btn btn-primary tmr-main-btn" type="button" disabled>Start</button>
+      <button id="tmr-plus" class="btn tmr-main-btn" type="button" disabled aria-label="Add one minute">+1 min</button>
+      <button id="tmr-reset" class="btn tmr-main-btn" type="button" disabled>Reset</button>
+    </div>
+    <div class="action-row tmr-transport-sub">
+      <button id="tmr-full" class="btn btn-ghost btn-sm" type="button" disabled>Full screen</button>
+    </div>
+    <p class="field-hint tmr-keys">
+      Keyboard: <kbd>Space</kbd> start or pause, <kbd>+</kbd> add a minute, <kbd>R</kbd> reset, <kbd>F</kbd> full screen, <kbd>Esc</kbd> silence the alarm.
+    </p>
+  </div>
+
+  <p id="tmr-status" class="visually-hidden" aria-live="polite"></p>
+  <p id="tmr-notice" class="field-hint tmr-notice" aria-live="polite" hidden></p>
+
+  <div class="field">
+    <span class="pane-label" id="tmr-presets-label">Start a preset</span>
+    <div class="action-row" role="group" aria-labelledby="tmr-presets-label">
+      {
+        presets.map((m) => (
+          <button class="btn btn-sm tmr-preset" type="button" data-tmr-preset={m} aria-label={`Start a ${m} minute timer`} disabled>
+            {m} min
+          </button>
+        ))
+      }
+    </div>
+  </div>
+
+  <fieldset class="tmr-custom">
+    <legend class="pane-label">Custom time</legend>
+    <div class="field-row">
+      <div class="field tmr-num">
+        <label for="tmr-h">Hours</label>
+        <input id="tmr-h" class="pane pane-mono" type="number" inputmode="numeric" min="0" max="99" step="1" value="0" />
+      </div>
+      <div class="field tmr-num">
+        <label for="tmr-m">Minutes</label>
+        <input id="tmr-m" class="pane pane-mono" type="number" inputmode="numeric" min="0" step="1" value="5" />
+      </div>
+      <div class="field tmr-num">
+        <label for="tmr-s">Seconds</label>
+        <input id="tmr-s" class="pane pane-mono" type="number" inputmode="numeric" min="0" step="1" value="0" />
+      </div>
+    </div>
+    <p id="tmr-error" class="field-error" role="alert"></p>
+    <p class="field-hint" id="tmr-custom-hint">Changes apply straight away when the timer is stopped. While it runs, press Reset to switch to the new length.</p>
+  </fieldset>
+
+  <fieldset class="tmr-custom">
+    <legend class="pane-label">Alarm</legend>
+    <div class="field-row">
+      <div class="field">
+        <label for="tmr-sound">Sound</label>
+        <select id="tmr-sound" class="select">
+          <option value="beeps" selected>Digital beeps</option>
+          <option value="chime">Two-note chime</option>
+          <option value="pulse">Low pulse</option>
+        </select>
+      </div>
+      <div class="field tmr-vol">
+        <label for="tmr-volume">Volume</label>
+        <div class="range-row">
+          <input id="tmr-volume" type="range" min="0" max="100" step="5" value="70" />
+          <output id="tmr-volume-out" class="range-value" for="tmr-volume">70%</output>
+        </div>
+      </div>
+      <button id="tmr-test" class="btn btn-sm" type="button" disabled>Test sound</button>
+    </div>
+    <label class="checkbox-row"><input type="checkbox" id="tmr-repeat" checked /> Keep ringing until I stop it</label>
+    <label class="checkbox-row"><input type="checkbox" id="tmr-notify" disabled /> Show a notification if this tab is in the background</label>
+    <p id="tmr-notify-msg" class="field-hint" aria-live="polite"></p>
+  </fieldset>
+
+  <div class="pane-group">
+    <div class="pane-toolbar">
+      <label class="pane-label" for="tmr-link">Link that starts this timer</label>
+      <div class="pane-actions">
+        <button class="btn btn-ghost btn-sm" type="button" data-copy-target="#tmr-link" aria-label="Copy the timer link">Copy</button>
+      </div>
+    </div>
+    <input id="tmr-link" class="pane pane-mono" type="text" readonly value="https://privacykit.dev/tools/countdown-timer/?m=5" />
+  </div>
+
+  <style is:global>
+    [data-tool='countdown-timer'] .tmr-stage {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: var(--s-4);
+      padding: var(--s-6) var(--s-4) var(--s-5);
+      background: var(--bg-inset);
+      border: 1px solid var(--border);
+      border-radius: var(--r-l);
+      text-align: center;
+    }
+    [data-tool='countdown-timer'] .tmr-display {
+      margin: 0;
+      font-family: var(--font-display);
+      font-weight: 500;
+      font-size: clamp(3.4rem, 19vw, 8rem);
+      line-height: 1;
+      letter-spacing: -0.02em;
+      font-variant-numeric: lining-nums tabular-nums;
+      white-space: nowrap;
+      color: var(--text);
+    }
+    [data-tool='countdown-timer'] .tmr-display.tmr-long {
+      font-size: clamp(2.8rem, 15vw, 7rem);
+    }
+    [data-tool='countdown-timer'] .tmr-bar {
+      width: min(100%, 26rem);
+      height: 3px;
+      background: var(--border);
+      border-radius: 2px;
+      overflow: hidden;
+    }
+    [data-tool='countdown-timer'] .tmr-bar-fill {
+      display: block;
+      height: 100%;
+      background: var(--accent);
+      transform-origin: left center;
+    }
+    [data-tool='countdown-timer'] .tmr-state {
+      margin: 0;
+      font-size: 0.95rem;
+      color: var(--text-muted);
+      min-height: 1.4em;
+    }
+    [data-tool='countdown-timer'] .tmr-transport {
+      width: 100%;
+      justify-content: center;
+      flex-wrap: nowrap;
+    }
+    [data-tool='countdown-timer'] .tmr-transport-sub {
+      justify-content: center;
+    }
+    [data-tool='countdown-timer'] .tmr-main-btn {
+      flex: 1 1 0;
+      min-width: 0;
+      max-width: 8.5rem;
+      padding: 0.7rem 0.5rem;
+      font-size: 1rem;
+    }
+    [data-tool='countdown-timer'] .tmr-keys {
+      margin: 0;
+    }
+    [data-tool='countdown-timer'] .tmr-notice[hidden] {
+      display: none;
+    }
+    [data-tool='countdown-timer'] .tmr-notice {
+      margin: 0;
+      font-size: 0.88rem;
+      color: var(--text-body);
+    }
+    [data-tool='countdown-timer'] .tmr-custom {
+      border: none;
+      padding: 0;
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+      gap: var(--s-3);
+      min-width: 0;
+    }
+    [data-tool='countdown-timer'] .tmr-custom legend {
+      padding: 0;
+      margin-bottom: var(--s-2);
+    }
+    [data-tool='countdown-timer'] .tmr-num {
+      flex: 1 1 5.5rem;
+      min-width: 0;
+    }
+    [data-tool='countdown-timer'] .tmr-vol {
+      flex: 1 1 12rem;
+    }
+    [data-tool='countdown-timer'] #tmr-error:empty,
+    [data-tool='countdown-timer'] #tmr-notify-msg:empty {
+      display: none;
+    }
+    /* Ringing: the numerals take the accent colour and the frame pulses. */
+    [data-tool='countdown-timer'] .tmr-stage.tmr-ringing {
+      border-color: var(--accent);
+      animation: tmr-pulse 1s var(--ease-ui) infinite;
+    }
+    [data-tool='countdown-timer'] .tmr-ringing .tmr-display {
+      color: var(--accent);
+    }
+    @keyframes tmr-pulse {
+      50% {
+        box-shadow: 0 0 0 6px var(--accent-subtle);
+      }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      [data-tool='countdown-timer'] .tmr-stage.tmr-ringing {
+        animation: none;
+        box-shadow: 0 0 0 6px var(--accent-subtle);
+      }
+    }
+    [data-tool='countdown-timer'] .tmr-stage:fullscreen,
+    [data-tool='countdown-timer'] .tmr-stage.tmr-max {
+      justify-content: center;
+      width: 100%;
+      height: 100%;
+      border: none;
+      border-radius: 0;
+      background: var(--bg);
+    }
+    [data-tool='countdown-timer'] .tmr-stage.tmr-max {
+      position: fixed;
+      inset: 0;
+      z-index: 200;
+    }
+    [data-tool='countdown-timer'] .tmr-stage:fullscreen .tmr-display,
+    [data-tool='countdown-timer'] .tmr-stage.tmr-max .tmr-display {
+      font-size: min(24vw, 42vh);
+    }
+    [data-tool='countdown-timer'] .tmr-stage:fullscreen .tmr-display.tmr-long,
+    [data-tool='countdown-timer'] .tmr-stage.tmr-max .tmr-display.tmr-long {
+      font-size: min(17vw, 38vh);
+    }
+    [data-tool='countdown-timer'] .tmr-stage:fullscreen .tmr-state,
+    [data-tool='countdown-timer'] .tmr-stage.tmr-max .tmr-state {
+      font-size: clamp(1rem, 2.6vw, 1.5rem);
+    }
+  </style>
+</div>
+
+<script src="./client.ts"></script>
