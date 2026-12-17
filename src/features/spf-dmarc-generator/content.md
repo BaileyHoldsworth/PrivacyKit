@@ -117,6 +117,6 @@ Since February 2024 Gmail and Yahoo have required anyone sending more than 5,000
 
 ## Use cases & limitations
 
-Use it when setting up email for a new domain, adding a newsletter or help-desk service, fixing a “too many DNS lookups” error, or locking down a parked domain that sends no mail (`v=spf1 -all` plus `v=DMARC1; p=reject`).
+Reach for these records when you are configuring mail for a new domain, adding a newsletter or help-desk service, fixing a “too many DNS lookups” error, or locking down a parked domain that sends no mail (`v=spf1 -all` plus `v=DMARC1; p=reject`).
 
 Because nothing is looked up, the tool cannot see your current records or count the lookups hidden inside each include, and provider include names can change, so check a provider's own setup page when adding it. DKIM is not generated here: each provider creates its own key and gives you the record to publish. SPF records are not inherited by subdomains, so a subdomain that sends mail needs its own. To see what is published today, run a TXT query in the [DNS lookup](/tools/dns-lookup/) tool and paste the result into the explainer.

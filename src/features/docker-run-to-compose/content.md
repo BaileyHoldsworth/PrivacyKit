@@ -84,7 +84,7 @@ Converting docker run to Docker Compose turns a command you keep in a shell hist
 
 ## How it works
 
-The converter splits each command into words the way a POSIX shell does, then looks every option up in a table of docker run flags and writes the matching key from the [Compose Specification](https://github.com/compose-spec/compose-spec/blob/main/spec.md). Quotes, escapes and bundled short options such as `-it` or `-p8080:80` are handled first, so a quoted value with spaces stays one value.
+Each command is tokenised with POSIX shell quoting rules, after which the converter looks every option up in a table of docker run flags and writes the matching key from the [Compose Specification](https://github.com/compose-spec/compose-spec/blob/main/spec.md). Quotes, escapes and bundled short options such as `-it` or `-p8080:80` are handled first, so a quoted value with spaces stays one value.
 
 For example, this command:
 
