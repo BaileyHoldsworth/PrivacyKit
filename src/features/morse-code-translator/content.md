@@ -16,11 +16,12 @@ keywords:
   - farnsworth timing
 icon: broadcast
 related:
+  - nato-phonetic-alphabet
+  - caesar-cipher
   - text-to-binary
+  - hex-to-text
   - case-converter
   - base64-encoder-decoder
-  - url-encoder-decoder
-  - word-counter
 privacy: local
 popular: false
 updated: 2026-12-17
@@ -143,6 +144,6 @@ Signs marked \* are not in the ITU recommendation but are widely used, mostly in
 
 ## Use cases & limitations
 
-Amateur radio learners drill letters with Farnsworth spacing, scouts and teachers set Morse puzzles, escape-room designers hide a clue in a sound file, and jewellery or tattoo designers check that the dots and dashes of a name are right before committing to them. When a clue mixes Morse with other encodings, the [text to binary converter](/tools/text-to-binary/) handles the bits-and-bytes layer.
+Amateur radio learners drill letters with Farnsworth spacing, scouts and teachers set Morse puzzles, escape-room designers hide a clue in a sound file, and jewellery or tattoo designers check that the dots and dashes of a name are right before committing to them. When a clue mixes Morse with other encodings, the [text to binary converter](/tools/text-to-binary/) handles the bits-and-bytes layer and the [Caesar cipher decoder](/tools/caesar-cipher/) the shifted letters. Reading a callsign aloud is a job for the [NATO phonetic alphabet](/tools/nato-phonetic-alphabet/) instead.
 
 The limits are worth knowing. Decoding depends on clean spacing: `.-.-` with a missing space reads as a single unknown code rather than two letters. Only the Latin alphabet is covered, so the Cyrillic, Greek and Japanese Wabun variants are not. Procedural signals such as SK (`...-.-`) are not interpreted, and AR (`.-.-.`) shows as a plus sign because the two share a code. Typed and pasted Morse are the only input; recorded audio cannot be decoded here.

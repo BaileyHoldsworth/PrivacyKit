@@ -1,0 +1,179 @@
+---
+import { spell, toLine, toLines } from './client';
+
+const sample = 'Ref K7WP-9';
+const first = spell(sample, { digits: 'niner', spaces: 'slash', markCase: false });
+const firstLine = toLine(first.tokens, 'slash');
+const firstLines = toLines(first.tokens, 'slash');
+---
+
+<div class="tool" data-tool="nato-phonetic-alphabet">
+  <div class="pane-group">
+    <div class="pane-toolbar">
+      <label class="pane-label" for="nato-input">Text to spell</label>
+      <div class="pane-actions">
+        <button id="nato-clear" class="btn btn-ghost btn-sm" type="button" disabled>Clear</button>
+      </div>
+    </div>
+    <textarea
+      id="nato-input"
+      class="pane nato-big"
+      rows="2"
+      spellcheck="false"
+      autocomplete="off"
+      placeholder="A name, booking reference, postcode or serial number"
+      aria-describedby="nato-error">{sample}</textarea>
+    <p id="nato-error" class="field-error" role="alert"></p>
+  </div>
+
+  <div class="field-row nato-options">
+    <div class="field">
+      <label for="nato-digits">Digits</label>
+      <select id="nato-digits" class="select">
+        <option value="niner" selected>One, Two … Niner</option>
+        <option value="plain">One, Two … Nine</option>
+        <option value="icao">Radio: Wun, Too, Tree, Fower, Fife … Niner</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="nato-spaces">Spaces between words</label>
+      <select id="nato-spaces" class="select">
+        <option value="slash" selected>Show as a slash</option>
+        <option value="word">Say “Space”</option>
+        <option value="skip">Leave out</option>
+      </select>
+    </div>
+    <label class="checkbox-row nato-case"><input type="checkbox" id="nato-case" /> Say Capital and lowercase</label>
+  </div>
+
+  <div class="pane-group">
+    <div class="pane-toolbar">
+      <span class="pane-label" id="nato-line-label">Spelled out</span>
+      <div class="pane-actions">
+        <button class="btn btn-ghost btn-sm" type="button" data-copy-target="#nato-line" aria-label="Copy the spelled-out line">Copy</button>
+      </div>
+    </div>
+    <div id="nato-line" class="pane nato-out nato-line" role="region" aria-labelledby="nato-line-label" aria-live="polite" tabindex="0">{firstLine}</div>
+  </div>
+
+  <div class="pane-group">
+    <div class="pane-toolbar">
+      <span class="pane-label" id="nato-lines-label">One per line</span>
+      <div class="pane-actions">
+        <button class="btn btn-ghost btn-sm" type="button" data-copy-target="#nato-lines" aria-label="Copy the one-per-line list">Copy</button>
+      </div>
+    </div>
+    <div id="nato-lines" class="pane pane-mono nato-out nato-lines" role="region" aria-labelledby="nato-lines-label" tabindex="0">{firstLines}</div>
+    <p id="nato-note" class="field-hint" aria-live="polite"></p>
+  </div>
+
+  <fieldset class="nato-speech">
+    <legend class="pane-label">Read it aloud</legend>
+    <p class="field-hint">Uses only voices installed on this device, never a cloud speech service, so the text stays here.</p>
+    <div class="nato-speech-row">
+      <div class="field nato-voice">
+        <label for="nato-voice">Voice</label>
+        <select id="nato-voice" class="select" disabled>
+          <option value="">Checking for on-device voices</option>
+        </select>
+      </div>
+      <div class="field nato-rate">
+        <label for="nato-rate">Speed: <span id="nato-rate-value" class="range-value">0.85×</span></label>
+        <div class="range-row"><input id="nato-rate" type="range" min="0.5" max="1.3" step="0.05" value="0.85" disabled /></div>
+      </div>
+      <div class="action-row">
+        <button id="nato-speak" class="btn btn-primary" type="button" disabled>Speak</button>
+        <button id="nato-stop" class="btn" type="button" disabled>Stop</button>
+      </div>
+    </div>
+    <p id="nato-speech-status" class="field-hint" aria-live="polite"></p>
+  </fieldset>
+</div>
+
+<style is:global>
+  .tool[data-tool='nato-phonetic-alphabet'] .nato-big {
+    font-size: 1.05rem;
+  }
+
+  .tool[data-tool='nato-phonetic-alphabet'] textarea.nato-big {
+    min-height: 4.5rem;
+  }
+
+  .tool[data-tool='nato-phonetic-alphabet'] .nato-options {
+    gap: var(--s-3) var(--s-4);
+  }
+
+  .tool[data-tool='nato-phonetic-alphabet'] .nato-options .field {
+    flex: 1 1 13rem;
+    min-width: 0;
+  }
+
+  .tool[data-tool='nato-phonetic-alphabet'] .nato-options .select {
+    width: 100%;
+  }
+
+  .tool[data-tool='nato-phonetic-alphabet'] .nato-case {
+    padding-bottom: 0.55rem;
+  }
+
+  .tool[data-tool='nato-phonetic-alphabet'] .nato-out {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    resize: none;
+  }
+
+  .tool[data-tool='nato-phonetic-alphabet'] .nato-line {
+    min-height: 3.2rem;
+    font-size: 1.08rem;
+    line-height: 1.6;
+  }
+
+  .tool[data-tool='nato-phonetic-alphabet'] .nato-lines {
+    min-height: 4rem;
+    max-height: 20rem;
+    overflow-y: auto;
+  }
+
+  .tool[data-tool='nato-phonetic-alphabet'] .nato-speech {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 0;
+    padding: var(--s-4) 0 0;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--s-3);
+  }
+
+  .tool[data-tool='nato-phonetic-alphabet'] .nato-speech legend {
+    float: left;
+    width: 100%;
+    padding: 0;
+  }
+
+  .tool[data-tool='nato-phonetic-alphabet'] .nato-speech .field-hint {
+    margin: 0;
+  }
+
+  .tool[data-tool='nato-phonetic-alphabet'] .nato-speech-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    gap: var(--s-3) var(--s-4);
+  }
+
+  .tool[data-tool='nato-phonetic-alphabet'] .nato-voice {
+    flex: 2 1 14rem;
+    min-width: 0;
+  }
+
+  .tool[data-tool='nato-phonetic-alphabet'] .nato-voice .select {
+    width: 100%;
+  }
+
+  .tool[data-tool='nato-phonetic-alphabet'] .nato-rate {
+    flex: 1 1 10rem;
+  }
+</style>
+
+<script src="./client.ts"></script>

@@ -16,8 +16,11 @@ keywords:
   - utf-8 to binary
 icon: binary
 related:
+  - hex-to-text
   - number-base-converter
   - base64-encoder-decoder
+  - morse-code-translator
+  - caesar-cipher
   - url-encoder-decoder
   - html-entities
   - hash-generator
@@ -113,6 +116,6 @@ Decoding runs the same path backwards. The parser splits the input at spaces, co
 
 ## Use cases & limitations
 
-Students use it to see how a computer actually stores a sentence, puzzle and escape-room makers hide clues in rows of digits, and developers check what bytes a string really produces, such as why a 10-letter surname with accents overflows a 12-byte database column. For a single number rather than text, the [number base converter](/tools/number-base-converter/) is the better fit, and when bytes need to travel through email or JSON, [Base64](/tools/base64-encoder-decoder/) packs them far more compactly than binary does.
+Students use it to see how a computer actually stores a sentence, puzzle and escape-room makers hide clues in rows of digits, and developers check what bytes a string really produces, such as why a 10-letter surname with accents overflows a 12-byte database column. For a single number rather than text, the [number base converter](/tools/number-base-converter/) is the better fit, and when bytes need to travel through email or JSON, [Base64](/tools/base64-encoder-decoder/) packs them far more compactly than binary does. Byte-level debugging usually happens in hexadecimal, which the [hex to text converter](/tools/hex-to-text/) reads and writes.
 
 The main limit is that only UTF-8 is spoken. Binary produced by a system using Latin-1 or UTF-16 decodes as invalid bytes instead of the intended letters. Text input is capped at 100,000 characters, binary input at one million digits, and the byte table lists the first 256 bytes. This is also binary for text only: it does not show how a number is stored as a 32-bit integer or a floating-point value.

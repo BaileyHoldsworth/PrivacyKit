@@ -1,0 +1,136 @@
+---
+import { STYLES } from './client';
+
+const sample = 'Sunset chaser 2026';
+const rows = STYLES.map((s) => ({ ...s, out: s.convert(sample) }));
+---
+
+<div class="tool" data-tool="fancy-text-generator">
+  <div class="pane-group">
+    <div class="pane-toolbar">
+      <label class="pane-label" for="fty-input">Your text</label>
+      <div class="pane-actions">
+        <span id="fty-count" class="field-hint">{Array.from(sample).length} characters</span>
+        <button id="fty-clear" class="btn btn-ghost btn-sm" type="button" disabled>Clear</button>
+      </div>
+    </div>
+    <textarea
+      id="fty-input"
+      class="pane fty-input"
+      rows="2"
+      spellcheck="false"
+      autocomplete="off"
+      placeholder="Type a name, bio line or caption"
+      aria-describedby="fty-error fty-a11y">{sample}</textarea>
+    <p id="fty-error" class="field-error" role="alert"></p>
+    <p id="fty-a11y" class="field-hint">
+      These are Unicode symbols, not fonts. Screen readers often spell them out by character name or skip them, and search
+      may not match them to ordinary words, so keep anything people need to find or hear in plain text.
+    </p>
+  </div>
+
+  <div class="pane-group">
+    <div class="pane-toolbar">
+      <span class="pane-label" id="fty-list-label">{STYLES.length} styles</span>
+    </div>
+    <p id="fty-status" class="fty-status" aria-live="polite"></p>
+    <ul class="fty-list" aria-labelledby="fty-list-label">
+      {
+        rows.map((r) => (
+          <li>
+            <span class="fty-name" id={`fty-name-${r.id}`}>{r.name}</span>
+            <span class="fty-out" id={`fty-out-${r.id}`}>{r.out}</span>
+            <button
+              class="btn btn-ghost btn-sm"
+              type="button"
+              data-copy-target={`#fty-out-${r.id}`}
+              aria-label={`Copy ${r.name} text`}>Copy</button>
+          </li>
+        ))
+      }
+    </ul>
+  </div>
+</div>
+
+<style is:global>
+  .tool[data-tool='fancy-text-generator'] .fty-input {
+    font-size: 1.1rem;
+  }
+
+  .tool[data-tool='fancy-text-generator'] textarea.fty-input {
+    min-height: 4.5rem;
+  }
+
+  .tool[data-tool='fancy-text-generator'] .pane-actions {
+    align-items: center;
+  }
+
+  .tool[data-tool='fancy-text-generator'] .fty-status {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .tool[data-tool='fancy-text-generator'] .fty-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    border: 1px solid var(--border);
+    border-radius: var(--r-m);
+    background: var(--bg-inset);
+  }
+
+  .tool[data-tool='fancy-text-generator'] .fty-list li {
+    display: grid;
+    grid-template-columns: 10.5rem minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--s-3);
+    padding: 0.55rem 0.6rem 0.55rem 0.9rem;
+  }
+
+  .tool[data-tool='fancy-text-generator'] .fty-list li + li {
+    border-top: 1px solid var(--border);
+  }
+
+  .tool[data-tool='fancy-text-generator'] .fty-name {
+    font-size: 0.8rem;
+    color: var(--text-faint);
+  }
+
+  .tool[data-tool='fancy-text-generator'] .fty-out {
+    font-family: var(--font-ui);
+    font-size: 1.2rem;
+    line-height: 1.5;
+    color: var(--text);
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+    min-height: 1.5em;
+  }
+
+  @media (max-width: 560px) {
+    .tool[data-tool='fancy-text-generator'] .fty-list li {
+      grid-template-columns: minmax(0, 1fr) auto;
+      grid-template-areas:
+        'name copy'
+        'out out';
+      row-gap: 0.1rem;
+    }
+
+    .tool[data-tool='fancy-text-generator'] .fty-name {
+      grid-area: name;
+    }
+
+    .tool[data-tool='fancy-text-generator'] .fty-out {
+      grid-area: out;
+    }
+
+    .tool[data-tool='fancy-text-generator'] .fty-list .btn {
+      grid-area: copy;
+    }
+  }
+</style>
+
+<script src="./client.ts"></script>
