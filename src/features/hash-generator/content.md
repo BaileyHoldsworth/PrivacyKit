@@ -18,6 +18,7 @@ related:
   - uuid-generator
   - password-leak-checker
   - hash-identifier
+  - sri-hash-generator
 privacy: local
 popular: false
 updated: 2026-07-03

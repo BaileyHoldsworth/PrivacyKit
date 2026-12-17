@@ -20,7 +20,11 @@ related:
   - base64-file
   - hmac-generator
   - key-generator
-privacy: local
+privacy: external-api
+apiNote: >-
+  Only the URL option touches the network: your browser fetches that file
+  directly from the server you name, exactly as any page using it would.
+  Pasted code and dropped files are hashed on this device and never sent.
 popular: false
 updated: 2026-12-17
 jsonLdCategory: SecurityApplication

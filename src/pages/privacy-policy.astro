@@ -7,13 +7,13 @@ const crumbs = [{ name: 'Home', path: '/' }, { name: 'Privacy policy', path }];
 ---
 <ArticleLayout
   title="Privacy Policy | PrivacyKit"
-  description="How PrivacyKit handles your data: tools run in your browser, the five tools that make a network request, Google AdSense, cookieless analytics and hosting logs."
+  description="How PrivacyKit handles your data: tools run in your browser, the six tools that make a network request, Google AdSense, cookieless analytics and hosting logs."
   path={path}
   h1="Privacy policy"
   crumbs={crumbs}
   jsonLd={[breadcrumbLd(crumbs)]}
 >
-  <p><em>Last updated: 17 December 2026</em></p>
+  <p><em>Last updated: 18 December 2026</em></p>
 
   <p>
     PrivacyKit keeps two things separate. The first is what you type, paste or
@@ -44,7 +44,8 @@ const crumbs = [{ name: 'Home', path: '/' }, { name: 'Privacy policy', path }];
 
   <h2>The tools that do make a network request</h2>
   <p>
-    Five tools cannot do their job without contacting an outside service. Each
+    Six tools contact an outside service, five because they cannot work
+    without one and one only for an optional feature. Each
     states this at the top of its own page, and here is exactly what each one
     sends:
   </p>
@@ -84,11 +85,19 @@ const crumbs = [{ name: 'Home', path: '/' }, { name: 'Privacy policy', path }];
       your IP address, as any server would. Requests carry no cookies and no
       referrer, and nothing passes through PrivacyKit.
     </li>
+    <li>
+      <strong>SRI Hash Generator</strong> contacts nothing unless you choose its
+      optional URL source. Then your browser requests that one file directly
+      from the server you named, the same request any page that loads the file
+      makes, so that server sees the request and your IP address. Pasted code
+      and dropped files are hashed on your device, and nothing passes through
+      PrivacyKit.
+    </li>
   </ul>
   <p>
     These services have their own privacy practices; see Cloudflare's, ipify's,
-    Have I Been Pwned's, IANA's, the relevant domain or IP registry's, and
-    Google's respective policies for detail.
+    Have I Been Pwned's, IANA's, the relevant domain or IP registry's, Google's
+    and, for the SRI URL option, the file host's respective policies for detail.
   </p>
 
   <h2>Advertising</h2>

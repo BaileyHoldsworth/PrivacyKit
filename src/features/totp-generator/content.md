@@ -17,6 +17,7 @@ related:
   - hmac-generator
   - key-generator
   - password-leak-checker
+  - base32-encoder
 privacy: local
 affiliateGroup: passwords
 popular: true
