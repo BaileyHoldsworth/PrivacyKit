@@ -70,11 +70,14 @@ minimal tuning:
 
 ## check-links.mjs
 
-`linkinator` crawls `dist/` recursively and verifies internal links only
-(external `http(s)` links are skipped — they belong to a page's copy, not the
-build). Broken internal links exit 1. `--allow-missing` prints the same report
-but exits 0; use it mid-rebuild while footer/nav targets like `/about/` are
-not built yet.
+Reads every `dist/**/*.html` and resolves each internal `href`/`src` (links,
+stylesheets, scripts, images) against the files on disk: `/x/` needs
+`dist/x/index.html`, assets must exist, and `#fragment` targets on internal
+pages must match an element id. External `http(s)` links are skipped (they
+belong to a page's copy, not the build). Broken internal links exit 1.
+`--allow-missing` prints the same report but exits 0. (It used to be a
+linkinator crawl; at ~4,000 links that crawl's local server dropped requests
+and reported status 0, so it now reads files directly, in about a second.)
 
 ## generate-og.mjs (not a check, runs in `npm run build`)
 
