@@ -1,0 +1,277 @@
+<div class="tool" data-tool="transparent-background-maker">
+  <div class="tbm-stack">
+    <div
+      id="tbm-dropzone"
+      class="dropzone"
+      tabindex="0"
+      role="button"
+      aria-label="Choose an image. Press Enter to browse, drag and drop a file onto this area, or paste an image."
+    >
+      <strong>Drop an image here, click to browse, or paste one</strong><br />
+      <span class="field-hint">JPEG, PNG, WebP, GIF, BMP or AVIF · up to 25 megapixels · processed on this device, never uploaded</span>
+    </div>
+    <div id="tbm-file-bar" class="pane-toolbar tbm-bar" hidden>
+      <span id="tbm-file-name" class="pane-label"></span>
+      <span class="pane-actions">
+        <button id="tbm-replace" class="btn btn-ghost btn-sm" type="button">Open a different image</button>
+      </span>
+    </div>
+    <p id="tbm-load-error" class="field-error" role="alert"></p>
+  </div>
+
+  <div class="pane-group">
+    <div class="pane-toolbar tbm-bar">
+      <span class="pane-label" id="tbm-stage-label">Result</span>
+      <div class="pane-actions tbm-view">
+        <label class="visually-hidden" for="tbm-backdrop">Preview backdrop</label>
+        <select id="tbm-backdrop" class="select tbm-small-select">
+          <option value="checker" selected>Checkerboard</option>
+          <option value="white">On white</option>
+          <option value="black">On black</option>
+        </select>
+        <button id="tbm-compare" class="btn btn-ghost btn-sm" type="button" aria-pressed="false" disabled>Show original</button>
+      </div>
+    </div>
+    <div id="tbm-stage" class="tbm-stage" data-backdrop="checker">
+      <p id="tbm-empty" class="field-hint tbm-empty">
+        Open an image and its most common edge colour is removed straight away. Click anywhere on the picture to remove that colour
+        too.
+      </p>
+      <canvas id="tbm-canvas" class="tbm-canvas" hidden aria-describedby="tbm-stage-hint"></canvas>
+    </div>
+    <p id="tbm-stage-hint" class="field-hint">
+      Click or tap the picture to add the colour under the pointer. Keyboard users can add a colour by value below.
+    </p>
+  </div>
+
+  <fieldset class="tbm-group">
+    <legend class="pane-label">Colours to remove</legend>
+    <ul id="tbm-colours" class="tbm-colours" aria-live="polite"></ul>
+    <p id="tbm-no-colours" class="field-hint">None yet. Open an image, then click the colour you want gone.</p>
+    <div class="field-row tbm-add">
+      <div class="field">
+        <label for="tbm-add-hex">Add a colour by value</label>
+        <div class="tbm-colour-input">
+          <input id="tbm-add-pick" type="color" value="#ffffff" aria-label="Colour picker" />
+          <input id="tbm-add-hex" class="pane pane-mono tbm-hex" type="text" value="#ffffff" maxlength="7" spellcheck="false" autocomplete="off" />
+        </div>
+      </div>
+      <button id="tbm-add" class="btn btn-sm" type="button" disabled>Add colour</button>
+      <button id="tbm-detect" class="btn btn-ghost btn-sm" type="button" disabled>Detect background again</button>
+    </div>
+    <p id="tbm-add-error" class="field-error" role="alert"></p>
+  </fieldset>
+
+  <div class="field-row">
+    <div class="field tbm-grow">
+      <label for="tbm-tol">Tolerance: <span id="tbm-tol-value" class="range-value">12</span>%</label>
+      <div class="range-row">
+        <input id="tbm-tol" type="range" min="0" max="60" step="1" value="12" aria-describedby="tbm-tol-hint" />
+      </div>
+      <span id="tbm-tol-hint" class="field-hint">How different a pixel can be from a chosen colour and still disappear.</span>
+    </div>
+    <div class="field tbm-grow">
+      <label for="tbm-feather">Edge feathering: <span id="tbm-feather-value" class="range-value">8</span>%</label>
+      <div class="range-row">
+        <input id="tbm-feather" type="range" min="0" max="40" step="1" value="8" aria-describedby="tbm-feather-hint" />
+      </div>
+      <span id="tbm-feather-hint" class="field-hint">Pixels just past the tolerance fade out gradually instead of leaving a hard, jagged edge.</span>
+    </div>
+  </div>
+
+  <fieldset class="tbm-group">
+    <legend class="pane-label">Where to remove it</legend>
+    <label class="checkbox-row"><input type="radio" name="tbm-mode" value="connected" checked /> Background only: areas touching the image edge or a spot you clicked</label>
+    <label class="checkbox-row"><input type="radio" name="tbm-mode" value="global" /> Every matching pixel, including inside the subject</label>
+    <label class="checkbox-row tbm-unmix"><input type="checkbox" id="tbm-unmix" checked /> Clean up colour fringes on soft edges</label>
+  </fieldset>
+
+  <div class="stat-row" aria-live="polite">
+    <div class="stat">
+      <div class="stat-label">Image size</div>
+      <div class="stat-value" id="tbm-stat-size">–</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Fully transparent</div>
+      <div class="stat-value" id="tbm-stat-clear">–</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Partly transparent</div>
+      <div class="stat-value" id="tbm-stat-soft">–</div>
+    </div>
+  </div>
+
+  <div class="tbm-stack">
+    <div class="action-row">
+      <button id="tbm-download" class="btn btn-primary" type="button" disabled>Download PNG</button>
+      <button id="tbm-copy" class="btn" type="button" disabled>Copy image</button>
+    </div>
+    <p id="tbm-status" class="field-hint" aria-live="polite">Open an image to begin.</p>
+    <p id="tbm-error" class="field-error" role="alert"></p>
+    <p class="field-hint">
+      This removes colours, not objects. It works well on logos, icons, signatures, scans and product shots against a plain backdrop; a
+      photo of a person in front of a busy scene needs an AI cut-out tool instead.
+    </p>
+  </div>
+</div>
+
+<style>
+  .tbm-stack {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s-2);
+  }
+
+  .tbm-stack > .field-error:empty,
+  .tbm-group > .field-error:empty {
+    min-height: 0;
+  }
+
+  .tbm-bar {
+    flex-wrap: wrap;
+  }
+
+  .tbm-bar .btn {
+    white-space: nowrap;
+  }
+
+  .tbm-view {
+    align-items: center;
+    flex-wrap: wrap;
+  }
+
+  .tbm-small-select {
+    padding-top: 0.28rem;
+    padding-bottom: 0.28rem;
+    font-size: 0.82rem;
+  }
+
+  .tbm-stage {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 12rem;
+    padding: var(--s-3);
+    border: 1px solid var(--border);
+    border-radius: var(--r-m);
+    background-color: var(--bg-inset);
+  }
+
+  /* The backdrop shows what the transparency will look like; white and black
+     are literal output checks, so they are fixed colours. */
+  .tbm-stage[data-backdrop='checker'] .tbm-canvas {
+    background-color: #ffffff;
+    background-image: repeating-conic-gradient(#d6d3cc 0% 25%, #ffffff 0% 50%);
+    background-size: 16px 16px;
+  }
+
+  .tbm-stage[data-backdrop='white'] .tbm-canvas {
+    background: #ffffff;
+  }
+
+  .tbm-stage[data-backdrop='black'] .tbm-canvas {
+    background: #000000;
+  }
+
+  .tbm-empty {
+    max-width: 44ch;
+    text-align: center;
+  }
+
+  .tbm-canvas {
+    display: block;
+    max-width: 100%;
+    max-height: 70vh;
+    width: auto;
+    height: auto;
+    cursor: crosshair;
+    touch-action: manipulation;
+  }
+
+  .tbm-group {
+    border: none;
+    margin: 0;
+    padding: 0;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--s-2);
+  }
+
+  .tbm-group > legend {
+    padding: 0;
+    margin-bottom: var(--s-2);
+  }
+
+  .tbm-colours {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-2);
+  }
+
+  .tbm-colours:empty {
+    display: none;
+  }
+
+  /* Chips are built by the script, so they need :global() to escape scoping. */
+  .tbm-colours :global(li) {
+    display: flex;
+    align-items: center;
+    gap: var(--s-2);
+    padding: 0.2rem 0.3rem 0.2rem 0.4rem;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--r-m);
+    background: var(--bg-inset);
+    font-family: var(--font-mono);
+    font-size: 0.84rem;
+  }
+
+  .tbm-colours :global(.tbm-swatch) {
+    width: 1.2rem;
+    height: 1.2rem;
+    border-radius: var(--r-s);
+    border: 1px solid var(--border-strong);
+  }
+
+  .tbm-add {
+    gap: var(--s-2) var(--s-3);
+  }
+
+  .tbm-colour-input {
+    display: flex;
+    gap: var(--s-2);
+    align-items: center;
+  }
+
+  .tbm-colour-input input[type='color'] {
+    width: 2.6rem;
+    height: 2.4rem;
+    padding: 2px;
+    border: 1px solid var(--border);
+    border-radius: var(--r-s);
+    background: var(--bg-inset);
+    cursor: pointer;
+  }
+
+  .tbm-hex {
+    width: 6.5rem;
+  }
+
+  .tbm-add .btn {
+    margin-bottom: 0.3rem;
+  }
+
+  .tbm-grow {
+    flex: 1 1 14rem;
+  }
+
+  .tbm-unmix {
+    margin-top: var(--s-1);
+  }
+</style>
+
+<script src="./client.ts"></script>
