@@ -1,0 +1,187 @@
+<div class="tool" data-tool="stopwatch">
+  <div id="sw-stage" class="sw-stage">
+    <p id="sw-readout" class="sw-display" role="timer" aria-label="Elapsed time"><span id="sw-main">00:00:00</span><span id="sw-cs" class="sw-cs">.00</span></p>
+    <p id="sw-lapline" class="sw-lapline" hidden>Lap <span id="sw-lapline-n">1</span> <span id="sw-lapline-t">00:00:00.00</span></p>
+
+    <div class="action-row sw-controls sw-transport">
+      <button id="sw-start" class="btn btn-primary sw-main-btn" type="button" disabled>Start</button>
+      <button id="sw-lap" class="btn sw-main-btn" type="button" disabled>Lap</button>
+      <button id="sw-reset" class="btn sw-main-btn" type="button" disabled>Reset</button>
+    </div>
+    <div class="action-row sw-controls">
+      <button id="sw-full" class="btn btn-ghost btn-sm" type="button" disabled>Full screen</button>
+      <button id="sw-copy-time" class="btn btn-ghost btn-sm" type="button" data-copy-target="#sw-readout" aria-label="Copy the elapsed time">Copy time</button>
+    </div>
+    <p class="field-hint sw-keys">
+      Keyboard: <kbd>Space</kbd> start or stop, <kbd>L</kbd> lap, <kbd>R</kbd> reset, <kbd>F</kbd> full screen.
+    </p>
+  </div>
+
+  <p id="sw-status" class="visually-hidden" aria-live="polite"></p>
+  <p id="sw-error" class="field-error" role="alert"></p>
+
+  <div class="stat-row" aria-live="polite">
+    <div class="stat"><div class="stat-label">Laps</div><div class="stat-value" id="sw-s-count">0</div></div>
+    <div class="stat"><div class="stat-label">Fastest lap</div><div class="stat-value" id="sw-s-fast">–</div></div>
+    <div class="stat"><div class="stat-label">Slowest lap</div><div class="stat-value" id="sw-s-slow">–</div></div>
+    <div class="stat"><div class="stat-label">Average lap</div><div class="stat-value" id="sw-s-avg">–</div></div>
+  </div>
+
+  <div class="pane-group">
+    <div class="pane-toolbar sw-toolbar">
+      <span class="pane-label" id="sw-laps-label">Laps</span>
+      <div class="pane-actions">
+        <button id="sw-copy" class="btn btn-ghost btn-sm" type="button" data-copy-target="#sw-laps-text" aria-label="Copy laps as tab-separated text" disabled>Copy</button>
+        <button id="sw-csv" class="btn btn-ghost btn-sm" type="button" disabled>Download CSV</button>
+      </div>
+    </div>
+    <div class="sw-table-wrap" tabindex="0" role="region" aria-labelledby="sw-laps-label">
+      <table class="sw-table">
+        <thead>
+          <tr>
+            <th scope="col">Lap</th>
+            <th scope="col">Lap time</th>
+            <th scope="col">Split</th>
+          </tr>
+        </thead>
+        <tbody id="sw-laps">
+          <tr class="sw-empty"><td colspan="3">No laps yet. Press Lap (or L) while the stopwatch runs to split the time.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <pre id="sw-laps-text" hidden></pre>
+  </div>
+
+  <style is:global>
+    [data-tool='stopwatch'] .sw-stage {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: var(--s-4);
+      padding: var(--s-6) var(--s-4) var(--s-5);
+      background: var(--bg-inset);
+      border: 1px solid var(--border);
+      border-radius: var(--r-l);
+      text-align: center;
+    }
+    [data-tool='stopwatch'] .sw-display {
+      margin: 0;
+      font-family: var(--font-display);
+      font-weight: 500;
+      font-size: clamp(2.6rem, 12.5vw, 6.5rem);
+      line-height: 1;
+      letter-spacing: -0.02em;
+      font-variant-numeric: lining-nums tabular-nums;
+      white-space: nowrap;
+      color: var(--text);
+    }
+    [data-tool='stopwatch'] .sw-cs {
+      font-size: 0.6em;
+      color: var(--text-muted);
+    }
+    [data-tool='stopwatch'] .sw-lapline {
+      margin: calc(var(--s-2) * -1) 0 0;
+      font-family: var(--font-mono);
+      font-size: 0.95rem;
+      font-variant-numeric: tabular-nums;
+      color: var(--text-muted);
+    }
+    [data-tool='stopwatch'] .sw-lapline[hidden] {
+      display: none;
+    }
+    [data-tool='stopwatch'] .sw-controls {
+      justify-content: center;
+    }
+    [data-tool='stopwatch'] .sw-transport {
+      width: 100%;
+      flex-wrap: nowrap;
+    }
+    [data-tool='stopwatch'] .sw-main-btn {
+      flex: 1 1 0;
+      min-width: 0;
+      max-width: 8.5rem;
+      padding: 0.7rem 0.5rem;
+      font-size: 1rem;
+    }
+    [data-tool='stopwatch'] #sw-error:empty {
+      display: none;
+    }
+    [data-tool='stopwatch'] .sw-keys {
+      margin: 0;
+    }
+    /* Real full screen, and the fallback for browsers without the API (iPhone Safari). */
+    [data-tool='stopwatch'] .sw-stage:fullscreen,
+    [data-tool='stopwatch'] .sw-stage.sw-max {
+      justify-content: center;
+      width: 100%;
+      height: 100%;
+      border: none;
+      border-radius: 0;
+      background: var(--bg);
+    }
+    [data-tool='stopwatch'] .sw-stage.sw-max {
+      position: fixed;
+      inset: 0;
+      z-index: 200;
+    }
+    [data-tool='stopwatch'] .sw-stage:fullscreen .sw-display,
+    [data-tool='stopwatch'] .sw-stage.sw-max .sw-display {
+      font-size: min(15vw, 34vh);
+    }
+    [data-tool='stopwatch'] .sw-stage:fullscreen .sw-lapline,
+    [data-tool='stopwatch'] .sw-stage.sw-max .sw-lapline {
+      font-size: clamp(1rem, 3vw, 1.6rem);
+    }
+    [data-tool='stopwatch'] .sw-toolbar {
+      flex-wrap: wrap;
+    }
+    [data-tool='stopwatch'] .sw-table-wrap {
+      max-height: 22rem;
+      overflow-y: auto;
+      border: 1px solid var(--border);
+      border-radius: var(--r-m);
+      background: var(--bg-inset);
+    }
+    [data-tool='stopwatch'] .sw-table-wrap:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+    [data-tool='stopwatch'] .sw-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+      font-variant-numeric: tabular-nums;
+    }
+    [data-tool='stopwatch'] .sw-table th,
+    [data-tool='stopwatch'] .sw-table td {
+      text-align: left;
+      padding: 0.5rem 0.8rem;
+      border-bottom: 1px solid var(--border);
+    }
+    [data-tool='stopwatch'] .sw-table thead th {
+      position: sticky;
+      top: 0;
+      background: var(--bg-raised);
+      font-weight: 600;
+      color: var(--text);
+      border-bottom-color: var(--border-strong);
+    }
+    [data-tool='stopwatch'] .sw-table tbody th {
+      font-weight: 600;
+      width: 3.5rem;
+    }
+    [data-tool='stopwatch'] .sw-table td {
+      font-family: var(--font-mono);
+    }
+    [data-tool='stopwatch'] .sw-table .sw-empty td {
+      font-family: var(--font-ui);
+      color: var(--text-faint);
+    }
+    [data-tool='stopwatch'] .sw-table .badge {
+      margin-left: var(--s-2);
+      font-family: var(--font-ui);
+    }
+  </style>
+</div>
+
+<script src="./client.ts"></script>
