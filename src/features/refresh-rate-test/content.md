@@ -17,7 +17,9 @@ icon: activity-heartbeat
 related:
   - screen-resolution
   - dead-pixel-test
+  - click-speed-test
   - keyboard-tester
+  - what-is-my-browser
   - webcam-test
 privacy: local
 popular: false

@@ -20,6 +20,7 @@ related:
   - what-is-my-ip
   - webrtc-leak-test
   - keyboard-tester
+  - refresh-rate-test
 privacy: local
 popular: false
 updated: 2026-12-17

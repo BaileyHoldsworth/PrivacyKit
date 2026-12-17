@@ -16,11 +16,13 @@ keywords:
   - is my screen hdr
 icon: aspect-ratio
 related:
+  - refresh-rate-test
+  - dead-pixel-test
+  - what-is-my-browser
   - keyboard-tester
+  - click-speed-test
   - browser-fingerprint
   - webcam-test
-  - screen-recorder
-  - what-is-my-ip
 privacy: local
 popular: false
 updated: 2026-12-17
@@ -79,7 +81,7 @@ faqs:
       browser's animation frames, snapped to a common rate such as 60, 120 or
       144 Hz. Press **Re-check refresh** after moving the window to another
       monitor. For a longer measurement with jitter, dropped frames and a
-      motion test, use the dedicated refresh rate test.
+      motion test, use the [refresh rate test](/tools/refresh-rate-test/).
 ---
 
 The question "what is my screen resolution" has two honest answers, and this page shows both: the physical pixels your display actually has, and the smaller size in CSS pixels that websites see once the operating system has scaled things up.
