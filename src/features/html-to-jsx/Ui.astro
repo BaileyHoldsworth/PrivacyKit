@@ -1,0 +1,108 @@
+---
+// Conversion needs the browser's HTML parser, so the sample's result is a
+// constant that the browser test keeps in step with the converter.
+import { SAMPLE, SAMPLE_JSX } from './client';
+---
+
+<div class="tool" data-tool="html-to-jsx">
+  <div class="pane-group">
+    <div class="pane-toolbar">
+      <label class="pane-label" for="jsx-input">HTML</label>
+      <div class="pane-actions">
+        <button id="jsx-sample" class="btn btn-ghost btn-sm" type="button">Sample</button>
+        <button id="jsx-clear" class="btn btn-ghost btn-sm" type="button">Clear</button>
+      </div>
+    </div>
+    <textarea
+      id="jsx-input"
+      class="pane pane-mono"
+      rows="10"
+      spellcheck="false"
+      autocomplete="off"
+      autocapitalize="off"
+      placeholder='Paste HTML, e.g. <label for="q" class="field">Search</label>'>{SAMPLE}</textarea>
+  </div>
+
+  <div class="field-row jsx-opts">
+    <div class="field">
+      <label for="jsx-indent">Indent</label>
+      <select id="jsx-indent" class="select">
+        <option value="2" selected>2 spaces</option>
+        <option value="4">4 spaces</option>
+        <option value="tab">Tab</option>
+      </select>
+    </div>
+    <div class="jsx-checks">
+      <label class="checkbox-row"><input type="checkbox" id="jsx-comments" checked /> Keep comments as {'{/* */}'}</label>
+      <label class="checkbox-row"><input type="checkbox" id="jsx-wrap" /> Wrap in a component</label>
+    </div>
+    <div class="field jsx-name">
+      <label for="jsx-name">Component name</label>
+      <input id="jsx-name" class="pane pane-mono" type="text" value="SignupCard" autocomplete="off" autocapitalize="off" spellcheck="false" disabled />
+    </div>
+    <button id="jsx-run" class="btn btn-primary" type="button" disabled>Convert to JSX</button>
+  </div>
+
+  <p id="jsx-error" class="field-error" role="alert"></p>
+  <ul id="jsx-warn" class="jsx-warn" aria-live="polite"></ul>
+
+  <div class="pane-group">
+    <div class="pane-toolbar">
+      <label class="pane-label" for="jsx-output">JSX</label>
+      <div class="pane-actions">
+        <button class="btn btn-ghost btn-sm" type="button" data-copy-target="#jsx-output">Copy</button>
+        <button id="jsx-download" class="btn btn-ghost btn-sm" type="button">Download .jsx</button>
+      </div>
+    </div>
+    <textarea
+      id="jsx-output"
+      class="pane pane-mono jsx-out"
+      rows="16"
+      readonly
+      spellcheck="false"
+      aria-live="polite"
+      placeholder="JSX appears here as you type">{SAMPLE_JSX}</textarea>
+  </div>
+</div>
+
+<style is:global>
+  [data-tool='html-to-jsx'] .jsx-opts {
+    align-items: end;
+  }
+  [data-tool='html-to-jsx'] .jsx-checks {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s-2);
+    padding-bottom: 0.3rem;
+  }
+  [data-tool='html-to-jsx'] .jsx-name {
+    flex: 1 1 11rem;
+    min-width: 0;
+  }
+  [data-tool='html-to-jsx'] .jsx-name input:disabled {
+    opacity: 0.55;
+  }
+  [data-tool='html-to-jsx'] .jsx-warn {
+    margin: 0;
+    padding-left: 1.2rem;
+    color: var(--warn);
+    font-size: 0.86rem;
+    line-height: 1.5;
+  }
+  [data-tool='html-to-jsx'] .jsx-warn:empty {
+    display: none;
+  }
+  [data-tool='html-to-jsx'] .field-error:empty {
+    display: none;
+  }
+  [data-tool='html-to-jsx'] .pane-toolbar {
+    flex-wrap: wrap;
+  }
+  /* JSX keeps its own line breaks; long lines scroll inside the pane. */
+  [data-tool='html-to-jsx'] .jsx-out {
+    white-space: pre;
+    overflow-x: auto;
+  }
+</style>
+
+<script src="./client.ts"></script>
