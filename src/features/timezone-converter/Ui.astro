@@ -7,15 +7,26 @@
       </div>
     </div>
     <div class="field-row">
-      <div class="field" style="flex:1 1 13rem">
+      <div class="field tz-grow">
         <label for="tz-datetime">Date and time</label>
         <input id="tz-datetime" class="pane pane-mono" type="datetime-local" />
       </div>
-      <div class="field" style="flex:1 1 13rem">
-        <label for="tz-source">In timezone</label>
-        <select id="tz-source" class="select">
-          <option value="" selected>Your local timezone</option>
-        </select>
+      <div class="field tz-grow tz-combo">
+        <label for="tz-source">In time zone</label>
+        <input
+          id="tz-source"
+          class="pane"
+          type="text"
+          role="combobox"
+          aria-autocomplete="list"
+          aria-expanded="false"
+          aria-controls="tz-source-list"
+          placeholder="City, abbreviation or IANA name"
+          autocomplete="off"
+          spellcheck="false"
+          value="Your local time zone"
+        />
+        <ul id="tz-source-list" class="tz-suggest" role="listbox" aria-label="Matching time zones" hidden></ul>
       </div>
     </div>
     <p id="tz-time-hint" class="field-hint" aria-live="polite"></p>
@@ -23,39 +34,254 @@
   </div>
 
   <div class="field-row">
-    <div class="field" style="flex:1 1 16rem">
-      <label for="tz-zone-search">Add a timezone to compare</label>
+    <div class="field tz-grow tz-combo">
+      <label for="tz-zone-search">Add a time zone to compare</label>
       <input
         id="tz-zone-search"
-        class="pane pane-mono"
-        type="search"
-        list="tz-zone-list"
-        placeholder="Search: Europe/Berlin, Tokyo, UTC…"
+        class="pane"
+        type="text"
+        role="combobox"
+        aria-autocomplete="list"
+        aria-expanded="false"
+        aria-controls="tz-zone-list"
+        aria-describedby="tz-search-hint"
+        placeholder="Try Tokyo, PST, IST or Europe/Berlin"
         autocomplete="off"
         spellcheck="false"
       />
-      <datalist id="tz-zone-list"></datalist>
+      <ul id="tz-zone-list" class="tz-suggest" role="listbox" aria-label="Matching time zones" hidden></ul>
     </div>
     <button id="tz-add" class="btn btn-primary" type="button">Add zone</button>
   </div>
+  <p id="tz-search-hint" class="field-hint">
+    Cities, common abbreviations (EST, PST, IST, AEST, CET…), IANA names and offsets such as UTC+5:30 all work.
+  </p>
   <p id="tz-add-error" class="field-error" role="alert"></p>
 
   <div class="pane-group">
     <div class="pane-toolbar">
       <span class="pane-label">Converted times</span>
       <div class="pane-actions">
+        <button id="tz-link" class="btn btn-ghost btn-sm" type="button">Copy link</button>
         <button id="tz-copy-all" class="btn btn-ghost btn-sm" type="button">Copy all</button>
       </div>
     </div>
-    <ul id="tz-results" class="result-list" aria-live="polite">
-      <li><span style="flex:1">UTC</span><code>–</code></li>
-      <li><span style="flex:1">America/New_York</span><code>–</code></li>
-      <li><span style="flex:1">Europe/London</span><code>–</code></li>
+    <ul id="tz-results" class="result-list tz-results" aria-live="polite">
+      <li><span class="tz-place"><strong>UTC</strong></span><code>–</code></li>
     </ul>
+  </div>
+
+  <div class="pane-group">
+    <div class="pane-toolbar">
+      <span class="pane-label" id="tz-strip-label">24-hour comparison</span>
+    </div>
+    <p class="field-hint" id="tz-strip-hint">
+      Each column is one hour of the chosen day in the source zone. Shaded cells are 9 am to 5 pm local time; pick a
+      column to move the meeting time there.
+    </p>
+    <div class="tz-strip-wrap" id="tz-strip-wrap">
+      <table class="tz-strip" id="tz-strip" aria-labelledby="tz-strip-label" aria-describedby="tz-strip-hint">
+        <tbody>
+          <tr><th scope="row">Your zone</th><td>–</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p id="tz-overlap" class="field-hint" aria-live="polite"></p>
     <p class="field-hint">
-      Zones you add are remembered in this browser (localStorage), and nothing leaves your device.
+      The zones you add are remembered in this browser (localStorage), and the page address carries the current
+      selection, so a copied link opens the same comparison. Nothing leaves your device.
     </p>
   </div>
 </div>
+
+<style is:global>
+  /* Rows, suggestions and the hour strip are built in client.ts, so these
+     rules are global but scoped by the tool root. Tokens only. */
+  .tool[data-tool='timezone-converter'] .tz-grow {
+    flex: 1 1 13rem;
+    min-width: 0;
+  }
+
+  .tool[data-tool='timezone-converter'] .tz-combo {
+    position: relative;
+  }
+
+  .tool[data-tool='timezone-converter'] .tz-suggest {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    z-index: 20;
+    margin: 0.25rem 0 0;
+    padding: var(--s-1);
+    list-style: none;
+    background: var(--bg-raised);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--r-m);
+    box-shadow: var(--shadow-pop);
+    max-height: 18rem;
+    overflow-y: auto;
+  }
+
+  .tool[data-tool='timezone-converter'] .tz-suggest li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 var(--s-2);
+    padding: 0.4rem var(--s-2);
+    border-radius: var(--r-s);
+    cursor: pointer;
+  }
+
+  .tool[data-tool='timezone-converter'] .tz-suggest li[aria-selected='true'],
+  .tool[data-tool='timezone-converter'] .tz-suggest li:hover {
+    background: var(--bg-inset);
+    box-shadow: inset 2px 0 0 var(--accent);
+  }
+
+  .tool[data-tool='timezone-converter'] .tz-suggest .tz-s-name {
+    font-weight: 600;
+    color: var(--text);
+  }
+
+  .tool[data-tool='timezone-converter'] .tz-suggest .tz-s-detail {
+    font-size: 0.8rem;
+    color: var(--text-faint);
+  }
+
+  .tool[data-tool='timezone-converter'] .tz-results li {
+    flex-wrap: wrap;
+    row-gap: var(--s-1);
+  }
+
+  .tool[data-tool='timezone-converter'] .tz-place {
+    flex: 1 1 12rem;
+    min-width: 0;
+    font-family: var(--font-ui);
+  }
+
+  .tool[data-tool='timezone-converter'] .tz-place small {
+    display: block;
+    color: var(--text-faint);
+    font-size: 0.78rem;
+  }
+
+  .tool[data-tool='timezone-converter'] .tz-row-actions {
+    font-family: var(--font-ui);
+    display: flex;
+    align-items: center;
+    gap: var(--s-1);
+  }
+
+  .tool[data-tool='timezone-converter'] .tz-strip-wrap {
+    overflow-x: auto;
+    border: 1px solid var(--border);
+    border-radius: var(--r-m);
+    background: var(--bg-inset);
+  }
+
+  .tool[data-tool='timezone-converter'] .tz-strip {
+    border-collapse: separate;
+    border-spacing: 0;
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    font-variant-numeric: tabular-nums;
+    min-width: 100%;
+  }
+
+  .tool[data-tool='timezone-converter'] .tz-strip th {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    background: var(--bg-raised);
+    text-align: left;
+    font-family: var(--font-ui);
+    font-weight: 600;
+    font-size: 0.8rem;
+    padding: 0.35rem var(--s-2);
+    white-space: nowrap;
+    max-width: 8.5rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    border-right: 1px solid var(--border);
+  }
+
+  .tool[data-tool='timezone-converter'] .tz-strip td {
+    min-width: 2.1rem;
+    padding: 0;
+    text-align: center;
+    border-left: 1px solid var(--border);
+    color: var(--text-faint);
+  }
+
+  .tool[data-tool='timezone-converter'] .tz-strip tr + tr > * {
+    border-top: 1px solid var(--border);
+  }
+
+  .tool[data-tool='timezone-converter'] .tz-strip td button {
+    display: block;
+    width: 100%;
+    min-height: 2.1rem;
+    padding: 0.2rem 0.1rem;
+    border: 0;
+    background: none;
+    font: inherit;
+    color: inherit;
+    cursor: pointer;
+    line-height: 1.1;
+  }
+
+  .tool[data-tool='timezone-converter'] .tz-strip td button:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: -2px;
+  }
+
+  .tool[data-tool='timezone-converter'] .tz-strip .tz-h-work {
+    background: var(--ok-subtle);
+    color: var(--text);
+  }
+
+  .tool[data-tool='timezone-converter'] .tz-strip .tz-h-edge {
+    background: var(--warn-subtle);
+    color: var(--text-muted);
+  }
+
+  .tool[data-tool='timezone-converter'] .tz-strip .tz-h-day {
+    font-weight: 700;
+    color: var(--text);
+  }
+
+  .tool[data-tool='timezone-converter'] .tz-strip .tz-h-pick {
+    box-shadow:
+      inset 2px 0 0 var(--accent),
+      inset -2px 0 0 var(--accent);
+    color: var(--text);
+    font-weight: 700;
+  }
+
+  .tool[data-tool='timezone-converter'] .tz-strip tr:first-child .tz-h-pick {
+    box-shadow:
+      inset 2px 0 0 var(--accent),
+      inset -2px 0 0 var(--accent),
+      inset 0 2px 0 var(--accent);
+  }
+
+  .tool[data-tool='timezone-converter'] .tz-strip tr:last-child .tz-h-pick {
+    box-shadow:
+      inset 2px 0 0 var(--accent),
+      inset -2px 0 0 var(--accent),
+      inset 0 -2px 0 var(--accent);
+  }
+
+  .tool[data-tool='timezone-converter'] .tz-strip tr:only-child .tz-h-pick {
+    box-shadow: inset 0 0 0 2px var(--accent);
+  }
+
+  .tool[data-tool='timezone-converter'] .tz-strip small {
+    display: block;
+    font-size: 0.66rem;
+    font-weight: 600;
+  }
+</style>
 
 <script src="./client.ts"></script>

@@ -76,13 +76,129 @@ if (root) {
     return { count: keys.length, hasGps };
   }
 
+  /** Metadata chunks in a RIFF WebP, by id, with their payloads. */
+  function webpChunks(b: Uint8Array): { id: string; data: Uint8Array }[] {
+    const tag = (at: number) => String.fromCharCode(...b.subarray(at, at + 4));
+    if (b.length < 12 || tag(0) !== 'RIFF' || tag(8) !== 'WEBP') return [];
+    const view = new DataView(b.buffer, b.byteOffset, b.byteLength);
+    const out: { id: string; data: Uint8Array }[] = [];
+    for (let i = 12; i + 8 <= b.length; ) {
+      const id = tag(i);
+      const size = view.getUint32(i + 4, true);
+      if (i + 8 + size > b.length) break;
+      if (id === 'EXIF' || id === 'ICCP' || id === 'XMP ') out.push({ id, data: b.subarray(i + 8, i + 8 + size) });
+      i += 8 + size + (size % 2);
+    }
+    return out;
+  }
+
   async function tryParse(input: Blob, parse: ExifrParse): Promise<MetadataFields | undefined> {
     try {
+      // exifr has no WebP reader, so hand it the TIFF block from the EXIF chunk directly.
+      if (input.type === 'image/webp' || (input instanceof File && detectType(input) === 'image/webp')) {
+        const chunks = webpChunks(new Uint8Array(await input.arrayBuffer()));
+        const exifChunk = chunks.find((c) => c.id === 'EXIF')?.data;
+        let fields: MetadataFields = {};
+        if (exifChunk) {
+          const tiff = String.fromCharCode(...exifChunk.subarray(0, 4)) === 'Exif' ? exifChunk.subarray(6) : exifChunk;
+          fields = (await parse(tiff.slice().buffer, METADATA_OPTS)) ?? {};
+        }
+        if (chunks.some((c) => c.id === 'ICCP')) fields['ICC profile'] = true;
+        if (chunks.some((c) => c.id === 'XMP ')) fields['XMP packet'] = true;
+        return Object.keys(fields).length ? fields : undefined;
+      }
       return await parse(input, METADATA_OPTS);
     } catch {
       // exifr throws on truncated/odd files — treat as "nothing readable".
       return undefined;
     }
+  }
+
+  // ---------- What the original gives away ----------
+
+  const str = (v: unknown): string => (typeof v === 'string' ? v.replace(/\0/g, '').trim() : '');
+  const num = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null);
+  const takenFmt = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+
+  function coord(value: number, pos: string, neg: string): string {
+    return `${Math.abs(value).toFixed(5)}° ${value < 0 ? neg : pos}`;
+  }
+
+  /**
+   * The fields a stranger could learn something from, read before the photo
+   * is cleaned. Labels and values are set with textContent: metadata strings
+   * come from the file and are untrusted.
+   */
+  function renderFindings(target: HTMLElement, fields: MetadataFields | undefined): void {
+    const f = fields ?? {};
+    const used = new Set<string>();
+    const rows: { label: string; value: string; gps?: boolean }[] = [];
+
+    const lat = num(f['latitude']);
+    const lon = num(f['longitude']);
+    if (lat !== null && lon !== null && !(lat === 0 && lon === 0)) {
+      const alt = num(f['GPSAltitude']);
+      rows.push({
+        label: 'Location',
+        value: `${coord(lat, 'N', 'S')}, ${coord(lon, 'E', 'W')}${alt !== null ? `, ${Math.round(alt)} m altitude` : ''}`,
+        gps: true,
+      });
+    }
+    for (const k of Object.keys(f)) if (/^GPS/i.test(k) || k === 'latitude' || k === 'longitude') used.add(k);
+
+    const make = str(f['Make']);
+    const model = str(f['Model']);
+    const camera = model && make && model.toLowerCase().startsWith(make.toLowerCase()) ? model : [make, model].filter(Boolean).join(' ');
+    if (camera) rows.push({ label: 'Camera', value: camera });
+    const lens = str(f['LensModel']);
+    if (lens) rows.push({ label: 'Lens', value: lens });
+
+    let taken = '';
+    for (const key of ['DateTimeOriginal', 'CreateDate', 'ModifyDate', 'DateCreated']) {
+      const v = f[key];
+      if (v instanceof Date && !Number.isNaN(v.getTime())) taken = takenFmt.format(v);
+      else if (str(v)) taken = str(v);
+      if (taken) break;
+    }
+    if (taken) rows.push({ label: 'Date taken', value: taken });
+
+    const software = str(f['Software']) || str(f['CreatorTool']) || str(f['HostComputer']);
+    if (software) rows.push({ label: 'Software', value: software });
+    for (const k of ['Make', 'Model', 'LensModel', 'DateTimeOriginal', 'CreateDate', 'ModifyDate', 'DateCreated', 'Software', 'CreatorTool', 'HostComputer']) used.add(k);
+
+    const others = Object.keys(f).filter((k) => f[k] !== undefined && !used.has(k)).length;
+
+    const intro = document.createElement('p');
+    intro.className = 'field-hint exr-found-intro';
+    if (rows.length === 0) {
+      intro.textContent = others
+        ? `Found before cleaning: no location, camera, date or software, but ${others} other technical field${others === 1 ? '' : 's'}.`
+        : 'Found before cleaning: no location, camera, date or software details.';
+      target.replaceChildren(intro);
+      return;
+    }
+    intro.textContent = 'Found before cleaning:';
+    const dl = document.createElement('dl');
+    dl.className = 'exr-found';
+    for (const r of rows) {
+      const dt = document.createElement('dt');
+      dt.textContent = r.label;
+      const dd = document.createElement('dd');
+      dd.textContent = r.value;
+      if (r.gps) {
+        dd.append(' ');
+        dd.append(badge('This reveals where the photo was taken', 'danger'));
+      }
+      dl.append(dt, dd);
+    }
+    if (others) {
+      const dt = document.createElement('dt');
+      dt.textContent = 'Other';
+      const dd = document.createElement('dd');
+      dd.textContent = `${others} more technical field${others === 1 ? '' : 's'} (exposure, orientation, colour profile and the like)`;
+      dl.append(dt, dd);
+    }
+    target.replaceChildren(intro, dl);
   }
 
   // ---------- Small DOM builders (textContent only — filenames are untrusted) ----------
@@ -119,6 +235,77 @@ if (root) {
     });
   }
 
+  // ---------- Browser-added profiles ----------
+  //
+  // Recent Chromium builds tag canvas-encoded JPEG and WebP files with a
+  // generic "sRGB, Google Inc. 2016" ICC profile. It says nothing about the
+  // photo or its owner, but it is still metadata, and untagged images are
+  // displayed as sRGB anyway, so drop it to make the output genuinely bare.
+
+  function concat(parts: Uint8Array[]): Uint8Array<ArrayBuffer> {
+    const out = new Uint8Array(parts.reduce((n, p) => n + p.length, 0));
+    let at = 0;
+    for (const p of parts) {
+      out.set(p, at);
+      at += p.length;
+    }
+    return out;
+  }
+
+  /** Keeps the JFIF APP0 header; drops every other APPn and COM segment before the image data. */
+  function stripJpeg(b: Uint8Array): Uint8Array | null {
+    if (b[0] !== 0xff || b[1] !== 0xd8) return null;
+    const parts: Uint8Array[] = [b.subarray(0, 2)];
+    let i = 2;
+    while (i + 4 <= b.length && b[i] === 0xff) {
+      const marker = b[i + 1]!;
+      if (!((marker >= 0xe0 && marker <= 0xef) || marker === 0xfe)) break;
+      const end = i + 2 + ((b[i + 2]! << 8) | b[i + 3]!);
+      if (end > b.length || end <= i + 2) return null;
+      const isJfif = marker === 0xe0 && String.fromCharCode(...b.subarray(i + 4, i + 8)) === 'JFIF';
+      if (isJfif) parts.push(b.subarray(i, end));
+      i = end;
+    }
+    parts.push(b.subarray(i));
+    return concat(parts);
+  }
+
+  /** Drops ICCP, EXIF and XMP chunks from a RIFF WebP and clears their VP8X flags. */
+  function stripWebp(b: Uint8Array): Uint8Array | null {
+    const tag = (at: number) => String.fromCharCode(...b.subarray(at, at + 4));
+    if (b.length < 12 || tag(0) !== 'RIFF' || tag(8) !== 'WEBP') return null;
+    const view = new DataView(b.buffer, b.byteOffset, b.byteLength);
+    const parts: Uint8Array[] = [];
+    let i = 12;
+    while (i + 8 <= b.length) {
+      const id = tag(i);
+      const size = view.getUint32(i + 4, true);
+      const end = i + 8 + size + (size % 2);
+      if (end > b.length) return null;
+      if (id === 'VP8X') {
+        const chunk = b.slice(i, end);
+        chunk[8] = chunk[8]! & ~(0x20 | 0x08 | 0x04);
+        parts.push(chunk);
+      } else if (id !== 'ICCP' && id !== 'EXIF' && id !== 'XMP ') parts.push(b.subarray(i, end));
+      i = end;
+    }
+    const body = concat(parts);
+    const head = new Uint8Array(12);
+    head.set(b.subarray(0, 12));
+    new DataView(head.buffer).setUint32(4, body.length + 4, true);
+    return concat([head, body]);
+  }
+
+  async function stripBrowserProfile(blob: Blob): Promise<Blob> {
+    try {
+      const bytes = new Uint8Array(await blob.arrayBuffer());
+      const out = blob.type === 'image/jpeg' ? stripJpeg(bytes) : blob.type === 'image/webp' ? stripWebp(bytes) : null;
+      return out ? new Blob([out as Uint8Array<ArrayBuffer>], { type: blob.type }) : blob;
+    } catch {
+      return blob; // never fail a clean over this; the verification pass will say what remains
+    }
+  }
+
   function updateStats(): void {
     statCount.textContent = String(cleanedCount);
     statBefore.textContent = formatBytes(totalBefore);
@@ -140,7 +327,11 @@ if (root) {
     detail.className = 'field-hint';
     detail.textContent = 'Processing…';
     const badgeRow = document.createElement('div');
-    left.append(nameEl, detail, badgeRow);
+    badgeRow.className = 'exr-badges';
+    const findings = document.createElement('div');
+    findings.className = 'exr-findings';
+    left.className = 'exr-item';
+    left.append(nameEl, findings, detail, badgeRow);
     li.append(left);
     resultsList.append(li);
     clearBtn.disabled = false;
@@ -166,6 +357,12 @@ if (root) {
         return;
       }
 
+      // Read what the original carries first, so it can be shown before it is gone.
+      const parse = await loadParser();
+      const original = parse ? await tryParse(file, parse) : undefined;
+      if (parse) renderFindings(findings, original);
+      detail.textContent = 'Cleaning…';
+
       let bitmap: ImageBitmap;
       try {
         bitmap = await createImageBitmap(file);
@@ -181,12 +378,13 @@ if (root) {
         return;
       }
 
-      const blob = await encodeCanvas(bitmap, type);
+      const encoded = await encodeCanvas(bitmap, type);
       bitmap.close();
-      if (!blob || blob.size === 0) {
+      if (!encoded || encoded.size === 0) {
         fail('This browser could not re-encode the image on a canvas.');
         return;
       }
+      const blob = await stripBrowserProfile(encoded);
 
       // Safari can silently fall back to PNG when asked to encode WebP.
       const outType = EXT_BY_TYPE[blob.type] ? blob.type : 'image/png';
@@ -201,9 +399,8 @@ if (root) {
       detail.className = 'field-hint';
 
       // Prove it worked: parse the output with exifr and show the result.
-      const parse = await loadParser();
       if (parse) {
-        const before = metadataSummary(await tryParse(file, parse));
+        const before = metadataSummary(original);
         const after = metadataSummary(await tryParse(blob, parse));
         if (before.count > 0) {
           badgeRow.append(

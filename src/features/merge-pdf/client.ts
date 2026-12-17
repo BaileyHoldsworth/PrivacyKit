@@ -21,7 +21,7 @@ if (root) {
   // merge time and the output exists as one byte array before it downloads.
   const MAX_FILES = 100;
   const MAX_TOTAL_BYTES = 400 * 1024 * 1024;
-  const THUMB_WIDTH = 48;
+  const THUMB_WIDTH = 52;
 
   type PdfLib = Awaited<ReturnType<typeof loadPdfLib>>;
 
@@ -30,6 +30,8 @@ if (root) {
   const list = $<HTMLOListElement>('#mp-list', root)!;
   const emptyNote = $('#mp-empty', root)!;
   const clearBtn = $<HTMLButtonElement>('#mp-clear', root)!;
+  const selectBtn = $<HTMLButtonElement>('#mp-select', root)!;
+  const sortBtn = $<HTMLButtonElement>('#mp-sort', root)!;
   const filenameInput = $<HTMLInputElement>('#mp-filename', root)!;
   const mergeBtn = $<HTMLButtonElement>('#mp-merge', root)!;
   const errorEl = $('#mp-error', root)!;
@@ -474,7 +476,20 @@ if (root) {
     renderOrder();
     announce(`Removed ${displayName(entry)}. ${plural(entries.length, 'file')} left.`);
     const next = entries[idx] ?? entries[idx - 1];
-    (next ? next.removeBtn : dropzone).focus();
+    (next ? next.removeBtn : selectBtn).focus();
+  }
+
+  /** Natural order, so "scan-2.pdf" comes before "scan-10.pdf". Pressing again on a sorted list reverses it. */
+  const byName = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
+  function sortByName(): void {
+    if (busy || entries.length < 2) return;
+    const asc = [...entries].sort((a, b) => byName.compare(displayName(a), displayName(b)) || a.id - b.id);
+    const alreadyAsc = asc.every((e, i) => e === entries[i]);
+    const next = alreadyAsc ? asc.reverse() : asc;
+    entries.splice(0, entries.length, ...next);
+    renderOrder();
+    invalidateResult();
+    announce(`Sorted by file name, ${alreadyAsc ? 'Z to A' : 'A to Z'}.`);
   }
 
   function clearAll(): void {
@@ -486,7 +501,7 @@ if (root) {
     invalidateResult();
     renderOrder();
     announce('List cleared.');
-    dropzone.focus();
+    selectBtn.focus();
   }
 
   // ---------- Drag to reorder (pointer bonus; the buttons are the main path) ----------
@@ -756,8 +771,11 @@ if (root) {
     });
     emptyNote.hidden = entries.length > 0;
     dropzone.classList.toggle('mp-compact', entries.length > 0);
-    dropTitle.textContent = entries.length ? 'Add more PDFs: drop them here or click to choose' : 'Drop PDFs here or click to choose';
+    dropTitle.textContent = entries.length ? 'or drop more here' : 'or drop them here';
+    selectBtn.textContent = entries.length ? 'Add more PDFs' : 'Select PDF files';
+    selectBtn.disabled = busy;
     clearBtn.disabled = busy || entries.length === 0;
+    sortBtn.disabled = busy || entries.length < 2;
     mergeBtn.disabled = busy || reading > 0 || ready.length === 0;
     mergeBtn.textContent = busy ? 'Merging…' : 'Merge PDFs';
     root!.setAttribute('aria-busy', busy ? 'true' : 'false');
@@ -791,6 +809,13 @@ if (root) {
     'application/pdf,.pdf'
   );
   clearBtn.addEventListener('click', clearAll);
+  sortBtn.addEventListener('click', sortByName);
+  // The button sits inside the drop zone, whose own click opens the picker.
+  // Stop its Enter/Space keydown reaching the zone's key handler, or the
+  // picker would be asked to open twice.
+  selectBtn.addEventListener('keydown', (ev) => {
+    if (ev.key === 'Enter' || ev.key === ' ') ev.stopPropagation();
+  });
   mergeBtn.addEventListener('click', () => void merge());
   filenameInput.addEventListener('keydown', (ev) => {
     if (ev.key === 'Enter' && !mergeBtn.disabled) void merge();

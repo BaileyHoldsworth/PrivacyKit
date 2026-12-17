@@ -1,14 +1,16 @@
 ---
 name: EXIF / Metadata Remover
 title: "EXIF Remover: Strip Photo Metadata Online | PrivacyKit"
-description: Remove EXIF metadata (GPS position, camera model, timestamps) from JPEG, PNG and WebP photos in your browser, with the cleaned output verified by exifr.
+description: See and remove EXIF metadata (GPS location, camera, date taken, software) from JPEG, PNG and WebP photos in your browser, with the cleaned copy verified.
 category: images
 keywords:
   - remove exif
   - strip metadata
   - clean photo
   - remove gps from photo
+  - remove location from photo
   - metadata remover
+  - check photo location data
 icon: photo-x
 related:
   - exif-viewer
@@ -17,7 +19,7 @@ related:
   - image-watermark
 privacy: local
 popular: false
-updated: 2026-07-03
+updated: 2026-12-17
 jsonLdCategory: SecurityApplication
 faqs:
   - q: What metadata does this actually remove?
@@ -35,6 +37,16 @@ faqs:
       compressed image data untouched, a byte-level editor like `exiftool`
       rewrites only the metadata segments; this tool trades that precision
       for a guarantee that no hidden segment survives.
+  - q: How can I tell if a photo has my location in it?
+    a: >-
+      Drop it here and read its row: if the file carries GPS coordinates, they
+      are listed as a latitude and longitude (for example 33.86882° S,
+      151.20930° E) next to a red "This reveals where the photo was taken"
+      warning, before the photo is cleaned. Phones add GPS whenever the camera
+      app has location permission, and the coordinates are usually accurate to
+      within a few metres. If no Location line appears, the original had no
+      GPS block. The camera model, date taken and editing software are listed
+      the same way.
   - q: How do I know the metadata is really gone?
     a: >-
       The tool does not ask you to take its word for it. After re-encoding,
@@ -77,15 +89,16 @@ faqs:
 ## How to use
 
 1. Drop your photos into the upload box, or click to pick them from disk. JPEG, PNG and WebP are accepted, and you can queue a whole folder at once.
-2. Watch each row as it processes. A yellow badge reports how many metadata fields were found in the original (and flags GPS separately); a green **Output verified: no metadata found** badge confirms the cleaned copy came back empty.
-3. Check the before/after size for each file. The re-encode usually shrinks JPEGs slightly and can grow PNGs.
-4. Press **Download** on any row, or **Download all** to save every cleaned copy in sequence. Your original files are never touched.
+2. Read what each original was carrying. Before a photo is cleaned, its row lists the GPS location (with a red **This reveals where the photo was taken** warning), the camera make and model, the date taken and the editing software, plus a count of the remaining technical fields.
+3. Watch the row finish. A yellow badge reports how many metadata fields were removed (and flags GPS separately); a green **Output verified: no metadata found** badge confirms the cleaned copy came back empty.
+4. Check the before/after size for each file. The re-encode usually shrinks JPEGs slightly and can grow PNGs.
+5. Press **Download** on any row, or **Download all** to save every cleaned copy in sequence. Your original files are never touched.
 
 ## How it works
 
 Stripping happens by throwing the metadata away rather than editing it out. Each photo is handed to `createImageBitmap()`, which decodes the compressed file into raw pixels. Those pixels are painted onto a fresh, blank `<canvas>`, and the canvas is re-encoded with `canvas.toBlob()`. Because a canvas holds only a grid of colour values (no EXIF block, no XMP packet, no embedded thumbnail), everything that was wrapped around the original pixels is left behind in the file you dropped, which is then discarded.
 
-Take a marketplace photo called `couch-for-sale.jpg`, 3.8 MB, 4000 × 3000 pixels, shot on a phone. Parsing it with exifr returns 27 populated fields: the camera make and model, the exposure settings, the capture timestamp, and a GPS pair at latitude −37.8136, longitude 144.9631, which is the exact spot in Melbourne where the shot was taken. After the canvas round-trip, JPEG output is re-encoded at quality 0.95, giving a 2.7 MB file. The tool then parses that output with exifr a second time; the result is empty, so 0 fields remain and the green badge appears. The 27 fields, GPS included, are gone because nothing copied them across.
+Take a marketplace photo called `couch-for-sale.jpg`, 3.8 MB, 4000 × 3000 pixels, shot on a phone. Parsing it with exifr returns 27 populated fields, and the row shows the revealing ones before anything is removed: Location 37.81360° S, 144.96310° E (the exact spot in Melbourne where the shot was taken, flagged red), the camera make and model, the capture date and the phone's software version, with the exposure settings counted under Other. After the canvas round-trip, JPEG output is re-encoded at quality 0.95, giving a 2.7 MB file. The tool then parses that output with exifr a second time; the result is empty, so 0 fields remain and the green badge appears. The 27 fields, GPS included, are gone because nothing copied them across.
 
 PNG follows the same path but encodes losslessly, so its pixels are bit-identical to the decoded original; only the metadata differs.
 

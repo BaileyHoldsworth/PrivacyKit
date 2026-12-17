@@ -1,21 +1,28 @@
 <div class="tool" data-tool="json-formatter">
-  <div class="pane-group">
+  <div class="pane-group" id="json-drop">
     <div class="pane-toolbar">
       <label class="pane-label" for="json-input">JSON input</label>
       <div class="pane-actions">
+        <button id="json-open" class="btn btn-ghost btn-sm" type="button">Open file</button>
         <button id="json-clear" class="btn btn-ghost btn-sm" type="button">Clear</button>
       </div>
     </div>
+    <input id="json-file" type="file" accept=".json,.geojson,.jsonc,.txt,application/json,text/plain" hidden />
     <textarea
       id="json-input"
       class="pane pane-mono"
       rows="10"
-      placeholder='Paste JSON, e.g. {"invoice": 4021, "paid": false}'
+      placeholder='Paste JSON to format it instantly, e.g. {"invoice": 4021, "paid": false}, or drop a .json file here'
       spellcheck="false"
       autocomplete="off"
       autocapitalize="off"
+      aria-describedby="json-input-count"
     ></textarea>
-    <p class="field-hint" id="json-input-count">0 characters</p>
+    <p class="field-hint" id="json-input-count">0 characters. Paste or drop a file and it formats straight away.</p>
+    <div class="action-row" id="json-edit-row" hidden>
+      <button id="json-edit-full" class="btn btn-sm" type="button">Edit the whole text here (can be slow)</button>
+    </div>
+    <div id="json-excerpt" class="json-excerpt" hidden aria-hidden="true"></div>
   </div>
 
   <div class="field-row">
@@ -24,6 +31,7 @@
       <select id="json-indent" class="select">
         <option value="2" selected>2 spaces</option>
         <option value="4">4 spaces</option>
+        <option value="tab">Tabs</option>
       </select>
     </div>
     <label class="checkbox-row"><input type="checkbox" id="json-sort" /> Sort keys A to Z (recursive)</label>
@@ -39,10 +47,14 @@
   <p id="json-error" class="field-error" role="alert" aria-live="polite"></p>
 
   <div class="pane-group">
-    <div class="pane-toolbar">
+    <div class="pane-toolbar json-out-bar">
       <label class="pane-label" for="json-output">Output</label>
       <div class="pane-actions">
-        <button class="btn btn-ghost btn-sm" type="button" data-copy-target="#json-output">Copy</button>
+        <button id="json-view-text" class="btn btn-primary btn-sm" type="button" aria-pressed="true">Text</button>
+        <button id="json-view-tree" class="btn btn-sm" type="button" aria-pressed="false">Tree</button>
+      </div>
+      <div class="pane-actions">
+        <button id="json-copy" class="btn btn-ghost btn-sm" type="button">Copy</button>
         <button id="json-download" class="btn btn-ghost btn-sm" type="button">Download</button>
       </div>
     </div>
@@ -54,6 +66,16 @@
       placeholder="Formatted JSON appears here"
       spellcheck="false"
     ></textarea>
+    <p id="json-output-note" class="field-hint" hidden></p>
+    <div id="json-tree-wrap" class="json-tree-wrap" hidden>
+      <div class="action-row">
+        <button id="json-expand" class="btn btn-ghost btn-sm" type="button">Expand all</button>
+        <button id="json-collapse" class="btn btn-ghost btn-sm" type="button">Collapse all</button>
+      </div>
+      <div id="json-tree" class="pane pane-mono json-tree" role="group" aria-label="JSON tree view">
+        <p class="field-hint">The tree appears here once the input is valid JSON.</p>
+      </div>
+    </div>
   </div>
 
   <div class="stat-row" aria-live="polite">
@@ -71,5 +93,163 @@
     </div>
   </div>
 </div>
+
+<style is:global>
+  /* The excerpt and tree are built in client.ts, so these rules are global but
+     scoped by the tool root. Tokens only. */
+  .tool[data-tool='json-formatter'] .json-drag textarea {
+    border-color: var(--accent);
+    border-style: dashed;
+    background: var(--accent-subtle);
+  }
+
+  .tool[data-tool='json-formatter'] .json-out-bar {
+    flex-wrap: wrap;
+  }
+
+  .tool[data-tool='json-formatter'] .json-out-bar .pane-label {
+    margin-right: auto;
+  }
+
+  .tool[data-tool='json-formatter'] .json-excerpt {
+    font-family: var(--font-mono);
+    font-size: 0.82rem;
+    line-height: 1.55;
+    border: 1px solid var(--border);
+    border-radius: var(--r-m);
+    background: var(--bg-inset);
+    overflow-x: auto;
+    padding: var(--s-2) 0;
+  }
+
+  .tool[data-tool='json-formatter'] .json-excerpt[hidden] {
+    display: none;
+  }
+
+  .tool[data-tool='json-formatter'] .jx-line {
+    display: flex;
+    white-space: pre;
+    min-width: max-content;
+    padding-right: var(--s-3);
+  }
+
+  .tool[data-tool='json-formatter'] .jx-num {
+    flex: none;
+    width: 4.5ch;
+    padding-right: 1ch;
+    text-align: right;
+    color: var(--text-faint);
+    user-select: none;
+  }
+
+  .tool[data-tool='json-formatter'] .jx-bad {
+    background: var(--danger-subtle);
+    box-shadow: inset 3px 0 0 var(--danger);
+  }
+
+  .tool[data-tool='json-formatter'] .jx-bad .jx-num,
+  .tool[data-tool='json-formatter'] .jx-caret {
+    color: var(--danger);
+    font-weight: 600;
+  }
+
+  .tool[data-tool='json-formatter'] .json-tree-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s-2);
+  }
+
+  .tool[data-tool='json-formatter'] .json-tree-wrap[hidden] {
+    display: none;
+  }
+
+  .tool[data-tool='json-formatter'] .json-tree {
+    min-height: 9rem;
+    max-height: 32rem;
+    overflow: auto;
+    resize: vertical;
+    font-size: 0.85rem;
+  }
+
+  .tool[data-tool='json-formatter'] .json-tree details > summary {
+    cursor: pointer;
+    list-style: none;
+    border-radius: var(--r-s);
+    padding-left: 1.1rem;
+    position: relative;
+    overflow-wrap: anywhere;
+  }
+
+  .tool[data-tool='json-formatter'] .json-tree details > summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .tool[data-tool='json-formatter'] .json-tree details > summary::before {
+    content: '';
+    position: absolute;
+    left: 0.2rem;
+    top: 0.5em;
+    border: 0.3rem solid transparent;
+    border-left: 0.42rem solid var(--text-faint);
+    transform-origin: 0.2rem 50%;
+    transition: transform var(--dur-ui) var(--ease-ui);
+  }
+
+  .tool[data-tool='json-formatter'] .json-tree details[open] > summary::before {
+    transform: rotate(90deg);
+  }
+
+  .tool[data-tool='json-formatter'] .json-tree summary:hover {
+    background: var(--bg-raised);
+  }
+
+  .tool[data-tool='json-formatter'] .json-tree summary:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+  }
+
+  .tool[data-tool='json-formatter'] .jt-kids {
+    margin-left: 0.55rem;
+    padding-left: 0.75rem;
+    border-left: 1px solid var(--border);
+  }
+
+  .tool[data-tool='json-formatter'] .jt-leaf {
+    padding-left: 1.1rem;
+    overflow-wrap: anywhere;
+  }
+
+  .tool[data-tool='json-formatter'] .jt-key {
+    color: var(--text);
+    font-weight: 600;
+  }
+
+  .tool[data-tool='json-formatter'] .jt-string {
+    color: var(--ok);
+  }
+
+  .tool[data-tool='json-formatter'] .jt-number {
+    color: var(--accent);
+  }
+
+  .tool[data-tool='json-formatter'] .jt-boolean,
+  .tool[data-tool='json-formatter'] .jt-null {
+    color: var(--warn);
+  }
+
+  .tool[data-tool='json-formatter'] .jt-meta {
+    color: var(--text-faint);
+  }
+
+  .tool[data-tool='json-formatter'] .jt-more {
+    margin: var(--s-1) 0 var(--s-1) 1.1rem;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .tool[data-tool='json-formatter'] .json-tree details > summary::before {
+      transition: none;
+    }
+  }
+</style>
 
 <script src="./client.ts"></script>
