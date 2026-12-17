@@ -1,0 +1,258 @@
+---
+const FORMULAS = [
+  { id: 'ease', name: 'Flesch Reading Ease', formula: '206.835 − 1.015 × (words ÷ sentences) − 84.6 × (syllables ÷ words)', note: '0 to 100; higher is easier' },
+  { id: 'fk', name: 'Flesch-Kincaid Grade', formula: '0.39 × (words ÷ sentences) + 11.8 × (syllables ÷ words) − 15.59', note: 'US school grade' },
+  { id: 'fog', name: 'Gunning Fog Index', formula: '0.4 × [(words ÷ sentences) + 100 × (complex words ÷ words)]', note: 'Years of schooling' },
+  { id: 'smog', name: 'SMOG Grade', formula: '1.043 × √(polysyllables × 30 ÷ sentences) + 3.1291', note: 'Years of schooling' },
+  { id: 'cli', name: 'Coleman-Liau Index', formula: '0.0588 × L − 0.296 × S − 15.8 (L = letters per 100 words, S = sentences per 100 words)', note: 'US school grade' },
+  { id: 'ari', name: 'Automated Readability Index', formula: '4.71 × (characters ÷ words) + 0.5 × (words ÷ sentences) − 21.43', note: 'US school grade' },
+];
+---
+
+<div class="tool" data-tool="readability-checker">
+  <div class="pane-group">
+    <div class="pane-toolbar">
+      <label class="pane-label" for="rdb-input">Your text</label>
+      <div class="pane-actions">
+        <button id="rdb-sample" class="btn btn-ghost btn-sm" type="button">Sample</button>
+        <button id="rdb-clear" class="btn btn-ghost btn-sm" type="button">Clear</button>
+      </div>
+    </div>
+    <textarea
+      id="rdb-input"
+      class="pane"
+      rows="10"
+      placeholder="Paste a paragraph or a whole article. Scores update as you type and settle once there are about 100 words."
+      autocomplete="off"
+    ></textarea>
+    <p id="rdb-note" class="field-hint" aria-live="polite">Plain English prose gives the most meaningful scores.</p>
+  </div>
+
+  <div class="rdb-headline" aria-live="polite">
+    <div class="rdb-big">
+      <span class="rdb-big-label">Reading ease</span>
+      <span class="rdb-big-value" id="rdb-ease">–</span>
+      <span class="rdb-big-band" id="rdb-ease-band">Flesch score from 0 to 100</span>
+    </div>
+    <div class="rdb-big">
+      <span class="rdb-big-label">Average grade level</span>
+      <span class="rdb-big-value" id="rdb-grade">–</span>
+      <span class="rdb-big-band" id="rdb-grade-band">Mean of the five grade formulas</span>
+    </div>
+  </div>
+
+  <div class="stat-row rdb-stats" aria-live="polite">
+    <div class="stat"><div class="stat-label">Words</div><div class="stat-value" id="rdb-words">–</div></div>
+    <div class="stat"><div class="stat-label">Sentences</div><div class="stat-value" id="rdb-sentences">–</div></div>
+    <div class="stat"><div class="stat-label">Syllables</div><div class="stat-value" id="rdb-syllables">–</div></div>
+    <div class="stat"><div class="stat-label">Words per sentence</div><div class="stat-value" id="rdb-wps">–</div></div>
+    <div class="stat"><div class="stat-label">Syllables per word</div><div class="stat-value" id="rdb-spw">–</div></div>
+    <div class="stat"><div class="stat-label">Complex words</div><div class="stat-value" id="rdb-complex">–</div></div>
+  </div>
+
+  <div class="pane-group">
+    <div class="pane-toolbar">
+      <span class="pane-label" id="rdb-formulas-label">All six formulas</span>
+      <div class="pane-actions">
+        <button id="rdb-copy" class="btn btn-ghost btn-sm" type="button">Copy report</button>
+      </div>
+    </div>
+    <ul class="rdb-formulas" aria-labelledby="rdb-formulas-label">
+      {FORMULAS.map((f) => (
+        <li>
+          <div class="rdb-f-head">
+            <span class="rdb-f-name">{f.name}</span>
+            <span class="rdb-f-score" id={`rdb-f-${f.id}`}>–</span>
+          </div>
+          <div class="rdb-f-formula">{f.formula} <span class="rdb-f-note">({f.note})</span></div>
+          <div class="rdb-f-calc" id={`rdb-f-${f.id}-calc`}></div>
+        </li>
+      ))}
+    </ul>
+  </div>
+
+  <div class="pane-group">
+    <div class="pane-toolbar">
+      <span class="pane-label" id="rdb-marked-label">Long sentences in your text</span>
+    </div>
+    <p class="field-hint">
+      <mark class="rdb-long">Over 20 words</mark> and <mark class="rdb-vlong">over 30 words</mark> are highlighted; splitting them is the fastest way to raise the scores.
+    </p>
+    <div id="rdb-marked" class="pane rdb-marked" role="region" aria-labelledby="rdb-marked-label" tabindex="0">
+      <span class="rdb-placeholder">Your text appears here with its longest sentences marked.</span>
+    </div>
+  </div>
+
+  <div class="pane-group">
+    <span class="pane-label" id="rdb-longest-label">Longest sentences</span>
+    <ol id="rdb-longest" class="rdb-longest" aria-labelledby="rdb-longest-label"></ol>
+    <p id="rdb-hard" class="field-hint" aria-live="polite"></p>
+  </div>
+</div>
+
+<style is:global>
+  [data-tool='readability-checker'] .rdb-headline {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1px;
+    background: var(--border);
+    border: 1px solid var(--border);
+    border-radius: var(--r-m);
+    overflow: hidden;
+  }
+
+  [data-tool='readability-checker'] .rdb-big {
+    background: var(--bg-raised);
+    padding: var(--s-4);
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+    min-width: 0;
+  }
+
+  [data-tool='readability-checker'] .rdb-big-label {
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--text);
+  }
+
+  [data-tool='readability-checker'] .rdb-big-value {
+    font-family: var(--font-display);
+    font-size: clamp(2.4rem, 8vw, 3.4rem);
+    line-height: 1.05;
+    font-variant-numeric: tabular-nums lining-nums;
+    color: var(--text);
+  }
+
+  [data-tool='readability-checker'] .rdb-big-band {
+    font-size: 0.84rem;
+    color: var(--text-muted);
+  }
+
+  [data-tool='readability-checker'] .rdb-formulas,
+  [data-tool='readability-checker'] .rdb-longest {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    border: 1px solid var(--border);
+    border-radius: var(--r-m);
+    background: var(--bg-raised);
+  }
+
+  [data-tool='readability-checker'] .rdb-formulas li,
+  [data-tool='readability-checker'] .rdb-longest li {
+    padding: 0.6rem 0.85rem;
+  }
+
+  [data-tool='readability-checker'] .rdb-formulas li + li,
+  [data-tool='readability-checker'] .rdb-longest li + li {
+    border-top: 1px solid var(--border);
+  }
+
+  [data-tool='readability-checker'] .rdb-f-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: var(--s-3);
+  }
+
+  [data-tool='readability-checker'] .rdb-f-name {
+    font-weight: 600;
+    color: var(--text);
+    font-size: 0.92rem;
+  }
+
+  [data-tool='readability-checker'] .rdb-f-score {
+    font-family: var(--font-mono);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    color: var(--text);
+    white-space: nowrap;
+  }
+
+  [data-tool='readability-checker'] .rdb-f-formula {
+    font-size: 0.82rem;
+    color: var(--text-muted);
+    margin-top: 0.2rem;
+  }
+
+  [data-tool='readability-checker'] .rdb-f-note {
+    color: var(--text-faint);
+  }
+
+  [data-tool='readability-checker'] .rdb-f-calc {
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+    color: var(--text-body);
+    margin-top: 0.15rem;
+    overflow-wrap: anywhere;
+  }
+
+  [data-tool='readability-checker'] .rdb-f-calc:empty {
+    display: none;
+  }
+
+  [data-tool='readability-checker'] .rdb-marked {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    max-height: 24rem;
+    overflow-y: auto;
+    line-height: 1.7;
+    resize: none;
+  }
+
+  [data-tool='readability-checker'] .rdb-placeholder {
+    color: var(--text-faint);
+  }
+
+  [data-tool='readability-checker'] mark.rdb-long {
+    background: var(--warn-subtle);
+    color: inherit;
+    border-radius: 2px;
+  }
+
+  [data-tool='readability-checker'] mark.rdb-vlong {
+    background: var(--danger-subtle);
+    color: inherit;
+    border-radius: 2px;
+    box-shadow: inset 0 -2px 0 var(--danger);
+  }
+
+  [data-tool='readability-checker'] .rdb-longest:empty {
+    display: none;
+  }
+
+  [data-tool='readability-checker'] .rdb-longest li {
+    display: flex;
+    gap: var(--s-3);
+    align-items: baseline;
+    font-size: 0.9rem;
+    color: var(--text-body);
+  }
+
+  [data-tool='readability-checker'] .rdb-longest .btn {
+    flex: none;
+    min-width: 5.6rem;
+    justify-content: flex-end;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Six stats: three per row on wide screens, two on phones, never a lone orphan. */
+  [data-tool='readability-checker'] .rdb-stats {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  @media (max-width: 560px) {
+    [data-tool='readability-checker'] .rdb-stats {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @media (max-width: 480px) {
+    [data-tool='readability-checker'] .rdb-headline {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>
+
+<script src="./client.ts"></script>
