@@ -1,0 +1,278 @@
+---
+// The example page is rendered at build time with the same functions the
+// client uses, so the generated tags and checks are readable before JS runs.
+import { DEFAULTS, buildTags, checkTags, describeDesc, describeTitle, levelClass, levelLabel } from './client';
+
+const s = DEFAULTS;
+const html = buildTags(s);
+const rows = Math.min(Math.max(html.split('\n').length, 6), 26);
+const findings = checkTags(s);
+---
+
+<div class="tool" data-tool="meta-tag-generator">
+  <div class="action-row mtg-top">
+    <button class="btn btn-sm" type="button" data-mtg-example>Load example</button>
+    <button id="mtg-reset" class="btn btn-ghost btn-sm" type="button">Clear all fields</button>
+  </div>
+
+  <fieldset class="mtg-set">
+    <legend class="pane-label">Search result</legend>
+    <div class="field">
+      <label for="mtg-title">Title</label>
+      <input id="mtg-title" class="pane" type="text" value={s.title} autocomplete="off" aria-describedby="mtg-title-count" />
+      <p id="mtg-title-count" class="field-hint" aria-live="polite">{describeTitle(s.title)}</p>
+    </div>
+    <div class="field">
+      <label for="mtg-description">Meta description</label>
+      <textarea id="mtg-description" class="pane mtg-short" rows="3" aria-describedby="mtg-description-count">{s.description}</textarea>
+      <p id="mtg-description-count" class="field-hint" aria-live="polite">{describeDesc(s.description)}</p>
+    </div>
+    <div class="field">
+      <label for="mtg-canonical">Canonical URL</label>
+      <input id="mtg-canonical" class="pane pane-mono" type="url" value={s.canonical} placeholder="https://example.com/page/" autocomplete="off" spellcheck="false" />
+    </div>
+  </fieldset>
+
+  <fieldset class="mtg-set">
+    <legend class="pane-label">Robots</legend>
+    <div class="field-row">
+      <div class="field mtg-cell">
+        <label for="mtg-index">Indexing</label>
+        <select id="mtg-index" class="select">
+          <option value="index" selected>index (default)</option>
+          <option value="noindex">noindex</option>
+        </select>
+      </div>
+      <div class="field mtg-cell">
+        <label for="mtg-follow">Links</label>
+        <select id="mtg-follow" class="select">
+          <option value="follow" selected>follow (default)</option>
+          <option value="nofollow">nofollow</option>
+        </select>
+      </div>
+      <div class="field mtg-cell">
+        <label for="mtg-max-snippet">max-snippet</label>
+        <input id="mtg-max-snippet" class="pane pane-mono" type="text" inputmode="numeric" value={s.maxSnippet} placeholder="blank to omit" autocomplete="off" aria-describedby="mtg-robots-hint" />
+      </div>
+      <div class="field mtg-cell">
+        <label for="mtg-max-image-preview">max-image-preview</label>
+        <select id="mtg-max-image-preview" class="select">
+          <option value="">omit</option>
+          <option value="large" selected>large</option>
+          <option value="standard">standard</option>
+          <option value="none">none</option>
+        </select>
+      </div>
+    </div>
+    <p id="mtg-robots-hint" class="field-hint">
+      index and follow are what search engines assume anyway, so they are left out of the tag. For max-snippet, -1 means no
+      limit and 0 means no text snippet.
+    </p>
+  </fieldset>
+
+  <fieldset class="mtg-set">
+    <legend class="pane-label">Open Graph (Facebook, LinkedIn, Slack and most apps)</legend>
+    <div class="field-row">
+      <div class="field mtg-cell">
+        <label for="mtg-og-type">og:type</label>
+        <select id="mtg-og-type" class="select">
+          <option value="website">website</option>
+          <option value="article" selected>article</option>
+          <option value="profile">profile</option>
+          <option value="book">book</option>
+          <option value="video.other">video.other</option>
+          <option value="">omit</option>
+        </select>
+      </div>
+      <div class="field mtg-wide">
+        <label for="mtg-og-site-name">og:site_name</label>
+        <input id="mtg-og-site-name" class="pane" type="text" value={s.ogSiteName} placeholder="Your site or brand" autocomplete="off" />
+      </div>
+    </div>
+    <div class="field">
+      <label for="mtg-og-title">og:title</label>
+      <input id="mtg-og-title" class="pane" type="text" value={s.ogTitle} placeholder={`Same as title: ${s.title}`} autocomplete="off" />
+    </div>
+    <div class="field">
+      <label for="mtg-og-description">og:description</label>
+      <textarea id="mtg-og-description" class="pane mtg-short" rows="2" placeholder={`Same as description: ${s.description}`}>{s.ogDescription}</textarea>
+    </div>
+    <div class="field">
+      <label for="mtg-og-url">og:url</label>
+      <input id="mtg-og-url" class="pane pane-mono" type="url" value={s.ogUrl} placeholder={`Same as canonical: ${s.canonical}`} autocomplete="off" spellcheck="false" />
+    </div>
+    <div class="field">
+      <label for="mtg-og-image">og:image</label>
+      <input id="mtg-og-image" class="pane pane-mono" type="url" value={s.ogImage} placeholder="https://example.com/share-card.jpg" autocomplete="off" spellcheck="false" />
+      <p class="field-hint">Use an absolute https URL. 1200 × 630 px (1.91:1) suits Facebook, LinkedIn and X large cards.</p>
+    </div>
+    <div class="field">
+      <label for="mtg-og-image-alt">og:image:alt</label>
+      <input id="mtg-og-image-alt" class="pane" type="text" value={s.ogImageAlt} placeholder="What the image shows" autocomplete="off" />
+    </div>
+  </fieldset>
+
+  <fieldset class="mtg-set">
+    <legend class="pane-label">X (Twitter) card</legend>
+    <div class="field-row">
+      <div class="field mtg-cell mtg-card">
+        <label for="mtg-tw-card">twitter:card</label>
+        <select id="mtg-tw-card" class="select">
+          <option value="summary_large_image" selected>summary_large_image</option>
+          <option value="summary">summary</option>
+          <option value="">omit</option>
+        </select>
+      </div>
+      <div class="field mtg-cell">
+        <label for="mtg-tw-site">twitter:site</label>
+        <input id="mtg-tw-site" class="pane pane-mono" type="text" value={s.twSite} placeholder="@yoursite" autocomplete="off" spellcheck="false" />
+      </div>
+      <div class="field mtg-cell">
+        <label for="mtg-tw-creator">twitter:creator</label>
+        <input id="mtg-tw-creator" class="pane pane-mono" type="text" value={s.twCreator} placeholder="@author" autocomplete="off" spellcheck="false" />
+      </div>
+    </div>
+    <p class="field-hint">X reads og:title, og:description and og:image when the twitter: versions are missing, so only the card type and handles are written.</p>
+  </fieldset>
+
+  <fieldset class="mtg-set">
+    <legend class="pane-label">Technical</legend>
+    <div class="mtg-checks">
+      <label class="checkbox-row"><input id="mtg-charset" type="checkbox" checked={s.charset} /> charset (utf-8)</label>
+      <label class="checkbox-row"><input id="mtg-viewport" type="checkbox" checked={s.viewport} /> viewport (width=device-width, initial-scale=1)</label>
+      <span class="mtg-theme">
+        <label class="checkbox-row"><input id="mtg-theme-on" type="checkbox" checked={s.themeOn} /> theme-color</label>
+        <input id="mtg-theme-color" class="mtg-swatch" type="color" value={s.themeColor} disabled={!s.themeOn} aria-label="Theme colour" />
+      </span>
+    </div>
+    <p class="field-hint">No meta keywords tag is offered: Google has ignored it since 2009 and it gives competitors your keyword list.</p>
+  </fieldset>
+
+  <div class="pane-group">
+    <span class="pane-label" id="mtg-findings-label">Checks</span>
+    <ul id="mtg-findings" class="result-list mtg-findings" aria-labelledby="mtg-findings-label" aria-live="polite">
+      {
+        findings.map((f) => (
+          <li>
+            <span class={levelClass(f.level)}>{levelLabel(f.level)}</span>
+            <span class="mtg-msg">{f.text}</span>
+          </li>
+        ))
+      }
+    </ul>
+    <p id="mtg-findings-none" class="field-hint" hidden={findings.length > 0}>No problems found in these tags.</p>
+  </div>
+
+  <div class="pane-group">
+    <div class="pane-toolbar">
+      <label class="pane-label" for="mtg-output">Generated HTML for your &lt;head&gt;</label>
+      <div class="pane-actions">
+        <button class="btn btn-ghost btn-sm" type="button" data-copy-target="#mtg-output">Copy</button>
+        <button id="mtg-download" class="btn btn-ghost btn-sm" type="button">Download</button>
+      </div>
+    </div>
+    <textarea id="mtg-output" class="pane pane-mono" rows={rows} readonly spellcheck="false" aria-live="polite">{html}</textarea>
+    <p class="field-hint">
+      Pixel widths are estimates in Arial: 20 px for titles against a 600 px desktop limit, 14 px for descriptions against
+      about 920 px on desktop and 680 px on mobile. Google can rewrite either one.
+    </p>
+    <p id="mtg-font-note" class="field-hint" aria-live="polite"></p>
+  </div>
+
+  <style is:global>
+    [data-tool='meta-tag-generator'] .mtg-top {
+      justify-content: flex-end;
+    }
+    [data-tool='meta-tag-generator'] .mtg-set {
+      border: 0;
+      border-top: 1px solid var(--border);
+      margin: 0;
+      padding: var(--s-4) 0 0;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: var(--s-3);
+    }
+    [data-tool='meta-tag-generator'] .mtg-set:first-of-type {
+      border-top: 0;
+      padding-top: 0;
+    }
+    [data-tool='meta-tag-generator'] .mtg-set > legend {
+      float: left;
+      width: 100%;
+      padding: 0;
+      margin-bottom: var(--s-1);
+      font-size: 0.95rem;
+    }
+    [data-tool='meta-tag-generator'] .mtg-set > legend + * {
+      clear: both;
+    }
+    [data-tool='meta-tag-generator'] .mtg-short {
+      min-height: 4.5rem;
+      field-sizing: content;
+      max-height: 14rem;
+    }
+    [data-tool='meta-tag-generator'] .mtg-set .field-row {
+      align-items: start;
+      gap: var(--s-3) var(--s-4);
+    }
+    [data-tool='meta-tag-generator'] .mtg-cell {
+      flex: 1 1 9rem;
+      min-width: 0;
+    }
+    [data-tool='meta-tag-generator'] .mtg-card {
+      flex-basis: 13rem;
+    }
+    [data-tool='meta-tag-generator'] .mtg-wide {
+      flex: 3 1 14rem;
+      min-width: 0;
+    }
+    [data-tool='meta-tag-generator'] .mtg-cell .select,
+    [data-tool='meta-tag-generator'] .mtg-cell .pane {
+      width: 100%;
+    }
+    [data-tool='meta-tag-generator'] .mtg-checks {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--s-2) var(--s-5);
+      align-items: center;
+    }
+    [data-tool='meta-tag-generator'] .mtg-theme {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--s-2);
+    }
+    [data-tool='meta-tag-generator'] .mtg-swatch {
+      width: 2.6rem;
+      height: 1.9rem;
+      padding: 0;
+      border: 1px solid var(--border);
+      border-radius: var(--r-s);
+      background: var(--bg-inset);
+      cursor: pointer;
+    }
+    [data-tool='meta-tag-generator'] .mtg-swatch:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+    [data-tool='meta-tag-generator'] .mtg-findings li {
+      justify-content: flex-start;
+      align-items: baseline;
+      font-family: var(--font-ui);
+      font-size: 0.88rem;
+      color: var(--text-body);
+    }
+    [data-tool='meta-tag-generator'] .mtg-findings .badge {
+      flex-shrink: 0;
+      min-width: 4.4rem;
+      justify-content: center;
+    }
+    [data-tool='meta-tag-generator'] #mtg-output {
+      white-space: pre;
+      overflow-x: auto;
+      overflow-wrap: normal;
+    }
+  </style>
+</div>
+
+<script src="./client.ts"></script>
