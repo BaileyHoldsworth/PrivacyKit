@@ -19,6 +19,7 @@ keywords:
 icon: dice-5
 related:
   - coin-flip
+  - wheel-spinner
   - random-number-generator
   - percentage-calculator
 privacy: local
