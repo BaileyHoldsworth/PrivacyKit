@@ -1,0 +1,549 @@
+---
+// The sample <head> is shown already read, using the same functions the
+// client runs, so every card and check is in the HTML before any script.
+import { SAMPLE_FIELDS as F, SAMPLE_HEAD, SAMPLE_PARSED, cardText, checks, levelClass, levelLabel } from './client';
+
+const t = cardText(SAMPLE_PARSED, F);
+const findings = checks(SAMPLE_PARSED, F, null);
+const placeholder = t.hasImage ? `Image not loaded: ${t.imageName}` : 'No og:image';
+---
+
+<div class="tool" data-tool="open-graph-preview">
+  <div class="pane-group">
+    <div class="pane-toolbar">
+      <label class="pane-label" for="ogp-html">Page &lt;head&gt; HTML</label>
+      <div class="pane-actions">
+        <button id="ogp-sample" class="btn btn-ghost btn-sm" type="button">Sample</button>
+        <button id="ogp-clear" class="btn btn-ghost btn-sm" type="button">Clear</button>
+      </div>
+    </div>
+    <textarea id="ogp-html" class="pane pane-mono" rows="8" spellcheck="false" aria-describedby="ogp-html-hint">{SAMPLE_HEAD}</textarea>
+    <p id="ogp-html-hint" class="field-hint">
+      Open the page, view its source, and paste the &lt;head&gt; (or the whole file). It is read as text and never run, and
+      this tool does not contact the site, so it works on pages that are not live yet.
+    </p>
+  </div>
+
+  <div class="field">
+    <label for="ogp-page-url">Page URL (optional, for resolving relative links)</label>
+    <input id="ogp-page-url" class="pane pane-mono" type="url" placeholder="https://example.com/page/" autocomplete="off" spellcheck="false" />
+  </div>
+
+  <fieldset id="ogp-fields" class="ogp-set">
+    <legend class="pane-label">Card fields: read from the HTML, or type your own</legend>
+    <div class="ogp-grid">
+      <div class="field ogp-span">
+        <label for="ogp-title">og:title</label>
+        <input id="ogp-title" class="pane" type="text" value={F.title} autocomplete="off" />
+      </div>
+      <div class="field ogp-span">
+        <label for="ogp-description">og:description</label>
+        <textarea id="ogp-description" class="pane ogp-short" rows="2">{F.description}</textarea>
+      </div>
+      <div class="field">
+        <label for="ogp-image">og:image</label>
+        <input id="ogp-image" class="pane pane-mono" type="text" value={F.image} placeholder="https://example.com/card.jpg" autocomplete="off" spellcheck="false" />
+      </div>
+      <div class="field">
+        <label for="ogp-image-alt">og:image:alt</label>
+        <input id="ogp-image-alt" class="pane" type="text" value={F.imageAlt} placeholder="What the image shows" autocomplete="off" />
+      </div>
+      <div class="field">
+        <label for="ogp-url">og:url</label>
+        <input id="ogp-url" class="pane pane-mono" type="text" value={F.url} autocomplete="off" spellcheck="false" />
+      </div>
+      <div class="field">
+        <label for="ogp-site-name">og:site_name</label>
+        <input id="ogp-site-name" class="pane" type="text" value={F.siteName} autocomplete="off" />
+      </div>
+      <div class="field">
+        <label for="ogp-card">twitter:card</label>
+        <select id="ogp-card" class="select">
+          <option value="" selected={F.card === ''}>(none)</option>
+          <option value="summary_large_image" selected={F.card === 'summary_large_image'}>summary_large_image</option>
+          <option value="summary" selected={F.card === 'summary'}>summary</option>
+          <option value="app" selected={F.card === 'app'}>app</option>
+          <option value="player" selected={F.card === 'player'}>player</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="ogp-theme">theme-color (used by Discord)</label>
+        <input id="ogp-theme" class="pane pane-mono" type="text" value={F.themeColor} placeholder="#2f4b7c" autocomplete="off" spellcheck="false" />
+      </div>
+    </div>
+  </fieldset>
+
+  <div class="pane-group">
+    <span class="pane-label" id="ogp-drop-label">Share image (optional)</span>
+    <div id="ogp-drop" class="dropzone ogp-drop" role="button" tabindex="0" aria-labelledby="ogp-drop-label" aria-describedby="ogp-img-status">
+      Drop the og:image file here, or click to choose it. It is opened locally to check its size; this tool never downloads
+      images from the web.
+    </div>
+    <div class="ogp-img-row">
+      <p id="ogp-img-status" class="field-hint" aria-live="polite">No image loaded. Previews show a placeholder where the image goes.</p>
+      <button id="ogp-img-clear" class="btn btn-ghost btn-sm" type="button" hidden>Remove image</button>
+    </div>
+    <p id="ogp-img-error" class="field-error" role="alert"></p>
+  </div>
+
+  <div class="pane-group">
+    <div class="pane-toolbar">
+      <span class="pane-label" id="ogp-findings-label">Checks</span>
+      <div class="pane-actions">
+        <button id="ogp-copy" class="btn btn-ghost btn-sm" type="button">Copy report</button>
+      </div>
+    </div>
+    <ul id="ogp-findings" class="result-list ogp-findings" aria-labelledby="ogp-findings-label" aria-live="polite">
+      {
+        findings.map((x) => (
+          <li>
+            <span class={levelClass(x.level)}>{levelLabel(x.level)}</span>
+            <span>{x.text}</span>
+          </li>
+        ))
+      }
+    </ul>
+    <p id="ogp-findings-none" class="field-hint" hidden={findings.length > 0}>No problems found in these tags.</p>
+  </div>
+
+  <div class="pane-group">
+    <span class="pane-label">Previews</span>
+    <p class="field-hint">
+      Approximations of each app's link card. The apps change their layouts from time to time, so treat these as a guide
+      to which text and crop each one uses, not exact copies.
+    </p>
+    <div class="ogp-previews">
+      <section class="ogp-preview" aria-label="Facebook preview">
+        <span class="ogp-name">Facebook</span>
+        <div class="ogp-card ogp-fb">
+          <div class="ogp-media ogp-r191 ogp-placeholder"><span>{placeholder}</span></div>
+          <div class="ogp-fb-body">
+            <div class="ogp-fb-domain" data-ogp="domain-upper">{t.domain.toUpperCase()}</div>
+            <div class="ogp-fb-title ogp-clamp2" data-ogp="title">{t.title}</div>
+            <div class="ogp-fb-desc ogp-clamp1" data-ogp="description">{t.description}</div>
+          </div>
+        </div>
+      </section>
+
+      <section class="ogp-preview" aria-label="X preview">
+        <span class="ogp-name">X</span>
+        <div id="ogp-x-large" hidden={!t.large}>
+          <div class="ogp-x">
+            <div class="ogp-media ogp-r2 ogp-placeholder"><span>{placeholder}</span></div>
+            <span class="ogp-x-overlay" data-ogp="domain">{t.domain}</span>
+          </div>
+          <div class="ogp-x-from">From <span data-ogp="domain">{t.domain}</span></div>
+        </div>
+        <div id="ogp-x-small" class="ogp-x-small" hidden={t.large}>
+          <div class="ogp-media ogp-r1 ogp-placeholder"><span>{placeholder}</span></div>
+          <div class="ogp-x-small-body">
+            <div class="ogp-x-from" data-ogp="domain">{t.domain}</div>
+            <div class="ogp-x-title ogp-clamp1" data-ogp="x-title">{t.xTitle}</div>
+            <div class="ogp-x-desc ogp-clamp2" data-ogp="x-description">{t.xDescription}</div>
+          </div>
+        </div>
+      </section>
+
+      <section class="ogp-preview" aria-label="LinkedIn preview">
+        <span class="ogp-name">LinkedIn</span>
+        <div class="ogp-card ogp-li">
+          <div class="ogp-media ogp-r191 ogp-placeholder"><span>{placeholder}</span></div>
+          <div class="ogp-li-body">
+            <div class="ogp-li-title ogp-clamp2" data-ogp="title">{t.title}</div>
+            <div class="ogp-li-domain" data-ogp="domain">{t.domain}</div>
+          </div>
+        </div>
+      </section>
+
+      <section class="ogp-preview" aria-label="Slack preview">
+        <span class="ogp-name">Slack</span>
+        <div class="ogp-slack">
+          <div class="ogp-slack-site" data-ogp="site">{t.siteName}</div>
+          <div class="ogp-slack-title" data-ogp="title">{t.title}</div>
+          <div class="ogp-slack-desc" data-ogp="description">{t.description}</div>
+          <div class="ogp-media ogp-r191 ogp-slack-media ogp-placeholder"><span>{placeholder}</span></div>
+        </div>
+      </section>
+
+      <section class="ogp-preview" aria-label="Discord preview">
+        <span class="ogp-name">Discord</span>
+        <div id="ogp-discord" class="ogp-discord" style={`--ogp-accent:${F.themeColor || '#1e1f22'}`}>
+          <div class="ogp-discord-site" data-ogp="site">{t.siteName}</div>
+          <div class="ogp-discord-title" data-ogp="title">{t.title}</div>
+          <div class="ogp-discord-desc" data-ogp="description">{t.description}</div>
+          <div class="ogp-media ogp-r191 ogp-discord-media ogp-placeholder"><span>{placeholder}</span></div>
+        </div>
+      </section>
+
+      <section class="ogp-preview" aria-label="iMessage preview">
+        <span class="ogp-name">iMessage</span>
+        <div class="ogp-imsg">
+          <div class="ogp-media ogp-r191 ogp-placeholder"><span>{placeholder}</span></div>
+          <div class="ogp-imsg-body">
+            <div class="ogp-imsg-title ogp-clamp2" data-ogp="title">{t.title}</div>
+            <div class="ogp-imsg-domain" data-ogp="domain">{t.domain}</div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <details class="ogp-found">
+    <summary id="ogp-tags-count">{SAMPLE_PARSED.tags.length} Open Graph and X tags found</summary>
+    <ul id="ogp-tags" class="result-list">
+      {
+        SAMPLE_PARSED.tags.map((x) => (
+          <li>
+            <code>{x.key}</code>
+            <span class="ogp-tag-value">{x.value}</span>
+          </li>
+        ))
+      }
+    </ul>
+    <p id="ogp-tags-none" class="field-hint" hidden={SAMPLE_PARSED.tags.length > 0}>No og: or twitter: meta tags in the pasted HTML.</p>
+  </details>
+
+  <style is:global>
+    [data-tool='open-graph-preview'] .ogp-set {
+      border: 0;
+      margin: 0;
+      padding: 0;
+      min-width: 0;
+    }
+    [data-tool='open-graph-preview'] .ogp-set > legend {
+      padding: 0;
+      margin-bottom: var(--s-3);
+    }
+    [data-tool='open-graph-preview'] .ogp-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+      gap: var(--s-3) var(--s-4);
+    }
+    [data-tool='open-graph-preview'] .ogp-span {
+      grid-column: 1 / -1;
+    }
+    [data-tool='open-graph-preview'] .ogp-short {
+      min-height: 4.2rem;
+    }
+    [data-tool='open-graph-preview'] .ogp-grid .select {
+      width: 100%;
+    }
+    [data-tool='open-graph-preview'] .ogp-drop {
+      padding: var(--s-5) var(--s-4);
+      font-size: 0.9rem;
+    }
+    [data-tool='open-graph-preview'] .ogp-img-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--s-2);
+      flex-wrap: wrap;
+    }
+    [data-tool='open-graph-preview'] .ogp-img-row .btn[hidden] {
+      display: none;
+    }
+    [data-tool='open-graph-preview'] .ogp-findings li {
+      justify-content: flex-start;
+      align-items: baseline;
+      font-family: var(--font-ui);
+      font-size: 0.88rem;
+      color: var(--text-body);
+    }
+    [data-tool='open-graph-preview'] .ogp-findings .badge {
+      flex-shrink: 0;
+      min-width: 4.4rem;
+      justify-content: center;
+    }
+    [data-tool='open-graph-preview'] .ogp-found summary {
+      cursor: pointer;
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: var(--text);
+      margin-bottom: var(--s-2);
+    }
+    [data-tool='open-graph-preview'] .ogp-tag-value {
+      font-family: var(--font-ui);
+      color: var(--text-body);
+      text-align: right;
+      overflow-wrap: anywhere;
+    }
+
+    /* ---- Previews. Each card imitates another app's interface, so it uses
+       that app's colours and type rather than the site's tokens. */
+    [data-tool='open-graph-preview'] .ogp-previews {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));
+      gap: var(--s-5) var(--s-4);
+      align-items: start;
+      --p-bg: #ffffff;
+      --p-panel: #f0f2f5;
+      --p-text: #050505;
+      --p-muted: #65676b;
+      --p-line: #dadde1;
+      --p-link: #1264a3;
+      --p-ph: #e4e6eb;
+    }
+    :root[data-theme='dark'] [data-tool='open-graph-preview'] .ogp-previews {
+      --p-bg: #242526;
+      --p-panel: #3a3b3c;
+      --p-text: #e4e6eb;
+      --p-muted: #b0b3b8;
+      --p-line: #3e4042;
+      --p-link: #5ea9e6;
+      --p-ph: #4e4f50;
+    }
+    [data-tool='open-graph-preview'] .ogp-preview {
+      display: flex;
+      flex-direction: column;
+      gap: var(--s-2);
+      min-width: 0;
+    }
+    [data-tool='open-graph-preview'] .ogp-name {
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+    [data-tool='open-graph-preview'] .ogp-preview > div,
+    [data-tool='open-graph-preview'] .ogp-preview > div > div {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    }
+    [data-tool='open-graph-preview'] .ogp-media {
+      position: relative;
+      width: 100%;
+      overflow: hidden;
+      background: var(--p-ph);
+    }
+    [data-tool='open-graph-preview'] .ogp-media img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+    [data-tool='open-graph-preview'] .ogp-placeholder {
+      display: grid;
+      place-items: center;
+      padding: 0 12px;
+      text-align: center;
+      font-size: 12px;
+      color: var(--p-muted);
+      overflow-wrap: anywhere;
+    }
+    [data-tool='open-graph-preview'] .ogp-r191 {
+      aspect-ratio: 1.91 / 1;
+    }
+    [data-tool='open-graph-preview'] .ogp-r2 {
+      aspect-ratio: 2 / 1;
+    }
+    [data-tool='open-graph-preview'] .ogp-r1 {
+      aspect-ratio: 1 / 1;
+    }
+    [data-tool='open-graph-preview'] .ogp-clamp1,
+    [data-tool='open-graph-preview'] .ogp-clamp2 {
+      display: -webkit-box;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      overflow-wrap: anywhere;
+    }
+    [data-tool='open-graph-preview'] .ogp-clamp1 {
+      -webkit-line-clamp: 1;
+    }
+    [data-tool='open-graph-preview'] .ogp-clamp2 {
+      -webkit-line-clamp: 2;
+    }
+    [data-tool='open-graph-preview'] [data-ogp][hidden] {
+      display: none;
+    }
+    [data-tool='open-graph-preview'] .ogp-card {
+      border: 1px solid var(--p-line);
+      background: var(--p-bg);
+      overflow: hidden;
+    }
+
+    /* Facebook */
+    [data-tool='open-graph-preview'] .ogp-fb-body {
+      background: var(--p-panel);
+      padding: 10px 12px;
+    }
+    [data-tool='open-graph-preview'] .ogp-fb-domain {
+      font-size: 12px;
+      color: var(--p-muted);
+      letter-spacing: 0.02em;
+    }
+    [data-tool='open-graph-preview'] .ogp-fb-title {
+      font-size: 16px;
+      font-weight: 600;
+      line-height: 1.25;
+      color: var(--p-text);
+      margin-top: 3px;
+    }
+    [data-tool='open-graph-preview'] .ogp-fb-desc {
+      font-size: 14px;
+      color: var(--p-muted);
+      margin-top: 2px;
+    }
+
+    /* X */
+    [data-tool='open-graph-preview'] .ogp-x {
+      position: relative;
+      border: 1px solid var(--p-line);
+      border-radius: 16px;
+      overflow: hidden;
+    }
+    [data-tool='open-graph-preview'] .ogp-x-overlay {
+      position: absolute;
+      left: 12px;
+      bottom: 12px;
+      max-width: calc(100% - 24px);
+      padding: 2px 6px;
+      border-radius: 4px;
+      background: rgb(0 0 0 / 0.77);
+      color: #ffffff;
+      font-size: 13px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    [data-tool='open-graph-preview'] .ogp-x-from {
+      font-size: 13px;
+      color: var(--p-muted);
+      margin-top: 4px;
+    }
+    [data-tool='open-graph-preview'] .ogp-x-small {
+      display: flex;
+      border: 1px solid var(--p-line);
+      border-radius: 16px;
+      overflow: hidden;
+      background: var(--p-bg);
+    }
+    [data-tool='open-graph-preview'] .ogp-x-small[hidden],
+    [data-tool='open-graph-preview'] #ogp-x-large[hidden] {
+      display: none;
+    }
+    [data-tool='open-graph-preview'] .ogp-x-small .ogp-media {
+      width: 32%;
+      flex-shrink: 0;
+      border-right: 1px solid var(--p-line);
+    }
+    [data-tool='open-graph-preview'] .ogp-x-small-body {
+      padding: 8px 12px;
+      min-width: 0;
+      align-self: center;
+    }
+    [data-tool='open-graph-preview'] .ogp-x-small-body .ogp-x-from {
+      margin-top: 0;
+    }
+    [data-tool='open-graph-preview'] .ogp-x-title {
+      font-size: 15px;
+      color: var(--p-text);
+    }
+    [data-tool='open-graph-preview'] .ogp-x-desc {
+      font-size: 14px;
+      color: var(--p-muted);
+    }
+
+    /* LinkedIn */
+    [data-tool='open-graph-preview'] .ogp-li {
+      border-radius: 8px;
+    }
+    [data-tool='open-graph-preview'] .ogp-li-body {
+      padding: 10px 12px;
+      background: var(--p-bg);
+    }
+    [data-tool='open-graph-preview'] .ogp-li-title {
+      font-size: 14px;
+      font-weight: 600;
+      line-height: 1.35;
+      color: var(--p-text);
+    }
+    [data-tool='open-graph-preview'] .ogp-li-domain {
+      font-size: 12px;
+      color: var(--p-muted);
+      margin-top: 4px;
+    }
+
+    /* Slack */
+    [data-tool='open-graph-preview'] .ogp-slack {
+      border-left: 4px solid var(--p-line);
+      padding: 2px 0 2px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      font-size: 15px;
+      color: var(--p-text);
+    }
+    [data-tool='open-graph-preview'] .ogp-slack-site {
+      font-weight: 700;
+      font-size: 14px;
+    }
+    [data-tool='open-graph-preview'] .ogp-slack-title {
+      font-weight: 700;
+      color: var(--p-link);
+    }
+    [data-tool='open-graph-preview'] .ogp-slack-desc {
+      line-height: 1.4;
+    }
+    [data-tool='open-graph-preview'] .ogp-slack-media {
+      margin-top: 6px;
+      border-radius: 8px;
+      max-width: 360px;
+    }
+
+    /* Discord (always its dark theme) */
+    [data-tool='open-graph-preview'] .ogp-discord {
+      background: #2b2d31;
+      border-left: 4px solid var(--ogp-accent, #1e1f22);
+      border-radius: 4px;
+      padding: 10px 14px 14px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      color: #dbdee1;
+      font-size: 14px;
+    }
+    [data-tool='open-graph-preview'] .ogp-discord-site {
+      font-size: 12px;
+      color: #b5bac1;
+    }
+    [data-tool='open-graph-preview'] .ogp-discord-title {
+      font-weight: 600;
+      font-size: 16px;
+      color: #00a8fc;
+    }
+    [data-tool='open-graph-preview'] .ogp-discord-desc {
+      line-height: 1.375;
+    }
+    [data-tool='open-graph-preview'] .ogp-discord-media {
+      border-radius: 4px;
+      margin-top: 4px;
+      --p-ph: #383a40;
+      --p-muted: #b5bac1;
+    }
+
+    /* iMessage */
+    [data-tool='open-graph-preview'] .ogp-imsg {
+      max-width: 300px;
+      border-radius: 18px;
+      overflow: hidden;
+      background: #e9e9eb;
+    }
+    :root[data-theme='dark'] [data-tool='open-graph-preview'] .ogp-imsg {
+      background: #3b3b3d;
+    }
+    [data-tool='open-graph-preview'] .ogp-imsg-body {
+      padding: 8px 12px 10px;
+    }
+    [data-tool='open-graph-preview'] .ogp-imsg-title {
+      font-size: 14px;
+      font-weight: 600;
+      line-height: 1.3;
+      color: var(--p-text);
+    }
+    [data-tool='open-graph-preview'] .ogp-imsg-domain {
+      font-size: 13px;
+      color: var(--p-muted);
+    }
+  </style>
+</div>
+
+<script src="./client.ts"></script>
