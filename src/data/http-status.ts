@@ -2097,6 +2097,878 @@ Content-Type: application/problem+json
     ],
     tools: ['json-formatter', 'image-converter', 'base64-file'],
   },
+  {
+    code: 416,
+    name: 'Range Not Satisfiable',
+    kind: 'official',
+    source: 'RFC 9110 §15.5.17',
+    sourceUrl: 'https://www.rfc-editor.org/rfc/rfc9110#section-15.5.17',
+    aka: ['Requested Range Not Satisfiable'],
+    short: 'The requested byte range lies outside the file, or the ranges were rejected',
+    answer:
+      'A 416 means the client asked for a part of a file that does not exist, such as bytes beyond its end, so the server could not send that range.',
+    description:
+      'HTTP 416 Range Not Satisfiable means a requested byte range falls outside the file. Why resumed downloads and changed files trigger it, and the Content-Range fix.',
+    meaning: [
+      'RFC 9110 §15.5.17 defines 416 Range Not Satisfiable as none of the ranges in the request\'s `Range` header overlapping the current extent of the representation, or the set of ranges being rejected as invalid or as an excessive number of small or overlapping pieces. For bytes, "no overlap" means every requested range starts at or beyond the current length.',
+      'The classic trigger is a resumed download: a download manager asks for `Range: bytes=1048576-` on a file that is already complete locally, or that the server has since replaced with a shorter version. Video players can hit it too, when seeking past the end of a file whose length changed while it was being watched.',
+    ],
+    cache: 'No, although a cache holding the complete file can answer a valid range itself.',
+    retry: 'Yes, after dropping the `Range` header or recalculating the range from the length given in `Content-Range`.',
+    headers: [
+      {
+        name: 'Content-Range',
+        note: 'Should carry the current length as `bytes */47022`, which tells the client how big the file really is.',
+      },
+      {
+        name: 'Range',
+        note: 'The request header at fault, for example `bytes=50000-` against a 47,022-byte file.',
+      },
+    ],
+    visitor: [
+      'If a download refuses to resume, delete the partial file and start the download again from scratch.',
+    ],
+    owner: [
+      'Send `Content-Range: bytes */<length>` with every 416 so clients can correct themselves; nginx and Apache already do this for static files.',
+      'If files change in place, give them versioned URLs or strong ETags, and have clients send `If-Range`, so a changed file comes back whole as a 200 instead of as a mismatched slice.',
+      'Ignoring `Range` and answering 200 with the complete body is always legal, and it is the simplest fallback for dynamically generated content.',
+    ],
+    example: `HTTP/1.1 416 Range Not Satisfiable
+Date: Tue, 24 Nov 2026 03:38:50 GMT
+Content-Range: bytes */47022
+Content-Type: text/plain
+
+Requested range starts beyond the end of the 47022-byte file.`,
+    related: [206, 200, 412],
+    compare: [
+      '416 vs 206: [206 Partial Content](/http-status/206/) is the success case, a range the server could satisfy, and 416 the failure. A server may also skip ranges entirely and answer [200](/http-status/200/) with the whole file, which every range-aware client has to handle.',
+    ],
+    tools: ['hash-generator', 'base64-file', 'url-encoder-decoder'],
+  },
+  {
+    code: 417,
+    name: 'Expectation Failed',
+    kind: 'official',
+    source: 'RFC 9110 §15.5.18',
+    sourceUrl: 'https://www.rfc-editor.org/rfc/rfc9110#section-15.5.18',
+    short: 'A server in the chain could not meet the Expect header, usually 100-continue',
+    answer:
+      'A 417 means the request included an Expect header, almost always `Expect: 100-continue`, and a server or proxy along the way could not honour it.',
+    description:
+      'HTTP 417 Expectation Failed means a server could not honour the Expect header. Why Expect: 100-continue trips older proxies, and how to fix curl and .NET clients.',
+    meaning: [
+      'RFC 9110 §15.5.18 defines 417 Expectation Failed as the expectation in the request\'s `Expect` header not being met by at least one of the inbound servers. HTTP defines a single expectation, `100-continue`, which asks the server to approve the headers before the client sends a large body.',
+      'Any other value in `Expect` may be answered with 417, and so may `100-continue` itself when an old HTTP/1.0 proxy in the path does not understand it. That was a familiar failure for .NET Framework clients, which added `Expect: 100-continue` to POST requests by default, sitting behind older Squid proxies.',
+    ],
+    cache: 'No.',
+    retry: 'Yes, without the `Expect` header; the client then sends the body straight away.',
+    headers: [
+      {
+        name: 'Expect',
+        note: 'The request header being refused. `100-continue` is the only standard value; anything else is likely to fail.',
+      },
+    ],
+    fixHeading: 'Fixing a 417',
+    owner: [
+      'In curl, pass `-H "Expect:"` (an empty value) to stop it adding the header to large uploads.',
+      'In .NET Framework, set `ServicePointManager.Expect100Continue = false`; in modern .NET, set `ExpectContinue = false` on the request\'s headers.',
+      'On your own server or proxy, accept `100-continue` and either answer 100 or go straight to the final status. Refusing it with 417 breaks clients for no gain.',
+    ],
+    example: `HTTP/1.1 417 Expectation Failed
+Date: Wed, 18 Nov 2026 09:12:30 GMT
+Content-Type: text/plain
+Connection: close
+
+Unsupported expectation: 100-continue`,
+    related: [100, 400, 411],
+    compare: [
+      '417 vs 100: [100 Continue](/http-status/100/) is the answer a client hopes for when it sends `Expect: 100-continue`, and 417 is the refusal. A server that does not care about the expectation can skip both and reply with the final status.',
+    ],
+  },
+  {
+    code: 418,
+    name: "I'm a Teapot",
+    kind: 'reserved',
+    source: 'RFC 9110 §15.5.19, from RFC 2324 §2.3.2',
+    sourceUrl: 'https://www.rfc-editor.org/rfc/rfc9110#section-15.5.19',
+    short: "An April Fools' joke from RFC 2324, now reserved so it can never be reassigned",
+    answer:
+      "A 418 means \"I'm a teapot\": a joke status from a 1998 April Fools' RFC about coffee pots, which HTTP now formally reserves so that no real meaning can ever be given to it.",
+    title: "418 I'm a Teapot: The Joke HTTP Status Code",
+    description:
+      "HTTP 418 I'm a teapot began as a 1998 April Fools' joke and is now reserved by RFC 9110. Where it came from, the Save 418 campaign, and whether you should send it.",
+    meaning: [
+      '418 comes from RFC 2324, the Hyper Text Coffee Pot Control Protocol, published by Larry Masinter on 1 April 1998 as a parody of the way HTTP was being stretched to control everything. Its section 2.3.2 says any attempt to brew coffee with a teapot should result in the error "418 I\'m a teapot", and that the body may be short and stout. RFC 7168 extended the protocol to tea in 2014, also on 1 April.',
+      'It was never registered as a real status, but so much software shipped it as an Easter egg that the number became impossible to reuse. RFC 9110 §15.5.19 therefore lists 418 as (Unused) and reserved in the IANA registry: it cannot be assigned to anything else for now, it could be reclaimed one day if the 4xx range ever ran out, and implementations are asked not to squat on it for their own purposes.',
+      'The reservation followed a 2017 attempt by Mark Nottingham, then chair of the IETF HTTP working group, to have 418 removed from Node.js, Go and ASP.NET on the grounds that a joke should not occupy a real code. The backlash, under the banner "Save 418", kept it in Node and Go. Python added `HTTPStatus.IM_A_TEAPOT` in version 3.9, Go has `http.StatusTeapot`, and Spring has `HttpStatus.I_AM_A_TEAPOT`.',
+    ],
+    cache: 'No. It is not heuristically cacheable, and it has no defined semantics for a cache to rely on.',
+    retry: 'Retrying changes nothing. If a real site sends it, the server has decided to refuse you, often because it believes you are a bot.',
+    headers: [],
+    visitor: [
+      'On Google, `google.com/teapot` answers 418 on purpose as an Easter egg; nothing is broken.',
+      'If an ordinary site answers 418, it has probably classified your request as automated. Slow down, switch off unusual extensions or a VPN, and try again; if it persists, contact the site.',
+    ],
+    fixHeading: 'Should you ever send a 418?',
+    owner: [
+      'Not in production. Clients do not know what to do with it, monitoring files it as a generic 4xx, and RFC 9110 asks implementations not to use it for non-standard purposes. Pick the real code that describes the refusal: 403 for a blocked client, [429](/http-status/429/) for too many requests, 400 for a malformed one.',
+      "As an Easter egg on a hidden path or an April Fools' route it is harmless, and most frameworks already ship a constant for it.",
+      'If your logs show 418s you never wrote, look at middleware and firewall rules. Some bot-mitigation setups use 418 as a deliberately recognisable refusal code.',
+    ],
+    example: `HTTP/1.1 418 I'm a teapot
+Date: Wed, 01 Apr 2026 08:00:00 GMT
+Content-Type: text/plain; charset=utf-8
+
+I am a teapot and cannot brew coffee. Short and stout, as RFC 2324 permits.`,
+    related: [501, 404, 403, 429],
+    compare: [
+      '418 vs 501: the joke version of a real distinction. In HTCPCP, a teapot refusing to brew coffee is a device saying it cannot do what was asked. In real HTTP, a server that does not support a method at all says [501 Not Implemented](/http-status/501/), and a resource that does not accept one says 405.',
+      '418 vs 404: a few sites send 418 where a 404 belongs, to make hidden paths look playful. People enjoy it, but crawlers and monitoring see an error that is neither "missing" nor "forbidden" and have to guess.',
+    ],
+    tools: ['random-number-generator', 'what-is-my-ip', 'url-encoder-decoder'],
+  },
+  {
+    code: 421,
+    name: 'Misdirected Request',
+    kind: 'official',
+    source: 'RFC 9110 §15.5.20',
+    sourceUrl: 'https://www.rfc-editor.org/rfc/rfc9110#section-15.5.20',
+    short: 'This connection cannot serve that hostname; retry on a fresh connection',
+    answer:
+      'A 421 means the request reached, over an existing connection, a server that cannot answer for that hostname, so the client should retry on a new connection.',
+    description:
+      'HTTP 421 Misdirected Request means a connection was reused for a hostname it cannot serve. HTTP/2 connection coalescing, SNI mismatches and reverse proxy fixes.',
+    meaning: [
+      'RFC 9110 §15.5.20 defines 421 Misdirected Request as a request directed at a server that is unable or unwilling to produce an authoritative response for the target URI, either because the URI does not match an origin the server is configured for or because it does not match the connection it arrived on. A client may retry on a different connection, even for a non-idempotent method.',
+      'It exists because of HTTP/2 connection coalescing. When one certificate covers several hostnames and they resolve to the same address, browsers reuse a single connection for all of them. If the server behind it handles those names differently, for example with different TLS settings, it answers 421 to push the browser onto a dedicated connection. Apache httpd also uses 421 when a request\'s `Host` does not match the SNI name the TLS connection was opened with, which can break reverse proxies that do not pass SNI to the backend.',
+    ],
+    cache: 'No.',
+    retry: 'Yes, on a different connection, whatever the method; RFC 9110 explicitly allows it.',
+    headers: [
+      {
+        name: 'Host',
+        note: 'Compared with the TLS SNI name of the connection. A mismatch is the usual reason a server refuses.',
+      },
+    ],
+    visitor: [
+      'Reload the page. Browsers normally retry a 421 on a new connection by themselves, so seeing the error at all points to a server misconfiguration; report it if it persists.',
+    ],
+    owner: [
+      'Avoid one certificate covering hostnames that the same address cannot fully serve. A wildcard certificate across differently configured virtual hosts invites coalescing and therefore 421s.',
+      'When nginx proxies to an HTTPS backend, `proxy_ssl_server_name on;` makes it send the right SNI name; without it, backends that compare SNI with `Host` can answer 421.',
+      'Servers can state exactly which origins a connection serves with the HTTP/2 `ORIGIN` frame (RFC 8336).',
+    ],
+    example: `HTTP/2 421
+date: Thu, 19 Nov 2026 21:07:44 GMT
+content-type: text/html; charset=iso-8859-1
+
+<h1>Misdirected Request</h1><p>The client needs a new connection for this request as the requested host name does not match the Server Name Indication (SNI) in use for this connection.</p>`,
+    related: [400, 525, 502],
+    compare: [
+      '421 vs 400: both reject the request, but a 421 says the request itself was fine and merely went down the wrong connection, so resending it elsewhere will work. A TLS failure between Cloudflare and an origin shows up as [525](/http-status/525/) instead, before any request is exchanged.',
+    ],
+    tools: ['dns-lookup', 'whois-lookup', 'what-is-my-ip'],
+  },
+  {
+    code: 422,
+    name: 'Unprocessable Content',
+    kind: 'official',
+    source: 'RFC 9110 §15.5.21',
+    sourceUrl: 'https://www.rfc-editor.org/rfc/rfc9110#section-15.5.21',
+    aka: ['Unprocessable Entity'],
+    short: 'The body is well formed but its contents fail validation or cannot be processed',
+    answer:
+      'A 422 means the server understood the format of what you sent and could parse it, but the data inside did not make sense, such as a missing required field or a date in the past.',
+    title: '422 Unprocessable Entity: Meaning, Causes and Fixes',
+    description:
+      'HTTP 422 Unprocessable Content, long called Unprocessable Entity, means valid syntax but invalid data. How Rails, Laravel and FastAPI use it, and 422 vs 400.',
+    meaning: [
+      'RFC 9110 §15.5.21 defines 422 Unprocessable Content as the server understanding the content type of the request (so 415 would be wrong) and finding its syntax correct, yet being unable to process the instructions it contains. The RFC\'s example is an XML body that is well formed but semantically wrong. WebDAV introduced the code in RFC 4918 as 422 Unprocessable Entity; RFC 9110 moved it into core HTTP in 2022 and renamed it, matching the renaming of 413.',
+      'It has become the standard validation-failure code in several large ecosystems. Ruby on Rails renders `status: :unprocessable_entity` (spelled `:unprocessable_content` in newer Rack versions) when a model fails validation. Laravel answers 422 with an `errors` object keyed by field when a form request fails. FastAPI returns 422 automatically when a request does not match its Pydantic model, and the GitHub REST API sends 422 with "Validation Failed" and a list of the problems.',
+      'Hotwire Turbo made the code mandatory in Rails forms: Turbo ignores a 200 response to a form submission that does not redirect, so a re-rendered form with errors must come back as 422 to appear on screen at all.',
+    ],
+    cache: 'No.',
+    retry: 'Not unchanged. Correct the fields named in the response body and submit again.',
+    headers: [
+      {
+        name: 'Content-Type',
+        note: 'Ideally `application/problem+json` carrying a list of field errors, so a client can show each message beside the right input.',
+      },
+    ],
+    visitor: [
+      'Check the form again for a highlighted field: a required box left empty, a date typed in the wrong format, or a value outside the allowed range.',
+      'If a form fails with 422 and shows no message, reload the page before submitting again. In Rails apps, a page left open too long fails the CSRF check, which Rails reports as 422.',
+    ],
+    owner: [
+      'Return every validation error at once, keyed by field, rather than stopping at the first, so users can fix a form in one pass.',
+      'Keep the line between 400 and 422 consistent across your API: 400 for bodies that cannot be parsed, 422 for parsed bodies that break the rules. Document the split you choose, because some well-known APIs use 400 for both.',
+      'In Rails, a CSRF failure raises `ActionController::InvalidAuthenticityToken` and answers 422 by default. Check session cookies and cached form pages before blaming validation.',
+      'With Turbo, render failed forms with `status: :unprocessable_entity` so the errors actually display instead of the response being silently dropped.',
+      'In FastAPI, override the `RequestValidationError` handler if your clients expect 400 for invalid input.',
+    ],
+    example: `HTTP/1.1 422 Unprocessable Content
+Date: Fri, 20 Nov 2026 02:55:17 GMT
+Content-Type: application/problem+json
+
+{"title":"Validation failed","status":422,"errors":[{"field":"start_date","message":"must be on or after 2026-11-20"},{"field":"email","message":"is not a valid address"}]}`,
+    related: [400, 409, 415],
+    compare: [
+      '422 vs 400: a 400 means the server could not make sense of the request at all, such as broken JSON or bad framing; a 422 means it parsed the request and rejected what it said. Many APIs use 400 for both, which is legal, but 422 gives clients one extra bit of information about where the fault lies.',
+      '422 vs 409: when data is valid on its own but collides with existing state, such as a username that is already taken, [409 Conflict](/http-status/409/) is the better fit. When the server cannot accept the body\'s format at all, the answer is [415](/http-status/415/).',
+    ],
+    tools: ['json-formatter', 'regex-tester', 'jwt-decoder'],
+  },
+  {
+    code: 423,
+    name: 'Locked',
+    kind: 'official',
+    source: 'RFC 4918 §11.3',
+    sourceUrl: 'https://www.rfc-editor.org/rfc/rfc4918#section-11.3',
+    short: 'WebDAV: the resource is locked by another client or session',
+    answer:
+      'A 423 means the file or folder is locked, usually because another user or program holds a WebDAV lock on it, so the change you asked for cannot be made yet.',
+    description:
+      'HTTP 423 Locked is a WebDAV code for a file locked by another client. Why Nextcloud, SharePoint and mapped network drives return it, and how to clear stale locks.',
+    meaning: [
+      'RFC 4918 §11.3 defines 423 Locked as the source or destination resource of a method being locked, and asks for a precondition code in the body such as `lock-token-submitted` or `no-conflicting-lock`. Locks are taken with the WebDAV `LOCK` method and released with `UNLOCK`, and each carries a token that the holder must present when changing the resource.',
+      'Outside dedicated WebDAV clients, you meet it in file-sync products built on WebDAV. Nextcloud and ownCloud answer 423 when a file is locked during sync or editing, and Office documents opened over WebDAV hold their locks until they are closed. A client that crashes can leave a lock behind until its timeout runs out.',
+    ],
+    cache: 'No.',
+    retry: 'Yes, once the lock is released or expires; retrying immediately usually fails again.',
+    headers: [
+      {
+        name: 'Lock-Token',
+        note: 'Returned when a lock is created. The holder sends the token back in an `If` header to modify the locked resource.',
+      },
+      {
+        name: 'Timeout',
+        note: 'Sent by the client with `LOCK` to request a duration such as `Second-3600`; abandoned locks expire when it runs out.',
+      },
+    ],
+    visitor: [
+      'Close the file in any other app or on any other device that might have it open, wait a few minutes, then try again.',
+    ],
+    owner: [
+      'Find the holder with a `PROPFIND` for the `lockdiscovery` property, then send `UNLOCK` with its token if that client is gone.',
+      'In Nextcloud, persistent 423s often come from stale rows in the `oc_file_locks` table. Using Redis for transactional file locking, as Nextcloud recommends, avoids most of them.',
+    ],
+    example: `HTTP/1.1 423 Locked
+Date: Mon, 16 Nov 2026 06:48:21 GMT
+Content-Type: application/xml; charset=utf-8
+
+<?xml version="1.0" encoding="utf-8"?>
+<d:error xmlns:d="DAV:"><d:lock-token-submitted><d:href>/remote.php/dav/files/mia/Budget-2027.xlsx</d:href></d:lock-token-submitted></d:error>`,
+    related: [409, 424, 207],
+    compare: [
+      '423 vs 409: both refuse a change because of state, but 423 names the cause exactly: a lock. A [409](/http-status/409/) covers other clashes. When one locked file makes a multi-part WebDAV operation fail, the other parts report [424 Failed Dependency](/http-status/424/).',
+    ],
+    tools: ['hash-generator', 'unix-timestamp-converter', 'url-encoder-decoder'],
+  },
+  {
+    code: 424,
+    name: 'Failed Dependency',
+    kind: 'official',
+    source: 'RFC 4918 §11.4',
+    sourceUrl: 'https://www.rfc-editor.org/rfc/rfc4918#section-11.4',
+    short: 'WebDAV: this part failed because another action it depended on failed',
+    answer:
+      'A 424 means this part of a request was not carried out because another part it depended on failed first; it usually appears inside a WebDAV multi-status reply.',
+    description:
+      'HTTP 424 Failed Dependency is a WebDAV code for an action skipped because another part of the request failed. How it shows in PROPPATCH and 207 Multi-Status bodies.',
+    meaning: [
+      'RFC 4918 §11.4 defines 424 Failed Dependency as a method that could not be performed on the resource because the requested action depended on another action, and that action failed. The RFC\'s example is `PROPPATCH`, which is atomic: if one property change fails, every other change in the same request fails with 424 too, so nothing is half applied.',
+      'You rarely see it as a top-level status. It shows up inside a [207 Multi-Status](/http-status/207/) XML body, next to the single entry that carries the real error, such as a 403 for an attempt to change a protected property. Some batch APIs outside WebDAV borrow 424 informally, to mark an operation that never ran because a previous step went wrong.',
+    ],
+    cache: 'No.',
+    retry: 'Fix the action that actually failed, which the same response reports, then resend the whole request.',
+    headers: [
+      {
+        name: 'Content-Type',
+        note: 'Normally `application/xml`, since the 424 sits inside a multistatus document listing each property\'s own status.',
+      },
+    ],
+    fixHeading: 'Dealing with a 424',
+    owner: [
+      'Look for the entry in the same response that is not a 424. That one is the root cause, and every 424 next to it is collateral damage.',
+      'When designing a batch API, report each operation\'s own status and mark skipped ones clearly, as WebDAV does, rather than failing the whole batch with one generic error.',
+    ],
+    example: `HTTP/1.1 207 Multi-Status
+Date: Tue, 01 Dec 2026 18:30:02 GMT
+Content-Type: application/xml; charset=utf-8
+
+<?xml version="1.0" encoding="utf-8"?>
+<d:multistatus xmlns:d="DAV:">
+  <d:response>
+    <d:href>/docs/plan.odt</d:href>
+    <d:propstat><d:prop><d:getetag/></d:prop><d:status>HTTP/1.1 403 Forbidden</d:status></d:propstat>
+    <d:propstat><d:prop><x:owner xmlns:x="urn:example"/></d:prop><d:status>HTTP/1.1 424 Failed Dependency</d:status></d:propstat>
+  </d:response>
+</d:multistatus>`,
+    exampleHeading: 'Example multi-status reply containing a 424',
+    related: [207, 423, 409],
+    compare: [
+      '424 vs 207: the [207](/http-status/207/) is the envelope and 424 one of the results inside it. A 424 never explains itself; it always points at a sibling failure, often a 403 or a [423 Locked](/http-status/423/).',
+    ],
+    tools: ['json-formatter', 'hash-generator', 'url-encoder-decoder'],
+  },
+  {
+    code: 425,
+    name: 'Too Early',
+    kind: 'official',
+    source: 'RFC 8470 §5.2',
+    sourceUrl: 'https://www.rfc-editor.org/rfc/rfc8470#section-5.2',
+    short: 'The server will not risk acting on a request sent in replayable TLS early data',
+    answer:
+      'A 425 means the server would not process the request yet because it arrived in TLS 1.3 early data, which an attacker could replay; the client should resend it once the handshake completes.',
+    description:
+      'HTTP 425 Too Early protects against replayed TLS 1.3 early data (0-RTT) requests. How the Early-Data header works, when to send 425, and the matching nginx settings.',
+    meaning: [
+      'RFC 8470 §5.2 defines 425 Too Early as the server being unwilling to risk processing a request that might be replayed. TLS 1.3 lets a returning client send its first request inside the handshake, known as 0-RTT or early data, saving a round trip. The price is that early data can be captured and sent again, so a request such as `POST /transfer` must never be acted on twice.',
+      'The same RFC defines the `Early-Data: 1` request header so that a CDN or reverse proxy terminating TLS can tell the origin a request came in early. An origin that judges the request unsafe to replay answers 425, and the client retries after the handshake. User agents are expected to retry automatically, so people essentially never see the page.',
+    ],
+    cache: 'No. RFC 8470 states that a 425 is not cacheable by default.',
+    retry: 'Yes, and automatically, but the retry must not itself be sent in early data.',
+    headers: [
+      {
+        name: 'Early-Data',
+        note: 'Added by an intermediary with the value `1` when it forwards a request that arrived in TLS early data.',
+      },
+    ],
+    fixHeading: 'Using 425 safely',
+    owner: [
+      'Enable 0-RTT only if you can classify requests. GET requests without side effects are generally fine to accept early; anything that changes state should get a 425.',
+      'In nginx, `ssl_early_data on;` turns 0-RTT on, and `proxy_set_header Early-Data $ssl_early_data;` passes the flag upstream so the application can decide.',
+      'Send 425 only when the request really did arrive in early data or carries `Early-Data: 1`. Otherwise the client has no reason to expect a retry to behave any differently.',
+    ],
+    example: `HTTP/1.1 425 Too Early
+Date: Sun, 29 Nov 2026 12:12:12 GMT
+Content-Type: text/plain
+
+Resend this payment request after the TLS handshake completes.`,
+    related: [503, 408, 400],
+    compare: [
+      '425 vs 503: both invite a retry, but a 425\'s retry is certain to work as soon as the handshake has finished, while a [503](/http-status/503/) depends on the server recovering. [408](/http-status/408/) also asks for a retry, for a different reason: the request took too long to arrive.',
+    ],
+    tools: ['what-is-my-ip', 'dns-lookup', 'hash-generator'],
+  },
+  {
+    code: 426,
+    name: 'Upgrade Required',
+    kind: 'official',
+    source: 'RFC 9110 §15.5.22',
+    sourceUrl: 'https://www.rfc-editor.org/rfc/rfc9110#section-15.5.22',
+    short: 'The server will only handle this request after the client switches protocols',
+    answer:
+      'A 426 means the server will not handle the request over the current protocol and is telling the client, in the Upgrade header, which protocol to switch to first.',
+    description:
+      'HTTP 426 Upgrade Required means the server insists on a different protocol, named in the Upgrade header. Common with WebSocket endpoints hit by plain HTTP requests.',
+    meaning: [
+      'RFC 9110 §15.5.22 defines 426 Upgrade Required as the server refusing to perform the request using the current protocol while being willing to do so after the client upgrades to a different one. The server must send an `Upgrade` header naming the protocol or protocols it requires.',
+      'The commonest real case is a WebSocket endpoint receiving an ordinary HTTP request, for example from a health check or from a browser tab pointed at the `https://` form of a `wss://` address. The Node.js `ws` package answers such requests with 426 when it runs its own HTTP server. Some APIs also borrow 426 to tell outdated app versions to update, which stretches the meaning, since the protocol has not changed.',
+    ],
+    cache: 'No.',
+    retry: 'Yes, using the protocol named in `Upgrade`; for WebSockets that means a proper handshake with `Connection: Upgrade` and `Upgrade: websocket`.',
+    headers: [
+      {
+        name: 'Upgrade',
+        note: 'Required. Names the protocol the server insists on, such as `websocket`.',
+      },
+      {
+        name: 'Connection',
+        note: 'Must also name `Upgrade`; intermediaries strip connection-level fields such as `Upgrade` unless `Connection` lists them.',
+      },
+    ],
+    fixHeading: 'Fixing a 426',
+    owner: [
+      'For WebSocket endpoints behind nginx, pass the upgrade through: `proxy_http_version 1.1;`, `proxy_set_header Upgrade $http_upgrade;` and `proxy_set_header Connection "upgrade";`. Without them nginx sends a plain HTTP/1.0 request upstream, and the backend answers 426 or 400.',
+      'Point health checks at a normal HTTP route rather than the WebSocket path, or treat the 426 there as the expected healthy answer.',
+      'If you use 426 to retire old app versions, include a body that tells users where to update; the `Upgrade` header still has to name a protocol.',
+    ],
+    example: `HTTP/1.1 426 Upgrade Required
+Date: Fri, 27 Nov 2026 16:16:41 GMT
+Upgrade: websocket
+Connection: Upgrade
+Content-Type: text/plain
+
+This endpoint only speaks WebSocket.`,
+    related: [101, 505, 400],
+    compare: [
+      '426 vs 101: [101 Switching Protocols](/http-status/101/) is the success that follows a correct upgrade request; 426 is the server demanding one. [505](/http-status/505/) differs again: there the HTTP version itself is unsupported, not the application protocol on top of it.',
+    ],
+    tools: ['url-encoder-decoder', 'json-formatter', 'dns-lookup'],
+  },
+  {
+    code: 428,
+    name: 'Precondition Required',
+    kind: 'official',
+    source: 'RFC 6585 §3',
+    sourceUrl: 'https://www.rfc-editor.org/rfc/rfc6585#section-3',
+    short: 'The server requires a conditional request, such as one carrying If-Match',
+    answer:
+      'A 428 means the server refuses to apply a change unless the request is conditional, typically carrying an If-Match header that proves you edited the latest version.',
+    description:
+      'HTTP 428 Precondition Required means the server only accepts conditional writes. How it prevents lost updates, and how to resend the change with an ETag in If-Match.',
+    meaning: [
+      'RFC 6585 §3 defines 428 Precondition Required as the origin server requiring the request to be conditional. Its purpose is the lost-update problem: a client reads a resource, changes it and writes it back while someone else has modified it in the meantime. Requiring a condition lets the server confirm the client is working on the current copy. The response should explain how to resubmit successfully.',
+      'It is the enforcement half of optimistic concurrency. [412](/http-status/412/) handles a condition that turned out false, and 428 handles one that is missing. An API that adopts it makes every PUT, PATCH and DELETE carry `If-Match`, so two clients editing the same record cannot silently overwrite each other.',
+    ],
+    cache: 'No. RFC 6585 §3 forbids caches from storing it.',
+    retry: 'Yes: GET the resource, take its `ETag`, and resend the change with `If-Match` set to that value.',
+    headers: [
+      {
+        name: 'If-Match',
+        note: 'What the server wants to see on the retry, for example `If-Match: "3f9a1c"`.',
+      },
+      {
+        name: 'ETag',
+        note: 'The validator a client must fetch first, normally from a GET or HEAD on the same URL.',
+      },
+    ],
+    fixHeading: 'Responding to a 428',
+    owner: [
+      'On the client, fetch the resource before writing and keep its `ETag` alongside the data being edited; send it back in `If-Match` when saving.',
+      'On the server, explain the fix in the body, as RFC 6585 recommends: name the header you require and where the value comes from.',
+      'Introduce 428 carefully on an existing API. Every older client that writes without conditions starts failing at once, so announce it and allow a transition period.',
+    ],
+    example: `HTTP/1.1 428 Precondition Required
+Date: Thu, 26 Nov 2026 04:44:09 GMT
+Content-Type: application/json
+Cache-Control: no-store
+
+{"error":"precondition_required","message":"Send If-Match with the ETag from GET /v3/profiles/7781 to update this profile"}`,
+    related: [412, 409, 304],
+    compare: [
+      '428 vs 412: a 428 means you sent no condition, a [412](/http-status/412/) that you sent one and it failed. Together they replace the vaguer [409](/http-status/409/) for version conflicts.',
+    ],
+    tools: ['hash-generator', 'json-formatter', 'uuid-generator'],
+  },
+  {
+    code: 429,
+    name: 'Too Many Requests',
+    kind: 'official',
+    source: 'RFC 6585 §4',
+    sourceUrl: 'https://www.rfc-editor.org/rfc/rfc6585#section-4',
+    short: 'The client sent too many requests in a given time; slow down and retry later',
+    answer:
+      'A 429 means you have sent too many requests in a short time and the server is rate limiting you; wait, ideally as long as the Retry-After header says, before trying again.',
+    title: '429 Too Many Requests: Rate Limits and How to Fix It',
+    description:
+      'HTTP 429 Too Many Requests means you hit a rate limit. How Retry-After and RateLimit headers work, backoff that helps, and nginx, Express and Cloudflare setup.',
+    meaning: [
+      'RFC 6585 §4 defines 429 Too Many Requests as the user having sent too many requests in a given amount of time: rate limiting. The response should explain the condition and may include `Retry-After`. The RFC deliberately leaves open how the server identifies the user and how it counts, whether per IP address, API key, account or endpoint, over a fixed window or a sliding one.',
+      'That freedom is why 429s feel inconsistent. One API allows 5,000 requests an hour per token, a login form five attempts a minute per address, and a CDN a burst of 100 requests in ten seconds. Shared addresses make it worse: everyone behind the same office NAT, mobile carrier gateway or VPN exit counts as one client to an IP-based limit, so one heavy user can get a whole building blocked.',
+      'A 429 is never stored by caches, so a rate-limit response cannot leak to other users through a CDN. Before RFC 6585 there was no standard code at all, and Twitter\'s API famously used an unofficial 420 "Enhance Your Calm" for the same purpose.',
+    ],
+    cache: 'Never. RFC 6585 §4 forbids caches to keep a 429.',
+    retry: 'Yes, after waiting. Honour `Retry-After` if it is present; otherwise back off exponentially with random jitter rather than retrying in a tight loop.',
+    headers: [
+      {
+        name: 'Retry-After',
+        note: 'Either a number of seconds (`Retry-After: 30`) or an HTTP date. Clients that ignore it and retry at once usually extend their own block.',
+      },
+      {
+        name: 'RateLimit',
+        note: 'From the IETF draft draft-ietf-httpapi-ratelimit-headers, paired with `RateLimit-Policy`, reporting the remaining quota and when it resets. Earlier drafts used separate `RateLimit-Limit`, `RateLimit-Remaining` and `RateLimit-Reset` fields, which many libraries still send, and some APIs use vendor names such as GitHub\'s `x-ratelimit-remaining`.',
+      },
+    ],
+    visitor: [
+      'Wait a minute or two before reloading. Every reload counts as another request against the limit.',
+      'On a VPN, a shared office network or mobile data, many people may share your public address. Switching networks often clears an IP-based limit, and [What is my IP](/tools/what-is-my-ip/) reveals which public address the site is counting.',
+      'For a login page, repeated failed attempts start a lockout window. Reset the password instead of guessing again.',
+    ],
+    owner: [
+      'Always include `Retry-After`. Well-behaved clients and SDKs read it and pause exactly as long as needed instead of guessing.',
+      'nginx `limit_req` rejects excess requests with 503 by default. Add `limit_req_status 429;` so clients see the correct code, and use `burst=` with `nodelay` to absorb short spikes without queueing them.',
+      'In Express, the `express-rate-limit` middleware returns 429 and can emit standard `RateLimit` headers through its `standardHeaders` option. Behind a proxy, set `app.set("trust proxy", 1)`, or every client shares the proxy\'s address and one busy user blocks everyone.',
+      'Cloudflare rate limiting rules answer 429 by default. Plans with advanced rate limiting can count by header, cookie or API key instead of IP address, which keeps users behind one NAT from being punished together.',
+      'As a client, retry with exponential backoff and jitter, for example 1, 2, 4 and 8 seconds each plus a random fraction, and cap the number of attempts. Spread scheduled jobs away from the top of the hour, when everyone else\'s cron jobs fire; the [cron expression parser](/tools/cron-parser/) shows exactly when a schedule runs.',
+    ],
+    example: `HTTP/1.1 429 Too Many Requests
+Date: Sat, 12 Dec 2026 00:00:04 GMT
+Retry-After: 56
+RateLimit-Limit: 120
+RateLimit-Remaining: 0
+RateLimit-Reset: 56
+Content-Type: application/json
+
+{"error":"rate_limited","message":"120 requests per minute exceeded; retry in 56 seconds"}`,
+    related: [503, 403, 402],
+    compare: [
+      '429 vs 503: a 429 blames the client\'s request rate, while a [503](/http-status/503/) says the server as a whole is overloaded or down for maintenance. Both may carry `Retry-After`. nginx\'s habit of sending 503 for rate-limited requests blurs that line, which is a good reason to change the default.',
+      '429 vs 403: a 403 is a refusal that waiting will not fix, whereas a 429 lifts once the window passes. Some services escalate from one to the other, answering 429 at first and then blocking an address with [403](/http-status/403/) when it keeps ignoring `Retry-After`.',
+    ],
+    tools: ['what-is-my-ip', 'cron-parser', 'unix-timestamp-converter'],
+  },
+  {
+    code: 431,
+    name: 'Request Header Fields Too Large',
+    kind: 'official',
+    source: 'RFC 6585 §5',
+    sourceUrl: 'https://www.rfc-editor.org/rfc/rfc6585#section-5',
+    short: 'The request headers, often its cookies, are larger than the server allows',
+    answer:
+      'A 431 means the headers your browser or app sent, most often its cookies, add up to more than the server is willing to read.',
+    description:
+      'HTTP 431 Request Header Fields Too Large usually means oversized cookies. Why localhost dev servers and Node.js hit it, and how to clear cookies or raise limits.',
+    meaning: [
+      'RFC 6585 §5 defines 431 Request Header Fields Too Large as the server being unwilling to process a request because its header fields are too large, either all together or a single field, in which case the response should name it. The request may be resubmitted with smaller headers, and servers under attack may drop connections instead.',
+      'Cookies are the usual culprit, because browsers send every cookie for a host with every request. Local development is the classic case: every project you have ever run on `localhost` shares that host\'s cookie jar, and Node.js, which caps headers at 16 KB by default, starts answering 431 once enough of them pile up. Bearer tokens stuffed with claims and group memberships are the other common cause.',
+    ],
+    cache: 'No; under RFC 6585 §5, a 431 may not be kept in any cache.',
+    retry: 'Yes, after shrinking the headers, which usually means clearing cookies.',
+    headers: [
+      {
+        name: 'Cookie',
+        note: 'Usually the largest request header. Browsers allow about 4 KB per cookie, and a site that sets a dozen cookies on its parent domain sends them all on every request.',
+      },
+      {
+        name: 'Authorization',
+        note: 'JWTs grow with every claim added to them; the [JWT decoder](/tools/jwt-decoder/) shows what is making a token large.',
+      },
+    ],
+    visitor: [
+      'Clear cookies for the site (or for `localhost`, if you are developing locally), then reload.',
+    ],
+    owner: [
+      'In Node.js, raise the limit with `node --max-http-header-size=32768` or the `maxHeaderSize` option of `http.createServer`, but shrinking the cookies is the real fix.',
+      'Keep session data on the server and store only an identifier in the cookie, and scope cookies to the narrowest path and domain that works.',
+      'nginx never sends 431. It answers an oversized header with its own "Request Header Or Cookie Too Large" error, a 400 that is [494](/http-status/494/) internally and governed by `large_client_header_buffers`.',
+    ],
+    example: `HTTP/1.1 431 Request Header Fields Too Large
+Date: Tue, 17 Nov 2026 10:20:30 GMT
+Content-Type: text/plain
+Connection: close
+
+Cookie header is 23 KB; the limit is 16 KB.`,
+    related: [494, 413, 414, 400],
+    compare: [
+      '431 vs 413: [413](/http-status/413/) is about the body and 431 about the headers, and they are separate limits with separate settings. On nginx the same condition reaches the browser as a 400 rather than a 431, which is why searches for the cookie error usually lead to [494](/http-status/494/).',
+    ],
+    tools: ['jwt-decoder', 'base64-encoder-decoder', 'url-cleaner'],
+  },
+  {
+    code: 444,
+    name: 'No Response',
+    kind: 'unofficial',
+    vendor: 'nginx',
+    source: 'nginx docs: return directive',
+    sourceUrl: 'https://nginx.org/en/docs/http/ngx_http_rewrite_module.html#return',
+    short: 'nginx closed the connection without sending any response at all',
+    answer:
+      'A 444 means nginx deliberately closed the connection without sending anything back; the number only ever appears in nginx\'s own access log.',
+    title: 'nginx 444 No Response: Blocking Unwanted Requests',
+    description:
+      'nginx 444 No Response is a non-standard code that closes the connection without a reply. How return 444 blocks scanners and unknown hosts, and what clients see.',
+    meaning: [
+      'The nginx documentation for the `return` directive says that the non-standard code 444 closes a connection without sending a response header. Because nothing is sent, the client never receives a 444: it sees a dropped connection, which curl reports as "Empty reply from server" and Chrome as `ERR_EMPTY_RESPONSE`. The number exists only so the event can be configured and logged.',
+      'Administrators use it to spend as little as possible on traffic they never want: requests for hostnames the server does not host, scanners probing for `/wp-login.php` on a site that is not WordPress, and user agents belonging to abusive bots.',
+    ],
+    cache: 'Not applicable; there is no response to cache.',
+    retry: 'A client may try again, but it will be dropped again for as long as the rule matches.',
+    headers: [],
+    visitor: [
+      'If a site returns an empty response every time, your request may match a blocking rule, perhaps because of a VPN, an unusual browser, or a script that sends no `Host` header. Try a normal browser on another network.',
+    ],
+    owner: [
+      'The textbook use is a catch-all default server for unknown hostnames: `server { listen 80 default_server; server_name _; return 444; }`. For HTTPS, `ssl_reject_handshake on;` (nginx 1.19.4 and later) refuses the TLS handshake for unknown names, which `return 444` cannot do without a certificate.',
+      'Drop probes cheaply with `location ~* \\.(php|aspx?)$ { return 444; }` on a site that runs neither.',
+      'Expect 444 entries in the logs from such rules, and keep them apart from [499](/http-status/499/), which records the client hanging up rather than nginx.',
+    ],
+    example: `203.0.113.77 - - [04/Dec/2026:02:17:45 +0000] "GET /wp-login.php HTTP/1.1" 444 0 "-" "Mozilla/5.0 (compatible; scanner/2.1)"`,
+    exampleHeading: 'Example access log line for a 444',
+    related: [499, 403, 400],
+    compare: [
+      '444 vs 403: a [403](/http-status/403/) tells the client it has been refused, which costs a response and confirms a server is listening. A 444 says nothing at all. Prefer 403 for real people who need to know what happened, and 444 for traffic you are sure is hostile.',
+    ],
+    tools: ['what-is-my-ip', 'whois-lookup', 'subnet-calculator'],
+  },
+  {
+    code: 451,
+    name: 'Unavailable For Legal Reasons',
+    kind: 'official',
+    source: 'RFC 7725 §3',
+    sourceUrl: 'https://www.rfc-editor.org/rfc/rfc7725#section-3',
+    short: 'Access is blocked because of a legal demand, such as a court order or takedown',
+    answer:
+      'A 451 means the server is blocking the resource because of a legal demand, such as a court order, a government block or a copyright takedown.',
+    description:
+      'HTTP 451 Unavailable For Legal Reasons signals censorship or a legal takedown. Its Fahrenheit 451 origin, the blocked-by Link header, and when sites should send it.',
+    meaning: [
+      'RFC 7725 §3 defines 451 Unavailable For Legal Reasons as a server denying access to a resource as a consequence of a legal demand. The number is a nod to Ray Bradbury\'s novel Fahrenheit 451. The response should explain the demand: who made it, under which law or regulation, and which people and resources it covers. A 451 implies nothing about whether the resource exists.',
+      'The server sending it need not be the origin. An internet provider or a national filter can return 451 too, which is why RFC 7725 §4 defines a `Link` header with `rel="blocked-by"` to name whoever is implementing the block. Real-world uses include GitHub repositories disabled after copyright takedowns and, in 2018, American news sites that blocked European visitors rather than comply with the GDPR.',
+    ],
+    cache: 'Yes. RFC 7725 makes a 451 cacheable by default unless explicit cache controls say otherwise.',
+    retry: 'Not from the same place. The block lasts until the legal position changes, and it may apply only in some countries.',
+    headers: [
+      {
+        name: 'Link',
+        note: '`Link: <https://filter.example-isp.net>; rel="blocked-by"` identifies the entity implementing the block, which is not necessarily the one that demanded it.',
+      },
+    ],
+    visitor: [
+      'The block is deliberate and usually tied to your country. The page may say who demanded it and under which law, which is where any appeal process starts.',
+      'Some 451s come from your internet provider rather than the site. [What is my IP](/tools/what-is-my-ip/) shows the public address, and therefore the network, that the blocking server sees.',
+    ],
+    owner: [
+      'Explain the demand in the body as the RFC asks: who made it, under which law, and whom it affects. The Lumen database collects such notices if you want to publish them.',
+      'Prefer 451 to 403 or 404 for legally compelled blocks. It tells users and researchers that the content is being withheld rather than missing, which is the transparency the code was created for.',
+      'For blocks that apply to some countries only, make sure a CDN caches the 451 per country or not at all; because it is cacheable by default, it could otherwise be served to everyone.',
+    ],
+    example: `HTTP/1.1 451 Unavailable For Legal Reasons
+Date: Mon, 14 Dec 2026 09:41:00 GMT
+Link: <https://filter.example-isp.net>; rel="blocked-by"
+Content-Type: text/html; charset=utf-8
+
+<!doctype html>
+<title>Unavailable for legal reasons</title>
+<p>Access from your region is blocked under a court order issued on 3 December 2026.</p>`,
+    related: [403, 404, 410],
+    compare: [
+      '451 vs 403: both refuse access, but a 451 attributes the refusal to legal compulsion rather than the site\'s own policy. Before RFC 7725, blocked pages were usually served as [403](/http-status/403/), which hid the fact that censorship was involved. Unlike [410](/http-status/410/), a 451 makes no claim about permanence.',
+    ],
+    tools: ['what-is-my-ip', 'whois-lookup', 'dns-lookup'],
+  },
+  {
+    code: 494,
+    name: 'Request Header Too Large',
+    kind: 'unofficial',
+    vendor: 'nginx',
+    source: 'nginx source: ngx_http_request.h',
+    sourceUrl: 'https://github.com/nginx/nginx/blob/master/src/http/ngx_http_request.h',
+    short: 'nginx: a request header or cookie overflowed its buffers; sent to the client as 400',
+    answer:
+      'A 494 is nginx\'s internal code for a request whose headers or cookies were too large for its buffers; the browser actually receives a 400 page titled "Request Header Or Cookie Too Large".',
+    title: '400 Request Header Or Cookie Too Large (nginx 494)',
+    description:
+      'nginx 494 is behind the 400 Request Header Or Cookie Too Large error. Why big cookies and tokens trigger it, and how to fix it with large_client_header_buffers.',
+    meaning: [
+      'nginx reads request headers into a buffer of `client_header_buffer_size` (1 KB by default) and, when that is not enough, into up to four larger buffers set by `large_client_header_buffers` (`4 8k` by default). A header line longer than one large buffer, or headers that fill all of them, end the request with nginx\'s internal code 494, `NGX_HTTP_REQUEST_HEADER_TOO_LARGE` in its source.',
+      'The client never sees the number. nginx converts it to a 400 Bad Request and serves a special page, "400 Request Header Or Cookie Too Large". The separate code exists so that `error_page 494 /header-too-large.html;` can show a friendlier page for this one cause.',
+    ],
+    cache: 'No; it reaches the client as a 400, which is not cacheable by default.',
+    retry: 'Yes, once the headers shrink, usually by clearing the site\'s cookies.',
+    headers: [
+      {
+        name: 'Cookie',
+        note: 'The usual overflow. Each cookie can approach 4 KB, and a site that sets a dozen analytics and session cookies on its parent domain passes 8 KB with ease.',
+      },
+    ],
+    visitor: [
+      'Clear cookies for the site, and for its parent domain if it uses subdomains, then reload the page.',
+    ],
+    owner: [
+      'Raise the limit where it is justified: `large_client_header_buffers 4 16k;` in the `http` or `server` block. The large buffers are allocated only when a request needs them, so the cost for ordinary requests is small.',
+      'Fix the cause: find which cookies are big (DevTools, Application, Cookies) and move bulky state to the server. Long JWTs in `Authorization` are the other usual suspect.',
+      'If nginx proxies to an upstream with its own limit, raising nginx\'s value just moves the error: Node.js, for instance, answers [431](/http-status/431/) beyond 16 KB.',
+    ],
+    example: `HTTP/1.1 400 Bad Request
+Server: nginx
+Date: Wed, 09 Dec 2026 15:05:27 GMT
+Content-Type: text/html
+Connection: close
+
+<html>
+<head><title>400 Request Header Or Cookie Too Large</title></head>
+<body>
+<center><h1>400 Bad Request</h1></center>
+<center>Request Header Or Cookie Too Large</center>
+<hr><center>nginx</center>
+</body>
+</html>`,
+    exampleHeading: 'What the client receives for a 494',
+    related: [431, 400, 414],
+    compare: [
+      '494 vs 431: the same condition under different labels. RFC 6585 created [431](/http-status/431/) for oversized headers, and Node.js and many other servers send it; nginx sends a 400 instead and keeps 494 for its own configuration.',
+    ],
+    tools: ['jwt-decoder', 'base64-encoder-decoder', 'url-cleaner'],
+  },
+  {
+    code: 495,
+    name: 'SSL Certificate Error',
+    kind: 'unofficial',
+    vendor: 'nginx',
+    source: 'nginx docs: ssl module error processing',
+    sourceUrl: 'https://nginx.org/en/docs/http/ngx_http_ssl_module.html#errors',
+    short: 'nginx: the client certificate failed verification; sent to the client as 400',
+    answer:
+      'A 495 is nginx\'s internal code for a client certificate that failed verification in mutual TLS; the client receives a 400 page reading "The SSL certificate error".',
+    title: 'nginx 495 SSL Certificate Error: Mutual TLS Fixes',
+    description:
+      'nginx 495 SSL Certificate Error means a client certificate failed verification in mutual TLS. What the 400 page means, and how to debug ssl_verify_client setups.',
+    meaning: [
+      'The nginx SSL module documents 495 as one of three non-standard codes for use with `error_page`: an error has occurred during client certificate verification. The redirect happens after the request is fully parsed, so variables such as `$request_uri` are available to it. Without an `error_page`, the client gets a 400 Bad Request page that reads "The SSL certificate error".',
+      'It only arises when nginx asks clients for certificates, with `ssl_verify_client on;` or `optional`. Verification fails when the certificate has expired, was issued by a CA that nginx does not trust, appears on the revocation list set with `ssl_crl`, or sits deeper in a chain than `ssl_verify_depth` allows. nginx completes the TLS handshake anyway and reports the failure at the HTTP level.',
+    ],
+    cache: 'No.',
+    retry: 'Only with a valid certificate; the same one fails again.',
+    headers: [],
+    visitor: [
+      'If a site asked your browser to choose a certificate and then showed this error, the one you picked has expired or is not trusted there. Choose another, or ask whoever issued it for a replacement.',
+    ],
+    owner: [
+      'Log `$ssl_client_verify`, which holds `SUCCESS`, `NONE`, or `FAILED:` followed by the OpenSSL reason, such as `FAILED:certificate has expired`.',
+      'Check the chain offline with `openssl verify -CAfile ca.pem client.pem` before suspecting nginx.',
+      'Send failed clients somewhere useful with `error_page 495 https://help.example.com/certificates;` rather than the bare 400.',
+    ],
+    example: `HTTP/1.1 400 Bad Request
+Server: nginx
+Date: Sun, 06 Dec 2026 07:30:15 GMT
+Content-Type: text/html
+Connection: close
+
+<html>
+<head><title>400 The SSL certificate error</title></head>
+<body>
+<center><h1>400 Bad Request</h1></center>
+<center>The SSL certificate error</center>
+<hr><center>nginx</center>
+</body>
+</html>`,
+    exampleHeading: 'What the client receives for a 495',
+    related: [496, 526, 400],
+    compare: [
+      '495 vs 496: a 495 means the client sent a certificate that failed; [496](/http-status/496/) means it sent none where one was required. Cloudflare\'s [526](/http-status/526/) is the same failure facing the other way: there it is the origin server\'s certificate that does not validate.',
+    ],
+    tools: ['hash-generator', 'base64-encoder-decoder', 'unix-timestamp-converter'],
+  },
+  {
+    code: 496,
+    name: 'SSL Certificate Required',
+    kind: 'unofficial',
+    vendor: 'nginx',
+    source: 'nginx docs: ssl module error processing',
+    sourceUrl: 'https://nginx.org/en/docs/http/ngx_http_ssl_module.html#errors',
+    short: 'nginx: a required client certificate was not sent; sent to the client as 400',
+    answer:
+      'A 496 means nginx required a client certificate and the request arrived without one; what the client actually gets is a 400 page saying "No required SSL certificate was sent".',
+    title: 'nginx 496: No Required SSL Certificate Was Sent',
+    description:
+      'nginx 496 means no required SSL client certificate was sent. Why browsers and API clients leave it out, and how to fix ssl_verify_client and mutual TLS setups.',
+    meaning: [
+      'The nginx SSL module documents 496 as a client that has not presented the required certificate. It applies when `ssl_verify_client on;` is set and the TLS handshake finishes without a certificate. Unless an `error_page` intercepts it, nginx answers with a 400 Bad Request page that reads "No required SSL certificate was sent".',
+      'Common reasons: the certificate is not installed in the browser or operating system store; the client library was never given the certificate and key; a load balancer in front terminates TLS, so the certificate never reaches nginx; or the certificate\'s issuer is missing from the CA list nginx advertises from `ssl_client_certificate`, so the browser has nothing it thinks is acceptable to offer.',
+    ],
+    cache: 'No.',
+    retry: 'Yes, once the client is set up to present its certificate.',
+    headers: [],
+    visitor: [
+      'If you were issued a certificate, as is common for corporate portals and some government services, install it in your browser or operating system certificate store, then restart the browser so it offers it.',
+    ],
+    owner: [
+      'In curl, pass the pair explicitly: `curl --cert client.pem --key client.key https://mtls.example.com/`.',
+      'If TLS ends at a load balancer, configure mutual TLS there and pass the result to nginx in a header; nginx cannot verify a certificate it never receives.',
+      'Use `ssl_verify_client optional;` with a check on `$ssl_client_verify` when only some paths need certificates, and `error_page 496 /how-to-get-a-certificate.html;` to explain the requirement.',
+    ],
+    example: `HTTP/1.1 400 Bad Request
+Server: nginx
+Date: Thu, 12 Nov 2026 23:03:58 GMT
+Content-Type: text/html
+Connection: close
+
+<html>
+<head><title>400 No required SSL certificate was sent</title></head>
+<body>
+<center><h1>400 Bad Request</h1></center>
+<center>No required SSL certificate was sent</center>
+<hr><center>nginx</center>
+</body>
+</html>`,
+    exampleHeading: 'What the client receives for a 496',
+    related: [495, 401, 403],
+    compare: [
+      '496 vs 401: both mean "identify yourself", at different layers. A [401](/http-status/401/) asks for HTTP credentials such as a token or password; a 496 concerns the TLS client certificate, which can only be supplied while the connection is set up. A certificate that is present but rejected produces [495](/http-status/495/) instead.',
+    ],
+    tools: ['hash-generator', 'base64-file', 'what-is-my-ip'],
+  },
+  {
+    code: 497,
+    name: 'HTTP Request Sent to HTTPS Port',
+    kind: 'unofficial',
+    vendor: 'nginx',
+    source: 'nginx docs: ssl module error processing',
+    sourceUrl: 'https://nginx.org/en/docs/http/ngx_http_ssl_module.html#errors',
+    short: 'nginx: plain HTTP arrived on a port that expects HTTPS; sent to the client as 400',
+    answer:
+      'A 497 means plain HTTP arrived on a port that only speaks HTTPS; nginx tracks it as 497 internally but shows the visitor a 400 error saying "The plain HTTP request was sent to HTTPS port".',
+    title: 'The Plain HTTP Request Was Sent to HTTPS Port (497)',
+    description:
+      'nginx 497 is behind the error "The plain HTTP request was sent to HTTPS port". Why it happens with port 443 and proxies, and the error_page redirect that fixes it.',
+    meaning: [
+      'The nginx SSL module documents 497 as a regular request sent to the HTTPS port. nginx detects that the first bytes on a TLS-enabled listener are plain HTTP rather than a TLS handshake and, unless an `error_page` intercepts it, answers with a 400 Bad Request page reading "The plain HTTP request was sent to HTTPS port".',
+      'It happens when someone types `http://example.com:443/`, when a load balancer forwards plain HTTP to an nginx port configured with `ssl`, or when an application builds links with the wrong scheme for a non-standard port such as 8443.',
+    ],
+    cache: 'No.',
+    retry: 'Yes, over HTTPS: changing `http://` to `https://` fixes it.',
+    headers: [
+      {
+        name: 'Location',
+        note: 'If you intercept 497 with `error_page`, the redirect\'s `Location` should be the same URL with `https://`.',
+      },
+    ],
+    visitor: [
+      'Change the start of the address from `http://` to `https://` and reload.',
+    ],
+    owner: [
+      'Redirect instead of erroring: `error_page 497 =301 https://$host:$server_port$request_uri;` in the TLS server block sends visitors to the right scheme on the same port.',
+      'Check the load balancer\'s target protocol. An AWS target group or Kubernetes ingress sending HTTP to an nginx `listen 443 ssl` port produces a 497 for every single request; send HTTPS or point it at a plain port.',
+      'For ordinary traffic on port 80, a separate `server` block with `return 301 https://$host$request_uri;` is cleaner than relying on 497.',
+    ],
+    example: `HTTP/1.1 400 Bad Request
+Server: nginx
+Date: Mon, 23 Nov 2026 14:58:37 GMT
+Content-Type: text/html
+Connection: close
+
+<html>
+<head><title>400 The plain HTTP request was sent to HTTPS port</title></head>
+<body>
+<center><h1>400 Bad Request</h1></center>
+<center>The plain HTTP request was sent to HTTPS port</center>
+<hr><center>nginx</center>
+</body>
+</html>`,
+    exampleHeading: 'What the client receives for a 497',
+    related: [301, 308, 400],
+    compare: [
+      '497 vs 301: a 497 is nginx catching the mistake after the fact, while a [301](/http-status/301/) or [308](/http-status/308/) from a port 80 server block prevents it for ordinary visitors. HSTS removes the problem altogether for returning browsers, which switch to HTTPS before sending anything.',
+    ],
+    tools: ['url-cleaner', 'dns-lookup', 'what-is-my-ip'],
+  },
+  {
+    code: 499,
+    name: 'Client Closed Request',
+    kind: 'unofficial',
+    vendor: 'nginx',
+    source: 'nginx source: ngx_http_request.h',
+    sourceUrl: 'https://github.com/nginx/nginx/blob/master/src/http/ngx_http_request.h',
+    short: 'nginx: the client hung up before the server finished; logged only, never sent',
+    answer:
+      'A 499 is nginx\'s log entry for a request the client abandoned: the browser, app or load balancer closed the connection before nginx could send the response.',
+    title: 'nginx 499 Client Closed Request: Causes and Fixes',
+    description:
+      'nginx 499 Client Closed Request means the client gave up before nginx answered. Why slow upstreams and load balancer timeouts cause it, and how to track it down.',
+    meaning: [
+      'nginx defines 499 in its source, as `NGX_HTTP_CLIENT_CLOSED_REQUEST` in ngx_http_request.h, for a client that closed the connection while nginx was still processing the request. With the client gone, nothing is sent; the code appears only in the access log, alongside how long the request had been running.',
+      'A handful of 499s is normal: people close tabs, mobile apps cancel requests when users navigate away, and browsers abort fetches they no longer need. A spike usually means the server got slow and something in front of it, or the person waiting, ran out of patience. A load balancer with a 60-second idle timeout in front of an nginx that waits 120 seconds for a slow application logs a 499 for every request that runs past the minute.',
+    ],
+    cache: 'Not applicable; nothing is sent.',
+    retry: 'That is up to the client. Retrying a slow request often runs into the same timeout again.',
+    headers: [],
+    fixHeading: 'Tracking down 499s',
+    owner: [
+      'Log timings by adding `$request_time` and `$upstream_response_time` to the `log_format`. 499s whose request times cluster at one value, such as 60.000, point to a client or load balancer timeout of exactly that length.',
+      'Fix the slow upstream first: profile the endpoint, add caching, or move long work into a background job that answers [202](/http-status/202/).',
+      'Order the timeouts so the outermost layer waits longest: the client or load balancer timeout above nginx\'s `proxy_read_timeout`, and that above the application\'s own limit. A slow request then ends in a clear 504 instead of a silent 499.',
+      'By default nginx abandons the upstream request when the client leaves. `proxy_ignore_client_abort on;` lets it finish, which matters for requests with side effects such as payments, at the cost of work nobody will read.',
+    ],
+    example: `198.51.100.23 - - [08/Dec/2026:11:52:06 +0000] "GET /reports/annual?year=2026 HTTP/1.1" 499 0 "https://app.example.com/dashboard" "Mozilla/5.0" rt=60.001 urt=-`,
+    exampleHeading: 'Example access log line for a 499',
+    related: [504, 408, 444, 502],
+    compare: [
+      '499 vs 504: the same slow request can end either way. If nginx\'s own `proxy_read_timeout` expires first, it logs and sends a [504](/http-status/504/); if the client gives up first, nginx logs 499 and sends nothing. And 499 vs [408](/http-status/408/): in a 408 the client was too slow to send, in a 499 the server was too slow to answer.',
+    ],
+    tools: ['what-is-my-ip', 'dns-lookup', 'unix-timestamp-converter'],
+  },
 ];
 
 export const HTTP_STATUSES: HttpStatus[] = [...ENTRIES].sort((a, b) => a.code - b.code);
