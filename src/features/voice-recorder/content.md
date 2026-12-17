@@ -19,6 +19,8 @@ related:
   - microphone-test
   - screen-recorder
   - webcam-test
+  - tone-generator
+  - text-to-speech
 privacy: local
 popular: false
 updated: 2026-12-17

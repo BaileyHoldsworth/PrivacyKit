@@ -1,0 +1,180 @@
+---
+import { COMMON_QUESTIONS, DEFAULT_QUESTIONS } from './questions';
+---
+
+<div class="tool" data-tool="security-question-generator">
+  <div class="field-row">
+    <div class="field sqa-grow">
+      <label for="sqa-site">Site or account (optional, used in the note)</label>
+      <input id="sqa-site" class="pane" type="text" autocomplete="off" spellcheck="false" placeholder="e.g. Wattle Street Credit Union" />
+    </div>
+    <div class="field">
+      <label for="sqa-words">Words per answer</label>
+      <select id="sqa-words" class="select">
+        <option value="2">2 words</option>
+        <option value="3" selected>3 words</option>
+        <option value="4">4 words</option>
+        <option value="5">5 words</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="sqa-sep">Between words</label>
+      <select id="sqa-sep" class="select">
+        <option value=" " selected>Space</option>
+        <option value="-">Hyphen</option>
+        <option value="">Nothing</option>
+      </select>
+    </div>
+  </div>
+  <label class="checkbox-row"><input type="checkbox" id="sqa-cap" /> Capitalise each word</label>
+
+  <p id="sqa-error" class="field-error" role="alert"></p>
+
+  <div class="pane-group">
+    <div class="pane-toolbar">
+      <span class="pane-label" id="sqa-list-label">Questions and random answers</span>
+      <div class="pane-actions">
+        <button id="sqa-all" class="btn btn-ghost btn-sm" type="button" disabled>New answers for all</button>
+      </div>
+    </div>
+    <ol id="sqa-list" class="sqa-list" aria-labelledby="sqa-list-label">
+      {
+        DEFAULT_QUESTIONS.map((q, i) => (
+          <li class="sqa-row">
+            <textarea class="pane sqa-q" rows="1" aria-label={`Question ${i + 1}`} spellcheck="false">{q}</textarea>
+            <div class="sqa-answer-row">
+              <input class="pane pane-mono sqa-a" type="text" readonly aria-label={`Answer ${i + 1}`} placeholder="Answer appears here" />
+              <div class="sqa-actions">
+                <button class="btn btn-sm" type="button" data-sqa="new" disabled>New answer</button>
+                <button class="btn btn-ghost btn-sm" type="button" data-sqa="copy" disabled>Copy</button>
+                <button class="btn btn-ghost btn-sm" type="button" data-sqa="remove" disabled>Remove</button>
+              </div>
+            </div>
+          </li>
+        ))
+      }
+    </ol>
+  </div>
+
+  <div class="field-row">
+    <div class="field sqa-grow">
+      <label for="sqa-add-common">Add a common question</label>
+      <select id="sqa-add-common" class="select">
+        <option value="" selected>Choose a question…</option>
+        {COMMON_QUESTIONS.map((q) => <option value={q}>{q}</option>)}
+      </select>
+    </div>
+    <div class="field sqa-grow">
+      <label for="sqa-add-own">Or type the site's exact question</label>
+      <input id="sqa-add-own" class="pane" type="text" autocomplete="off" placeholder="e.g. What was the name of your first teddy bear?" />
+    </div>
+    <div class="action-row">
+      <button id="sqa-add" class="btn" type="button" disabled>Add question</button>
+    </div>
+  </div>
+
+  <div class="stat-row" aria-live="polite">
+    <div class="stat">
+      <div class="stat-label">Entropy per answer</div>
+      <div class="stat-value" id="sqa-bits">38.8 bits</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Chance one guess is right</div>
+      <div class="stat-value" id="sqa-odds">1 in 4.7 × 10¹¹</div>
+    </div>
+  </div>
+
+  <div class="pane-group">
+    <div class="pane-toolbar">
+      <label class="pane-label" for="sqa-note">Note for your password manager</label>
+      <div class="pane-actions">
+        <button class="btn btn-ghost btn-sm" type="button" data-copy-target="#sqa-note">Copy</button>
+        <button id="sqa-download" class="btn btn-ghost btn-sm" type="button" disabled>Download .txt</button>
+      </div>
+    </div>
+    <textarea id="sqa-note" class="pane pane-mono" rows="9" readonly spellcheck="false" placeholder="The questions and answers appear here as one note, ready to paste into the notes field of this login."></textarea>
+    <p id="sqa-status" class="field-hint" aria-live="polite">
+      Paste the note into the password manager entry for this account, then type each answer into the site exactly
+      as shown.
+    </p>
+  </div>
+</div>
+
+<style is:global>
+  /* Rows are rebuilt in client.ts, so rules are global but scoped by the
+     tool root. Tokens only. */
+  [data-tool='security-question-generator'] .sqa-grow {
+    flex: 1 1 16rem;
+    min-width: 0;
+  }
+
+  [data-tool='security-question-generator'] .sqa-grow .select {
+    width: 100%;
+  }
+
+  [data-tool='security-question-generator'] #sqa-error:empty {
+    display: none;
+  }
+
+  [data-tool='security-question-generator'] .sqa-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    border: 1px solid var(--border);
+    border-radius: var(--r-m);
+  }
+
+  [data-tool='security-question-generator'] .sqa-list:empty {
+    display: none;
+  }
+
+  [data-tool='security-question-generator'] .sqa-row {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s-2);
+    padding: var(--s-3);
+  }
+
+  [data-tool='security-question-generator'] .sqa-row + .sqa-row {
+    border-top: 1px solid var(--border);
+  }
+
+  [data-tool='security-question-generator'] .sqa-q {
+    font-weight: 550;
+    padding: 0.4rem 0.6rem;
+    min-height: 0;
+    resize: none;
+    line-height: 1.4;
+    field-sizing: content;
+  }
+
+  /* Without field-sizing, give long questions a second line on phones. */
+  @supports not (field-sizing: content) {
+    @media (max-width: 560px) {
+      [data-tool='security-question-generator'] .sqa-q {
+        height: 3.3em;
+      }
+    }
+  }
+
+  [data-tool='security-question-generator'] .sqa-answer-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--s-2);
+  }
+
+  [data-tool='security-question-generator'] .sqa-a {
+    flex: 1 1 14rem;
+    min-width: 0;
+    width: auto;
+    padding: 0.4rem 0.6rem;
+  }
+
+  [data-tool='security-question-generator'] .sqa-actions {
+    display: flex;
+    gap: var(--s-1);
+  }
+</style>
+
+<script src="./client.ts"></script>
