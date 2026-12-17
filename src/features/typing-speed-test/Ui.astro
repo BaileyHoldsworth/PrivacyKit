@@ -1,0 +1,211 @@
+---
+import { PASSAGES } from './passages';
+
+const durations = [
+  { s: 60, label: '1 minute' },
+  { s: 120, label: '2 minutes' },
+  { s: 300, label: '5 minutes' },
+];
+---
+
+<div class="tool" data-tool="typing-speed-test">
+  <div class="typ-controls">
+    <div class="action-row" role="group" aria-label="Test length">
+      {
+        durations.map((d, i) => (
+          <button
+            class={`btn btn-sm${i === 0 ? ' btn-primary' : ''}`}
+            type="button"
+            data-typ-dur={d.s}
+            aria-pressed={i === 0 ? 'true' : 'false'}
+            disabled
+          >
+            {d.label}
+          </button>
+        ))
+      }
+    </div>
+    <div class="action-row">
+      <button id="typ-restart" class="btn btn-ghost btn-sm" type="button" disabled>Restart</button>
+      <button id="typ-newtext" class="btn btn-ghost btn-sm" type="button" disabled>New text</button>
+    </div>
+  </div>
+
+  <div class="stat-row typ-stats">
+    <div class="stat"><div class="stat-label">Time left</div><div class="stat-value" id="typ-time">1:00</div></div>
+    <div class="stat"><div class="stat-label">WPM</div><div class="stat-value" id="typ-wpm">–</div></div>
+    <div class="stat"><div class="stat-label">Raw WPM</div><div class="stat-value" id="typ-raw">–</div></div>
+    <div class="stat"><div class="stat-label">Accuracy</div><div class="stat-value" id="typ-acc">–</div></div>
+  </div>
+
+  <div id="typ-stage" class="typ-stage">
+    <div id="typ-text" class="typ-text">{PASSAGES[0]}</div>
+    <textarea
+      id="typ-input"
+      class="typ-input"
+      aria-label="Type the passage shown here"
+      aria-describedby="typ-hint"
+      autocomplete="off"
+      autocapitalize="off"
+      autocorrect="off"
+      spellcheck="false"
+      rows="3"
+      disabled></textarea>
+  </div>
+  <p id="typ-hint" class="field-hint" aria-live="polite">
+    Click the passage or press Tab, then start typing. The clock starts with your first key.
+  </p>
+  <p id="typ-message" class="field-error" role="alert"></p>
+  <p class="field-hint typ-phone">
+    On a phone or tablet, the on-screen keyboard and its autocorrect usually make for a lower score than a physical
+    keyboard. Autocorrect is switched off here where the browser allows it.
+  </p>
+
+  <div id="typ-result" class="typ-result" role="status" aria-live="polite" hidden>
+    <p class="pane-label">Result</p>
+    <p id="typ-res-wpm" class="typ-big">0 WPM</p>
+    <p id="typ-res-detail" class="typ-detail"></p>
+    <p id="typ-res-best" class="field-hint"></p>
+    <span id="typ-res-summary" hidden></span>
+    <div class="action-row">
+      <button id="typ-again" class="btn btn-primary btn-sm" type="button">Try again</button>
+      <button class="btn btn-ghost btn-sm" type="button" data-copy-target="#typ-res-summary">Copy result</button>
+    </div>
+  </div>
+
+  <div class="pane-group">
+    <div class="pane-toolbar">
+      <span class="pane-label">Your best on this device</span>
+      <div class="pane-actions">
+        <button id="typ-clear-best" class="btn btn-ghost btn-sm" type="button" disabled>Clear</button>
+      </div>
+    </div>
+    <ul class="result-list">
+      <li><span class="badge">1 minute</span><code id="typ-best-60" class="typ-best">No result yet</code></li>
+      <li><span class="badge">2 minutes</span><code id="typ-best-120" class="typ-best">No result yet</code></li>
+      <li><span class="badge">5 minutes</span><code id="typ-best-300" class="typ-best">No result yet</code></li>
+    </ul>
+    <p id="typ-storage-note" class="field-hint" hidden>
+      This browser is blocking site storage, so best scores can't be kept between visits.
+    </p>
+  </div>
+</div>
+
+<style>
+  .typ-controls {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: var(--s-2);
+  }
+
+  .typ-stage {
+    position: relative;
+    border: 1px solid var(--border);
+    border-radius: var(--r-m);
+    background: var(--bg-inset);
+    transition: border-color var(--dur-ui) var(--ease-ui), box-shadow var(--dur-ui) var(--ease-ui);
+  }
+
+  .typ-stage:focus-within {
+    border-color: var(--accent);
+    background: var(--bg-raised);
+    box-shadow: 0 0 0 3px var(--accent-subtle);
+  }
+
+  .typ-stage.typ-done {
+    opacity: 0.7;
+  }
+
+  .typ-text {
+    position: relative;
+    font-family: var(--font-mono);
+    font-size: clamp(1rem, 3.6vw, 1.2rem);
+    line-height: 1.9;
+    /* No vertical padding: the box is exactly three lines tall, so scrolling by
+       whole lines never leaves a sliver of the line above or below in view. */
+    padding: 0 var(--s-4);
+    margin: var(--s-3) 0;
+    height: calc(3 * 1.9em);
+    overflow: hidden;
+    color: var(--text-faint);
+    overflow-wrap: break-word;
+    user-select: none;
+  }
+
+  .typ-text :global(span) {
+    border-radius: 2px;
+  }
+
+  .typ-text :global(.typ-ok) {
+    color: var(--text);
+  }
+
+  .typ-text :global(.typ-bad) {
+    color: var(--danger);
+    background: var(--danger-subtle);
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 4px;
+  }
+
+  .typ-text :global(.typ-cur) {
+    background: var(--accent-subtle);
+    box-shadow: inset 0 -2px 0 var(--accent);
+    color: var(--text);
+  }
+
+  /* The real input sits over the passage, invisible, so taps and clicks land in it. */
+  .typ-input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    resize: none;
+    border: 0;
+    padding: 0;
+    font-size: 16px;
+    caret-color: transparent;
+    cursor: text;
+  }
+
+  .typ-phone {
+    display: none;
+  }
+
+  @media (pointer: coarse) {
+    .typ-phone {
+      display: block;
+    }
+  }
+
+  .typ-result {
+    border: 1px solid var(--border);
+    border-radius: var(--r-m);
+    padding: var(--s-4);
+    display: flex;
+    flex-direction: column;
+    gap: var(--s-2);
+  }
+
+  .typ-big {
+    font-family: var(--font-display);
+    font-size: clamp(2.2rem, 8vw, 3.2rem);
+    line-height: 1.05;
+    color: var(--text);
+    font-variant-numeric: lining-nums;
+  }
+
+  .typ-detail {
+    color: var(--text-body);
+    font-size: 0.92rem;
+  }
+
+  .typ-best {
+    flex: 1;
+    text-align: right;
+  }
+</style>
+
+<script src="./client.ts"></script>

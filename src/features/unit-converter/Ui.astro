@@ -1,0 +1,167 @@
+---
+import { CATEGORIES, convert, describe, formatValue, unitLabel } from './units';
+
+const cat = CATEGORIES[0]!;
+const SF = 10;
+const start = describe(cat, cat.from, cat.to, SF);
+const startTo = formatValue(convert(cat, 1, cat.from, cat.to), SF);
+---
+
+<div class="tool" data-tool="unit-converter">
+  <div class="action-row" role="group" aria-label="Quantity">
+    {
+      CATEGORIES.map((c, i) => (
+        <button
+          class={`btn btn-sm${i === 0 ? ' btn-primary' : ''}`}
+          type="button"
+          data-unit-cat={c.id}
+          aria-pressed={i === 0 ? 'true' : 'false'}
+          disabled
+        >
+          {c.label}
+        </button>
+      ))
+    }
+  </div>
+
+  <div class="unit-pair">
+    <div class="field unit-side">
+      <label for="unit-a-val">From</label>
+      <input id="unit-a-val" class="pane pane-mono" type="text" inputmode="decimal" value="1" autocomplete="off" spellcheck="false" />
+      <select id="unit-a-unit" class="select" aria-label="Unit to convert from">
+        {cat.units.map((x) => <option value={x.id} selected={x.id === cat.from}>{unitLabel(x)}</option>)}
+      </select>
+    </div>
+    <button id="unit-swap" class="btn btn-sm unit-swap" type="button" aria-label="Swap the two units" disabled>Swap</button>
+    <div class="field unit-side">
+      <label for="unit-b-val">To</label>
+      <input id="unit-b-val" class="pane pane-mono" type="text" inputmode="decimal" value={startTo} autocomplete="off" spellcheck="false" />
+      <select id="unit-b-unit" class="select" aria-label="Unit to convert to">
+        {cat.units.map((x) => <option value={x.id} selected={x.id === cat.to}>{unitLabel(x)}</option>)}
+      </select>
+    </div>
+  </div>
+
+  <label class="checkbox-row" id="unit-diff-row" hidden>
+    <input type="checkbox" id="unit-diff" /> Convert a temperature difference (a rise or gap, so no offset)
+  </label>
+  <p id="unit-error" class="field-error" role="alert"></p>
+
+  <div class="unit-formula" aria-live="polite">
+    <p id="unit-head" class="unit-head">{start.head}</p>
+    <p id="unit-rule" class="field-hint">{start.rule}</p>
+  </div>
+
+  <div class="pane-group">
+    <div class="pane-toolbar unit-toolbar">
+      <span class="pane-label" id="unit-table-label">1 inch in every length unit</span>
+      <div class="pane-actions">
+        <label class="unit-sf-label" for="unit-sf">Significant figures</label>
+        <select id="unit-sf" class="select unit-sf">
+          <option value="4">4</option>
+          <option value="6">6</option>
+          <option value="8">8</option>
+          <option value="10" selected>10</option>
+          <option value="12">12</option>
+        </select>
+        <button id="unit-copy-all" class="btn btn-ghost btn-sm" type="button" disabled>Copy table</button>
+      </div>
+    </div>
+    <ul id="unit-table" class="result-list" aria-labelledby="unit-table-label" aria-live="polite">
+      {
+        cat.units.map((x) => (
+          <li class={x.id === cat.from ? 'unit-src' : undefined}>
+            <span class="unit-name">{unitLabel(x)}</span>
+            <code class="unit-val">{formatValue(convert(cat, 1, cat.from, x.id), SF)}</code>
+            <button class="btn btn-ghost btn-sm" type="button" disabled>Copy</button>
+          </li>
+        ))
+      }
+    </ul>
+  </div>
+</div>
+
+<style>
+  .unit-pair {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    gap: var(--s-3);
+    align-items: center;
+  }
+
+  .unit-side {
+    min-width: 0;
+  }
+
+  .unit-side .pane {
+    font-size: 1.15rem;
+  }
+
+  .unit-side .select {
+    width: 100%;
+  }
+
+  @media (max-width: 560px) {
+    .unit-pair {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .unit-swap {
+      justify-self: start;
+    }
+  }
+
+  .unit-formula {
+    border-left: 2px solid var(--accent);
+    padding-left: var(--s-3);
+  }
+
+  .unit-head {
+    font-family: var(--font-display);
+    font-size: clamp(1.2rem, 4.5vw, 1.55rem);
+    line-height: 1.25;
+    color: var(--text);
+    overflow-wrap: anywhere;
+  }
+
+  .unit-toolbar {
+    flex-wrap: wrap;
+  }
+
+  .unit-toolbar .pane-actions {
+    align-items: center;
+  }
+
+  .unit-sf-label {
+    font-size: 0.8rem;
+    color: var(--text-muted);
+  }
+
+  .unit-sf {
+    padding-top: 0.25rem;
+    padding-bottom: 0.25rem;
+    font-size: 0.82rem;
+  }
+
+  #unit-table :global(.unit-name) {
+    font-family: var(--font-ui);
+    font-size: 0.86rem;
+    color: var(--text-body);
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  #unit-table :global(.unit-val) {
+    text-align: right;
+  }
+
+  #unit-table :global(li.unit-src) {
+    background: var(--accent-subtle);
+  }
+
+  #unit-table :global(li) {
+    animation: none;
+  }
+</style>
+
+<script src="./client.ts"></script>
