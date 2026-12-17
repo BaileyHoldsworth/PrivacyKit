@@ -1,0 +1,296 @@
+---
+// The default scene is rendered at build time with the client's own
+// functions, so the card, layer list and CSS are in place before any script.
+import { PRESET_DEFS, cssOutput, defaultScene, layerSummary, shadowValue, tailwindClass, toHex } from './client';
+
+const scene = defaultScene();
+const first = scene.layers[0]!;
+const sliders = [
+  { key: 'x', label: 'Horizontal offset', min: -50, max: 50, unit: 'px', value: first.x },
+  { key: 'y', label: 'Vertical offset', min: -50, max: 50, unit: 'px', value: first.y },
+  { key: 'blur', label: 'Blur radius', min: 0, max: 100, unit: 'px', value: first.blur },
+  { key: 'spread', label: 'Spread', min: -50, max: 50, unit: 'px', value: first.spread },
+  { key: 'opacity', label: 'Opacity', min: 0, max: 100, unit: '%', value: first.opacity },
+];
+---
+
+<div class="tool" data-tool="box-shadow-generator">
+  <div
+    id="bsh-stage"
+    class="bsh-stage"
+    role="img"
+    aria-label="Preview card showing the shadow"
+    style={`background-color:${scene.stage}`}
+  >
+    <div
+      id="bsh-card"
+      class="bsh-card"
+      style={`background-color:${scene.card};width:${scene.width}px;height:${scene.height}px;border-radius:${scene.radius}px;box-shadow:${shadowValue(scene.layers)}`}
+    >
+    </div>
+  </div>
+
+  <div class="pane-group">
+    <span class="pane-label" id="bsh-presets-label">Presets</span>
+    <div class="action-row" role="group" aria-labelledby="bsh-presets-label">
+      {PRESET_DEFS.map((p, i) => <button class="btn btn-sm" type="button" data-bsh-preset={i}>{p.name}</button>)}
+    </div>
+  </div>
+
+  <div class="bsh-cols">
+    <div class="pane-group">
+      <div class="pane-toolbar">
+        <span class="pane-label" id="bsh-layers-label">Shadow layers</span>
+        <div class="pane-actions">
+          <button id="bsh-add" class="btn btn-ghost btn-sm" type="button">Add layer</button>
+        </div>
+      </div>
+      <ul id="bsh-layers" class="bsh-layers" aria-labelledby="bsh-layers-label">
+        {
+          scene.layers.map((l, i) => (
+            <li>
+              <button type="button" class="bsh-layer" data-id={l.id} aria-pressed={i === 0 ? 'true' : 'false'}>
+                <span class="bsh-layer-swatch" aria-hidden="true" style={`background-color:${toHex(l)}`} />
+                <strong>Layer {i + 1}</strong>
+                <span class="bsh-layer-sum">{layerSummary(l)}</span>
+              </button>
+            </li>
+          ))
+        }
+      </ul>
+      <p class="field-hint">The first layer in the list is painted on top. Pick a layer to edit it below.</p>
+      <div class="action-row">
+        <button id="bsh-dup" class="btn btn-sm" type="button">Duplicate</button>
+        <button id="bsh-remove" class="btn btn-sm" type="button">Remove</button>
+        <button id="bsh-up" class="btn btn-ghost btn-sm" type="button" disabled>Move up</button>
+        <button id="bsh-down" class="btn btn-ghost btn-sm" type="button">Move down</button>
+      </div>
+    </div>
+
+    <fieldset id="bsh-editor" class="bsh-set">
+      <legend id="bsh-editor-legend" class="pane-label">Layer 1 of {scene.layers.length}</legend>
+      {
+        sliders.map((s) => (
+          <div class="field">
+            <label for={`bsh-${s.key}-num`}>
+              {s.label} ({s.unit})
+            </label>
+            <div class="range-row">
+              <input
+                id={`bsh-${s.key}`}
+                type="range"
+                min={s.min}
+                max={s.max}
+                step="1"
+                value={s.value}
+                aria-label={`${s.label} slider`}
+              />
+              <input
+                id={`bsh-${s.key}-num`}
+                class="pane pane-mono bsh-num"
+                type="number"
+                step="1"
+                value={s.value}
+                inputmode="decimal"
+              />
+            </div>
+          </div>
+        ))
+      }
+      <div class="field">
+        <label for="bsh-colour">Shadow colour</label>
+        <div class="bsh-colour-row">
+          <input
+            id="bsh-colour"
+            class="pane pane-mono"
+            type="text"
+            value={toHex(first)}
+            autocomplete="off"
+            autocapitalize="off"
+            spellcheck="false"
+            aria-describedby="bsh-colour-error"
+          />
+          <input id="bsh-colour-picker" class="bsh-picker" type="color" value={toHex(first)} aria-label="Pick the shadow colour" />
+        </div>
+        <p id="bsh-colour-error" class="field-error" role="alert"></p>
+      </div>
+      <label class="checkbox-row">
+        <input id="bsh-inset" type="checkbox" />
+        Inset (draw the shadow inside the box)
+      </label>
+    </fieldset>
+  </div>
+
+  <fieldset class="bsh-set">
+    <legend class="pane-label">Preview card</legend>
+    <div class="field-row">
+      <div class="field">
+        <label for="bsh-stage-colour">Background</label>
+        <input id="bsh-stage-colour" class="bsh-picker" type="color" value={scene.stage} />
+      </div>
+      <div class="field">
+        <label for="bsh-card-colour">Card</label>
+        <input id="bsh-card-colour" class="bsh-picker" type="color" value={scene.card} />
+      </div>
+      <div class="field bsh-grow">
+        <label for="bsh-width">Width: <span id="bsh-width-value" class="range-value">{scene.width}px</span></label>
+        <div class="range-row"><input id="bsh-width" type="range" min="40" max="360" step="1" value={scene.width} /></div>
+      </div>
+      <div class="field bsh-grow">
+        <label for="bsh-height">Height: <span id="bsh-height-value" class="range-value">{scene.height}px</span></label>
+        <div class="range-row"><input id="bsh-height" type="range" min="40" max="300" step="1" value={scene.height} /></div>
+      </div>
+      <div class="field bsh-grow">
+        <label for="bsh-radius">Corner radius: <span id="bsh-radius-value" class="range-value">{scene.radius}px</span></label>
+        <div class="range-row"><input id="bsh-radius" type="range" min="0" max="150" step="1" value={scene.radius} /></div>
+      </div>
+    </div>
+  </fieldset>
+
+  <div class="pane-group">
+    <div class="pane-toolbar">
+      <label class="pane-label" for="bsh-css">CSS</label>
+      <div class="pane-actions">
+        <button class="btn btn-ghost btn-sm" type="button" data-copy-target="#bsh-css">Copy</button>
+      </div>
+    </div>
+    <textarea id="bsh-css" class="pane pane-mono" rows="5" readonly spellcheck="false">{cssOutput(scene, false)}</textarea>
+    <label class="checkbox-row">
+      <input id="bsh-include-card" type="checkbox" />
+      Include the card's background-color and border-radius
+    </label>
+    <ul class="result-list">
+      <li>
+        <code id="bsh-tw" class="bsh-tw">{tailwindClass(scene.layers)}</code>
+        <button class="btn btn-ghost btn-sm bsh-tw-copy" type="button" data-copy-target="#bsh-tw" aria-label="Copy the Tailwind class">Copy</button>
+      </li>
+    </ul>
+    <p id="bsh-status" class="field-hint" aria-live="polite">{scene.layers.length} shadow layers.</p>
+  </div>
+
+  <style is:global>
+    [data-tool='box-shadow-generator'] .bsh-stage {
+      display: grid;
+      place-items: center;
+      min-height: 22rem;
+      padding: var(--s-6) var(--s-4);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--r-m);
+      overflow: hidden;
+    }
+    [data-tool='box-shadow-generator'] .bsh-card {
+      max-width: 100%;
+    }
+    [data-tool='box-shadow-generator'] .bsh-cols {
+      display: grid;
+      gap: var(--s-5);
+    }
+    @media (min-width: 760px) {
+      [data-tool='box-shadow-generator'] .bsh-cols {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+        align-items: start;
+      }
+    }
+    [data-tool='box-shadow-generator'] .bsh-layers {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+      border: 1px solid var(--border);
+      border-radius: var(--r-m);
+      background: var(--bg-inset);
+      overflow: hidden;
+    }
+    [data-tool='box-shadow-generator'] .bsh-layers li + li {
+      border-top: 1px solid var(--border);
+    }
+    [data-tool='box-shadow-generator'] .bsh-layer {
+      display: grid;
+      grid-template-columns: auto auto minmax(0, 1fr);
+      align-items: center;
+      gap: var(--s-1) var(--s-3);
+      width: 100%;
+      padding: 0.55rem 0.8rem;
+      border: none;
+      background: none;
+      color: var(--text);
+      font: inherit;
+      font-size: 0.88rem;
+      text-align: left;
+      cursor: pointer;
+    }
+    [data-tool='box-shadow-generator'] .bsh-layer:hover {
+      background: var(--bg-raised);
+    }
+    [data-tool='box-shadow-generator'] .bsh-layer[aria-pressed='true'] {
+      background: var(--bg-raised);
+      box-shadow: inset 3px 0 0 var(--accent);
+    }
+    [data-tool='box-shadow-generator'] .bsh-layer strong {
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    [data-tool='box-shadow-generator'] .bsh-layer-swatch {
+      width: 0.85rem;
+      height: 0.85rem;
+      border-radius: 50%;
+      box-shadow: 0 0 0 1px var(--border-strong);
+    }
+    [data-tool='box-shadow-generator'] .bsh-layer-sum {
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      overflow-wrap: anywhere;
+    }
+    [data-tool='box-shadow-generator'] .bsh-set {
+      border: none;
+      padding: 0;
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+      gap: var(--s-3);
+      min-width: 0;
+    }
+    [data-tool='box-shadow-generator'] .bsh-set legend {
+      padding: 0 0 var(--s-2);
+    }
+    [data-tool='box-shadow-generator'] .bsh-num {
+      width: 5.5rem;
+      flex: 0 0 auto;
+      padding-block: 0.4rem;
+    }
+    [data-tool='box-shadow-generator'] .bsh-colour-row {
+      display: flex;
+      gap: var(--s-2);
+    }
+    [data-tool='box-shadow-generator'] .bsh-colour-row .pane {
+      flex: 1 1 auto;
+      min-width: 0;
+    }
+    [data-tool='box-shadow-generator'] .bsh-picker {
+      width: 3rem;
+      height: 2.6rem;
+      padding: 0;
+      border: 1px solid var(--border);
+      border-radius: var(--r-s);
+      background: var(--bg-inset);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    [data-tool='box-shadow-generator'] .bsh-grow {
+      flex: 1 1 10rem;
+      min-width: 0;
+    }
+    [data-tool='box-shadow-generator'] .bsh-tw {
+      min-width: 0;
+      overflow-wrap: anywhere;
+      font-size: 0.82rem;
+    }
+    [data-tool='box-shadow-generator'] .bsh-tw-copy {
+      flex-shrink: 0;
+    }
+  </style>
+</div>
+
+<script src="./client.ts"></script>

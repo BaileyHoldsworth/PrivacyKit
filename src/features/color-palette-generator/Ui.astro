@@ -1,0 +1,258 @@
+---
+// The default palette is computed at build time with the client's own
+// functions, so the swatches, values and export are filled before any script.
+import {
+  HARMONIES,
+  baseSlot,
+  contrastWithWhiteBlack,
+  cssExport,
+  formatRatio,
+  grade,
+  hexToRgb,
+  hslCss,
+  palette,
+  rgbCss,
+  toHex,
+} from './client';
+
+const BASE = '#3A7CA5';
+const base = hexToRgb(BASE);
+const colours = palette(base, 'complementary', 'oklch');
+const bi = baseSlot('complementary', base, 'oklch');
+const swatches = colours.map((c, i) => {
+  const { white, black } = contrastWithWhiteBlack(c);
+  return {
+    i,
+    hex: toHex(c),
+    rgb: rgbCss(c),
+    hsl: hslCss(c),
+    white: `White ${formatRatio(white)}:1 ${grade(white)}`,
+    black: `Black ${formatRatio(black)}:1 ${grade(black)}`,
+  };
+});
+---
+
+<div class="tool" data-tool="color-palette-generator">
+  <div class="field-row">
+    <div class="field pal-base-field">
+      <label for="pal-base">Base colour</label>
+      <div class="pal-colour-row">
+        <input
+          id="pal-base"
+          class="pane pane-mono"
+          type="text"
+          value={BASE}
+          autocomplete="off"
+          autocapitalize="off"
+          spellcheck="false"
+          aria-describedby="pal-base-error"
+        />
+        <input id="pal-base-picker" class="pal-picker" type="color" value={BASE.toLowerCase()} aria-label="Pick the base colour" />
+      </div>
+    </div>
+    <div class="field">
+      <label for="pal-harmony">Harmony</label>
+      <select id="pal-harmony" class="select">
+        {HARMONIES.map((h, i) => <option value={h.id} selected={i === 0}>{h.label}</option>)}
+      </select>
+    </div>
+    <div class="field">
+      <label for="pal-wheel">Colour wheel</label>
+      <select id="pal-wheel" class="select">
+        <option value="oklch" selected>OKLCH (even lightness)</option>
+        <option value="hsl">HSL (classic)</option>
+      </select>
+    </div>
+  </div>
+  <p id="pal-base-error" class="field-error" role="alert"></p>
+
+  <div class="action-row">
+    <button id="pal-random" class="btn btn-primary" type="button">Randomise unlocked</button>
+    <button id="pal-reset" class="btn btn-ghost" type="button">Unlock all</button>
+  </div>
+
+  <ul class="pal-grid" aria-label="Palette swatches">
+    {
+      swatches.map((s) => (
+        <li class="pal-swatch" data-i={s.i}>
+          <div class="pal-block" style={`background-color:${s.hex}`}>
+            <span class="pal-tag" hidden={s.i !== bi}>Base</span>
+            <span class="pal-on-white" data-pal="white">{s.white}</span>
+            <span class="pal-on-black" data-pal="black">{s.black}</span>
+          </div>
+          <div class="pal-info">
+            <button class="pal-val pal-hex" type="button" data-pal-copy="hex" aria-label={`Copy HEX ${s.hex}`}>{s.hex}</button>
+            <button class="pal-val" type="button" data-pal-copy="rgb" aria-label={`Copy RGB ${s.rgb}`}>{s.rgb}</button>
+            <button class="pal-val" type="button" data-pal-copy="hsl" aria-label={`Copy HSL ${s.hsl}`}>{s.hsl}</button>
+            <button class="btn btn-sm pal-lock" type="button" aria-pressed="false" aria-label={`Lock swatch ${s.i + 1}, ${s.hex}`}>Lock</button>
+          </div>
+        </li>
+      ))
+    }
+  </ul>
+  <p class="field-hint">
+    Click any value to copy it. Lock the swatches you want to keep, then press Randomise unlocked to reroll the rest. The two lines on
+    each swatch show white and black text on that colour with its WCAG contrast ratio.
+  </p>
+  <p id="pal-status" class="pal-sr" aria-live="polite"></p>
+
+  <div class="pane-group">
+    <div class="pane-toolbar">
+      <label class="pane-label" for="pal-export">Export</label>
+      <div class="pane-actions">
+        <button class="btn btn-ghost btn-sm" type="button" data-copy-target="#pal-export">Copy</button>
+        <button id="pal-download" class="btn btn-ghost btn-sm" type="button">Download</button>
+      </div>
+    </div>
+    <div class="field-row">
+      <div class="field">
+        <label for="pal-format">Format</label>
+        <select id="pal-format" class="select">
+          <option value="css" selected>CSS custom properties</option>
+          <option value="json">JSON</option>
+        </select>
+      </div>
+      <button id="pal-png" class="btn" type="button">Download PNG strip</button>
+    </div>
+    <textarea id="pal-export" class="pane pane-mono" rows="8" readonly spellcheck="false">{cssExport(colours)}</textarea>
+  </div>
+
+  <style is:global>
+    [data-tool='color-palette-generator'] .pal-base-field {
+      flex: 1 1 14rem;
+      min-width: 0;
+    }
+    [data-tool='color-palette-generator'] .pal-colour-row {
+      display: flex;
+      gap: var(--s-2);
+    }
+    [data-tool='color-palette-generator'] .pal-colour-row .pane {
+      flex: 1 1 auto;
+      min-width: 0;
+    }
+    [data-tool='color-palette-generator'] .pal-picker {
+      width: 3rem;
+      height: 2.6rem;
+      padding: 0;
+      border: 1px solid var(--border);
+      border-radius: var(--r-s);
+      background: var(--bg-inset);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    [data-tool='color-palette-generator'] .pal-grid {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      border: 1px solid var(--border-strong);
+      border-radius: var(--r-m);
+      overflow: hidden;
+      background: var(--bg-inset);
+    }
+    [data-tool='color-palette-generator'] .pal-swatch {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+    [data-tool='color-palette-generator'] .pal-swatch + .pal-swatch {
+      border-left: 1px solid var(--border);
+    }
+    [data-tool='color-palette-generator'] .pal-block {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      gap: 0.15rem;
+      min-height: 9.5rem;
+      padding: var(--s-3);
+      font-size: 0.78rem;
+      font-weight: 600;
+      line-height: 1.3;
+    }
+    [data-tool='color-palette-generator'] .pal-on-white {
+      color: #fff;
+    }
+    [data-tool='color-palette-generator'] .pal-on-black {
+      color: #000;
+    }
+    [data-tool='color-palette-generator'] .pal-tag {
+      position: absolute;
+      top: var(--s-2);
+      left: var(--s-2);
+      font-size: 0.72rem;
+      font-weight: 600;
+      padding: 0.05rem 0.4rem;
+      border-radius: var(--r-s);
+      background: var(--bg-raised);
+      color: var(--text);
+    }
+    [data-tool='color-palette-generator'] .pal-tag[hidden] {
+      display: none;
+    }
+    [data-tool='color-palette-generator'] .pal-info {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 0.1rem;
+      padding: var(--s-2) var(--s-2) var(--s-3);
+    }
+    [data-tool='color-palette-generator'] .pal-val {
+      max-width: 100%;
+      padding: 0.15rem 0.3rem;
+      border: none;
+      border-radius: var(--r-s);
+      background: none;
+      color: var(--text-muted);
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      text-align: left;
+      overflow-wrap: anywhere;
+      cursor: copy;
+    }
+    [data-tool='color-palette-generator'] .pal-val:hover {
+      background: var(--bg-raised);
+      color: var(--text);
+    }
+    [data-tool='color-palette-generator'] .pal-hex {
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--text);
+    }
+    [data-tool='color-palette-generator'] .pal-lock {
+      margin: var(--s-2) 0 0 0.3rem;
+    }
+    [data-tool='color-palette-generator'] .pal-sr {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+    @media (max-width: 700px) {
+      [data-tool='color-palette-generator'] .pal-grid {
+        grid-template-columns: 1fr;
+      }
+      [data-tool='color-palette-generator'] .pal-swatch {
+        flex-direction: row;
+      }
+      [data-tool='color-palette-generator'] .pal-swatch + .pal-swatch {
+        border-left: none;
+        border-top: 1px solid var(--border);
+      }
+      [data-tool='color-palette-generator'] .pal-block {
+        flex: 0 0 48%;
+        min-height: 7.5rem;
+      }
+      [data-tool='color-palette-generator'] .pal-info {
+        flex: 1 1 auto;
+        min-width: 0;
+        padding: var(--s-2);
+      }
+    }
+  </style>
+</div>
+
+<script src="./client.ts"></script>

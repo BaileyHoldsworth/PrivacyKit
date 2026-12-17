@@ -1,0 +1,296 @@
+---
+// The default gradient is rendered at build time with the same functions the
+// client uses, so the preview, stops and CSS are all there before any script.
+import { PRESETS, cssOutput, gradientValue, presetGradient, sortedStops, stopColour, toHex } from './client';
+
+const g = presetGradient(0);
+const stops = sortedStops(g.stops);
+const first = stops[0]!;
+const css = cssOutput(g, true);
+const trackCss = gradientValue({ ...g, type: 'linear', angle: 90, repeating: false });
+---
+
+<div class="tool" data-tool="css-gradient-generator">
+  <div class="grd-top">
+    <div class="action-row" role="group" aria-label="Gradient type">
+      <button class="btn btn-sm btn-primary" type="button" data-grd-type="linear" aria-pressed="true">Linear</button>
+      <button class="btn btn-sm" type="button" data-grd-type="radial" aria-pressed="false">Radial</button>
+      <button class="btn btn-sm" type="button" data-grd-type="conic" aria-pressed="false">Conic</button>
+    </div>
+    <button id="grd-random" class="btn btn-sm" type="button">Random gradient</button>
+  </div>
+
+  <div class="grd-checker">
+    <div id="grd-preview" class="grd-preview" role="img" aria-label="Live preview of the gradient" style={`background-image:${gradientValue(g)}`}></div>
+  </div>
+
+  <div class="pane-group">
+    <span class="pane-label" id="grd-track-label">Colour stops</span>
+    <div class="grd-track-wrap">
+      <div id="grd-track" class="grd-track grd-checker" role="group" aria-labelledby="grd-track-label">
+        <div id="grd-track-fill" class="grd-track-fill" style={`background-image:${trackCss}`}></div>
+        {
+          g.stops.map((s, i) => (
+            <button
+              type="button"
+              class="grd-stop"
+              data-id={s.id}
+              aria-pressed={s.id === first.id ? 'true' : 'false'}
+              aria-describedby="grd-track-keys"
+              aria-label={`Colour stop ${stops.indexOf(s) + 1} of ${g.stops.length}: ${toHex(s)} at ${s.pos}%`}
+              style={`left:${s.pos}%;--grd-c:${stopColour(s)}`}
+            />
+          ))
+        }
+      </div>
+    </div>
+    <p id="grd-track-keys" class="field-hint">
+      Click the bar to add a stop there and drag a stop to move it. With a stop focused, the arrow keys move it 1% (Shift for 10%),
+      Home and End jump to the ends, and Delete removes it.
+    </p>
+  </div>
+
+  <fieldset class="grd-set">
+    <legend id="grd-stop-legend" class="pane-label">Selected stop (1 of {g.stops.length})</legend>
+    <div class="field-row">
+      <div class="field grd-grow">
+        <label for="grd-stop-hex">Colour</label>
+        <div class="grd-colour-row">
+          <input
+            id="grd-stop-hex"
+            class="pane pane-mono"
+            type="text"
+            value={toHex(first)}
+            autocomplete="off"
+            autocapitalize="off"
+            spellcheck="false"
+            aria-describedby="grd-stop-error"
+          />
+          <input id="grd-stop-picker" class="grd-picker" type="color" value={toHex(first)} aria-label="Pick the colour of the selected stop" />
+        </div>
+      </div>
+      <div class="field grd-num">
+        <label for="grd-stop-pos">Position (%)</label>
+        <input id="grd-stop-pos" class="pane pane-mono" type="number" min="0" max="100" step="1" value={first.pos} inputmode="decimal" />
+      </div>
+      <div class="field grd-grow">
+        <label for="grd-stop-alpha">Opacity: <span id="grd-stop-alpha-value" class="range-value">100%</span></label>
+        <div class="range-row">
+          <input id="grd-stop-alpha" type="range" min="0" max="100" step="1" value="100" />
+        </div>
+      </div>
+    </div>
+    <p id="grd-stop-error" class="field-error" role="alert"></p>
+    <div class="action-row">
+      <button id="grd-add" class="btn btn-sm" type="button">Add stop</button>
+      <button id="grd-remove" class="btn btn-sm" type="button">Remove stop</button>
+      <button id="grd-reverse" class="btn btn-ghost btn-sm" type="button">Reverse</button>
+      <button id="grd-spread" class="btn btn-ghost btn-sm" type="button">Space evenly</button>
+    </div>
+  </fieldset>
+
+  <fieldset class="grd-set">
+    <legend class="pane-label">Shape and direction</legend>
+    <div class="field-row">
+      <div id="grd-angle-field" class="field grd-grow">
+        <label for="grd-angle-num" id="grd-angle-label">Angle (degrees)</label>
+        <div class="range-row">
+          <input id="grd-angle" type="range" min="0" max="359" step="1" value={g.angle} aria-label="Angle slider" />
+          <input id="grd-angle-num" class="pane pane-mono grd-angle-num" type="number" min="0" max="359.9" step="1" value={g.angle} inputmode="decimal" />
+        </div>
+      </div>
+      <div id="grd-radial" class="field-row" hidden>
+        <div class="field">
+          <label for="grd-shape">Shape</label>
+          <select id="grd-shape" class="select">
+            <option value="ellipse" selected>Ellipse</option>
+            <option value="circle">Circle</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="grd-size">Ends at</label>
+          <select id="grd-size" class="select">
+            <option value="farthest-corner" selected>Farthest corner</option>
+            <option value="farthest-side">Farthest side</option>
+            <option value="closest-corner">Closest corner</option>
+            <option value="closest-side">Closest side</option>
+          </select>
+        </div>
+      </div>
+    </div>
+    <div id="grd-centre" class="field-row" hidden>
+      <div class="field grd-grow">
+        <label for="grd-x">Centre across: <span id="grd-x-value" class="range-value">50%</span></label>
+        <div class="range-row"><input id="grd-x" type="range" min="0" max="100" step="1" value="50" /></div>
+      </div>
+      <div class="field grd-grow">
+        <label for="grd-y">Centre down: <span id="grd-y-value" class="range-value">50%</span></label>
+        <div class="range-row"><input id="grd-y" type="range" min="0" max="100" step="1" value="50" /></div>
+      </div>
+    </div>
+    <div class="field-row">
+      <div class="field">
+        <label for="grd-space">Blend colours in</label>
+        <select id="grd-space" class="select">
+          <option value="srgb" selected>sRGB (classic)</option>
+          <option value="oklab">OKLab (even, no grey middle)</option>
+          <option value="oklch">OKLCH (keeps saturation)</option>
+        </select>
+      </div>
+      <label class="checkbox-row grd-check">
+        <input id="grd-repeat" type="checkbox" />
+        Repeating (stops that end before 100% tile)
+      </label>
+    </div>
+    <p id="grd-space-note" class="field-hint" aria-live="polite"></p>
+  </fieldset>
+
+  <div class="pane-group">
+    <span class="pane-label" id="grd-presets-label">Presets</span>
+    <div class="action-row grd-presets" role="group" aria-labelledby="grd-presets-label">
+      {
+        PRESETS.map((p, i) => (
+          <button class="btn btn-sm" type="button" data-grd-preset={i}>
+            <span class="grd-chip" style={`background-image:${p.css}`} aria-hidden="true" />
+            {p.name}
+          </button>
+        ))
+      }
+    </div>
+  </div>
+
+  <div class="pane-group">
+    <div class="pane-toolbar">
+      <label class="pane-label" for="grd-css">CSS</label>
+      <div class="pane-actions">
+        <button class="btn btn-ghost btn-sm" type="button" data-copy-target="#grd-css">Copy</button>
+      </div>
+    </div>
+    <textarea id="grd-css" class="pane pane-mono" rows="4" readonly spellcheck="false">{css}</textarea>
+    <label class="checkbox-row">
+      <input id="grd-fallback" type="checkbox" checked />
+      Add a solid background-color fallback (the gradient's average colour)
+    </label>
+    <p id="grd-status" class="field-hint" aria-live="polite">Linear gradient at {g.angle}°, {g.stops.length} colour stops.</p>
+  </div>
+
+  <style is:global>
+    [data-tool='css-gradient-generator'] .grd-top {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: var(--s-2);
+    }
+    /* Checkerboard behind anything that may carry transparency. */
+    [data-tool='css-gradient-generator'] .grd-checker {
+      border: 1px solid var(--border-strong);
+      border-radius: var(--r-m);
+      background-color: var(--bg-inset);
+      background-image: repeating-conic-gradient(var(--bg-inset) 0% 25%, var(--border) 0% 50%);
+      background-size: 16px 16px;
+      background-clip: padding-box;
+    }
+    [data-tool='css-gradient-generator'] .grd-checker:has(.grd-preview) {
+      overflow: hidden;
+    }
+    [data-tool='css-gradient-generator'] .grd-preview {
+      height: clamp(11rem, 32vw, 17rem);
+    }
+    [data-tool='css-gradient-generator'] .grd-track-wrap {
+      padding-inline: 0.75rem;
+    }
+    [data-tool='css-gradient-generator'] .grd-track {
+      position: relative;
+      height: 2.75rem;
+      cursor: copy;
+      touch-action: none;
+    }
+    [data-tool='css-gradient-generator'] .grd-track-fill {
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      pointer-events: none;
+    }
+    [data-tool='css-gradient-generator'] .grd-stop {
+      position: absolute;
+      top: 50%;
+      width: 1.5rem;
+      height: 2.3rem;
+      translate: -50% -50%;
+      padding: 0;
+      border-radius: var(--r-s);
+      border: 2px solid var(--bg-raised);
+      background: linear-gradient(var(--grd-c), var(--grd-c)), var(--bg-raised);
+      box-shadow: 0 0 0 1px var(--text-faint), var(--shadow-1);
+      cursor: grab;
+      touch-action: none;
+    }
+    [data-tool='css-gradient-generator'] .grd-stop[aria-pressed='true'] {
+      box-shadow: 0 0 0 2px var(--text), 0 0 0 4px var(--bg-raised);
+      z-index: 1;
+    }
+    [data-tool='css-gradient-generator'] .grd-stop:focus-visible {
+      outline: 3px solid var(--accent);
+      outline-offset: 3px;
+    }
+    [data-tool='css-gradient-generator'] .grd-stop:active {
+      cursor: grabbing;
+    }
+    [data-tool='css-gradient-generator'] .grd-set {
+      border: none;
+      padding: 0;
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+      gap: var(--s-3);
+      min-width: 0;
+    }
+    [data-tool='css-gradient-generator'] .grd-set legend {
+      padding: 0 0 var(--s-2);
+    }
+    [data-tool='css-gradient-generator'] .grd-grow {
+      flex: 1 1 12rem;
+      min-width: 0;
+    }
+    [data-tool='css-gradient-generator'] .grd-num {
+      flex: 0 1 8rem;
+    }
+    [data-tool='css-gradient-generator'] .grd-colour-row {
+      display: flex;
+      gap: var(--s-2);
+    }
+    [data-tool='css-gradient-generator'] .grd-colour-row .pane {
+      flex: 1 1 auto;
+      min-width: 0;
+    }
+    [data-tool='css-gradient-generator'] .grd-picker {
+      width: 3rem;
+      height: 2.6rem;
+      padding: 0;
+      border: 1px solid var(--border);
+      border-radius: var(--r-s);
+      background: var(--bg-inset);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    [data-tool='css-gradient-generator'] .grd-angle-num {
+      width: 5.5rem;
+      flex: 0 0 auto;
+    }
+    [data-tool='css-gradient-generator'] .grd-check {
+      padding-bottom: 0.55rem;
+    }
+    [data-tool='css-gradient-generator'] .grd-chip {
+      width: 1.1rem;
+      height: 1.1rem;
+      border-radius: 3px;
+      border: 1px solid var(--border-strong);
+      flex-shrink: 0;
+    }
+    [data-tool='css-gradient-generator'] #grd-css {
+      min-height: 6rem;
+    }
+  </style>
+</div>
+
+<script src="./client.ts"></script>
