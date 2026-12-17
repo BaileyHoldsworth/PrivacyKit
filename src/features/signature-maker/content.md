@@ -22,6 +22,7 @@ related:
   - image-resizer
   - image-cropper
   - image-converter
+  - transparent-background-maker
 privacy: local
 popular: false
 updated: 2026-12-17

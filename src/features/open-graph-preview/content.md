@@ -23,6 +23,7 @@ related:
   - image-cropper
   - image-compressor
   - html-entities
+  - placeholder-image-generator
 privacy: local
 popular: false
 updated: 2026-12-17

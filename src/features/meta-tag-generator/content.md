@@ -23,6 +23,7 @@ related:
   - slug-generator
   - html-entities
   - url-cleaner
+  - placeholder-image-generator
 privacy: local
 popular: false
 updated: 2026-12-17

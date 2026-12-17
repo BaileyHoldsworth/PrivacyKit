@@ -22,6 +22,7 @@ related:
   - regex-tester
   - html-formatter
   - css-minifier
+  - curl-to-code
 privacy: local
 popular: true
 updated: 2026-12-17

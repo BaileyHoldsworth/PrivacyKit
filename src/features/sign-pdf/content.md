@@ -21,7 +21,7 @@ related:
   - hash-generator
   - image-converter
   - watermark-pdf
-  - add-page-numbers-pdf
+  - signature-maker
 privacy: local
 popular: false
 updated: 2026-12-17
