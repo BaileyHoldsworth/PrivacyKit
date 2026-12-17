@@ -1,0 +1,167 @@
+---
+import { STYLES } from './client';
+
+// Shown before the script runs; the script swaps in the visitor's chosen moment.
+const example = 1798761600;
+---
+
+<div class="tool" data-tool="discord-timestamp-generator">
+  <div class="field-row">
+    <div class="field dts-grow">
+      <label for="dts-date">Date</label>
+      <input id="dts-date" class="pane" type="date" min="0001-01-01" max="9999-12-31" value="2027-01-01" />
+    </div>
+    <div class="field dts-grow">
+      <label for="dts-time">Time</label>
+      <input id="dts-time" class="pane" type="time" step="1" value="00:00:00" />
+    </div>
+    <div class="field dts-zone">
+      <label for="dts-zone">Time zone of that date and time</label>
+      <select id="dts-zone" class="select">
+        <option value="UTC" selected>UTC</option>
+      </select>
+    </div>
+  </div>
+  <div class="action-row" role="group" aria-label="Quick times">
+    <button class="btn btn-sm" type="button" data-dts-quick="now" disabled>Now</button>
+    <button class="btn btn-sm" type="button" data-dts-quick="hour" disabled>+1 hour</button>
+    <button class="btn btn-sm" type="button" data-dts-quick="day" disabled>+1 day</button>
+    <button class="btn btn-sm" type="button" data-dts-quick="week" disabled>+1 week</button>
+  </div>
+  <p id="dts-error" class="field-error" role="alert"></p>
+  <p id="dts-note" class="field-hint" aria-live="polite"></p>
+
+  <div class="pane-group">
+    <div class="pane-toolbar dts-toolbar">
+      <span class="pane-label">Timestamp tags</span>
+      <div class="field dts-locale">
+        <label class="visually-hidden" for="dts-locale">Preview language</label>
+        <select id="dts-locale" class="select dts-locale-sel">
+          <option value="" selected>Preview in your browser's language</option>
+          <option value="en-US">Preview in English (US)</option>
+          <option value="en-GB">Preview in English (UK)</option>
+          <option value="de-DE">Preview in German</option>
+          <option value="fr-FR">Preview in French</option>
+          <option value="es-ES">Preview in Spanish</option>
+          <option value="pt-BR">Preview in Portuguese (Brazil)</option>
+          <option value="ja-JP">Preview in Japanese</option>
+        </select>
+      </div>
+    </div>
+    <ul class="result-list dts-list" aria-live="polite">
+      <li>
+        <span class="dts-cell">
+          <span class="dts-name">Unix timestamp</span>
+          <code id="dts-unix">{example}</code>
+        </span>
+        <span class="dts-preview" id="dts-unix-note">Seconds since 1 January 1970 UTC</span>
+        <button class="btn btn-ghost btn-sm" type="button" data-copy-target="#dts-unix" aria-label="Copy the Unix timestamp">Copy</button>
+      </li>
+      {
+        STYLES.map((s) => (
+          <li>
+            <span class="dts-cell">
+              <span class="dts-name">
+                {s.name} ({s.code})
+              </span>
+              <code id={`dts-tag-${s.id}`}>{`<t:${example}:${s.code}>`}</code>
+            </span>
+            <span class="dts-preview" id={`dts-prev-${s.id}`}>
+              –
+            </span>
+            <button class="btn btn-ghost btn-sm" type="button" data-copy-target={`#dts-tag-${s.id}`} aria-label={`Copy the ${s.name.toLowerCase()} tag`}>
+              Copy
+            </button>
+          </li>
+        ))
+      }
+    </ul>
+    <p class="field-hint">
+      Previews use your own time zone, as Discord does: everyone reading the message sees the moment in their local time and language. A bare <code>&lt;t:{example}&gt;</code> with no letter displays as short date/time (f).
+    </p>
+  </div>
+
+  <div class="pane-group">
+    <label class="pane-label" for="dts-parse">Read a timestamp tag</label>
+    <textarea id="dts-parse" class="pane pane-mono dts-parse" rows="3" spellcheck="false" placeholder={`Paste a tag such as <t:${example}:R>, a whole message, or a bare Unix time`}></textarea>
+    <p id="dts-parse-error" class="field-error" role="alert"></p>
+    <ul id="dts-parse-out" class="result-list dts-list" aria-live="polite"></ul>
+  </div>
+
+  <style is:global>
+    [data-tool='discord-timestamp-generator'] .dts-grow {
+      flex: 1 1 10.5rem;
+      min-width: 0;
+    }
+    [data-tool='discord-timestamp-generator'] .dts-zone {
+      flex: 2 1 15rem;
+      min-width: 0;
+    }
+    [data-tool='discord-timestamp-generator'] .dts-zone .select {
+      width: 100%;
+    }
+    [data-tool='discord-timestamp-generator'] #dts-error:empty,
+    [data-tool='discord-timestamp-generator'] #dts-note:empty,
+    [data-tool='discord-timestamp-generator'] #dts-parse-error:empty {
+      display: none;
+    }
+    [data-tool='discord-timestamp-generator'] .dts-toolbar {
+      flex-wrap: wrap;
+    }
+    [data-tool='discord-timestamp-generator'] .dts-locale-sel {
+      padding-top: 0.28rem;
+      padding-bottom: 0.28rem;
+      font-size: 0.82rem;
+      max-width: 100%;
+    }
+    [data-tool='discord-timestamp-generator'] .dts-list li {
+      display: grid;
+      grid-template-columns: minmax(0, 15rem) minmax(0, 1fr) auto;
+      align-items: center;
+      gap: var(--s-3);
+    }
+    [data-tool='discord-timestamp-generator'] .dts-cell {
+      display: flex;
+      flex-direction: column;
+      gap: 0.1rem;
+      min-width: 0;
+    }
+    [data-tool='discord-timestamp-generator'] .dts-name {
+      font-family: var(--font-ui);
+      font-size: 0.76rem;
+      color: var(--text-faint);
+    }
+    [data-tool='discord-timestamp-generator'] .dts-cell code {
+      overflow-wrap: anywhere;
+      color: var(--text);
+    }
+    [data-tool='discord-timestamp-generator'] .dts-preview {
+      font-family: var(--font-ui);
+      font-size: 0.92rem;
+      color: var(--text-body);
+      overflow-wrap: anywhere;
+    }
+    [data-tool='discord-timestamp-generator'] .dts-list .btn {
+      white-space: nowrap;
+    }
+    [data-tool='discord-timestamp-generator'] .dts-parse {
+      min-height: 5rem;
+    }
+    @media (max-width: 560px) {
+      [data-tool='discord-timestamp-generator'] .dts-list li {
+        grid-template-columns: minmax(0, 1fr) auto;
+        row-gap: var(--s-1);
+      }
+      [data-tool='discord-timestamp-generator'] .dts-preview {
+        grid-column: 1;
+        grid-row: 2;
+      }
+      [data-tool='discord-timestamp-generator'] .dts-list .btn {
+        grid-column: 2;
+        grid-row: 1 / span 2;
+      }
+    }
+  </style>
+</div>
+
+<script src="./client.ts"></script>
