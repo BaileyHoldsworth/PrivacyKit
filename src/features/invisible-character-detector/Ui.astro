@@ -1,0 +1,237 @@
+<div class="tool" data-tool="invisible-character-detector">
+  <div class="pane-group">
+    <div class="pane-toolbar">
+      <label class="pane-label" for="inv-input">Text to check</label>
+      <div class="pane-actions">
+        <button id="inv-sample" class="btn btn-ghost btn-sm" type="button">Load example</button>
+        <button id="inv-clear" class="btn btn-ghost btn-sm" type="button">Clear</button>
+      </div>
+    </div>
+    <textarea
+      id="inv-input"
+      class="pane pane-mono"
+      rows="7"
+      placeholder="Paste text copied from an email, a chatbot answer, a web page or source code. Hidden characters are found as you paste."
+      spellcheck="false"
+      autocomplete="off"
+      autocapitalize="off"></textarea>
+    <p id="inv-error" class="field-error" role="alert"></p>
+  </div>
+
+  <div class="stat-row" aria-live="polite">
+    <div class="stat">
+      <div class="stat-label">Suspicious characters</div>
+      <div class="stat-value" id="inv-total">–</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Invisible or control</div>
+      <div class="stat-value" id="inv-hidden">–</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Unusual spaces</div>
+      <div class="stat-value" id="inv-spaces">–</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Lookalike letters</div>
+      <div class="stat-value" id="inv-homo">–</div>
+    </div>
+  </div>
+  <p id="inv-summary" class="field-hint" aria-live="polite">Paste some text to scan it. Nothing you paste leaves this page.</p>
+
+  <div class="pane-group">
+    <div class="pane-toolbar">
+      <span class="pane-label" id="inv-view-label">Text with hidden characters shown</span>
+    </div>
+    <div id="inv-view" class="pane pane-mono inv-view" role="region" aria-labelledby="inv-view-label" tabindex="0"><span class="inv-placeholder">Each hidden character appears here as a labelled marker, such as ZWSP for a zero-width space, and lookalike letters are underlined.</span></div>
+  </div>
+
+  <div class="pane-group">
+    <div class="pane-toolbar">
+      <span class="pane-label" id="inv-list-label">Every character found</span>
+    </div>
+    <div class="inv-table-wrap" role="region" aria-labelledby="inv-list-label" tabindex="0">
+      <table class="inv-table">
+        <thead>
+          <tr><th scope="col">Where</th><th scope="col">Code point</th><th scope="col">Name</th><th scope="col">Type</th></tr>
+        </thead>
+        <tbody id="inv-rows">
+          <tr><td colspan="4" class="inv-none">No hidden characters yet.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p id="inv-hidden-text" class="field-hint" aria-live="polite" hidden></p>
+  </div>
+
+  <fieldset class="inv-fieldset">
+    <legend class="pane-label">Cleaning</legend>
+    <div class="inv-options">
+      <label class="checkbox-row"><input type="checkbox" data-inv-opt="zw" checked /> Remove zero-width and format characters</label>
+      <label class="checkbox-row"><input type="checkbox" data-inv-opt="space" checked /> Replace unusual spaces (NBSP and others) with plain spaces</label>
+      <label class="checkbox-row"><input type="checkbox" data-inv-opt="shy" checked /> Remove soft hyphens</label>
+      <label class="checkbox-row"><input type="checkbox" data-inv-opt="bidi" checked /> Remove bidirectional controls</label>
+      <label class="checkbox-row"><input type="checkbox" data-inv-opt="vs" checked /> Remove stray variation selectors</label>
+      <label class="checkbox-row"><input type="checkbox" data-inv-opt="tag" checked /> Remove tag characters</label>
+      <label class="checkbox-row"><input type="checkbox" data-inv-opt="ctrl" checked /> Remove control characters and blank fillers</label>
+      <label class="checkbox-row"><input type="checkbox" data-inv-opt="homo" checked /> Swap lookalike letters for Latin ones</label>
+    </div>
+    <p class="field-hint">Emoji built with joiners or variation selectors, such as a family emoji or a red heart, and flag emoji made from tag characters, are left intact.</p>
+  </fieldset>
+
+  <div class="pane-group">
+    <div class="pane-toolbar">
+      <label class="pane-label" for="inv-output">Cleaned text</label>
+      <div class="pane-actions">
+        <button class="btn btn-ghost btn-sm" type="button" data-copy-target="#inv-output">Copy</button>
+        <button id="inv-download" class="btn btn-ghost btn-sm" type="button" disabled>Download</button>
+      </div>
+    </div>
+    <textarea
+      id="inv-output"
+      class="pane pane-mono"
+      rows="7"
+      readonly
+      spellcheck="false"
+      placeholder="The cleaned version appears here, ready to copy."></textarea>
+    <p id="inv-out-note" class="field-hint" aria-live="polite"></p>
+  </div>
+</div>
+
+<style is:global>
+  /* Markers and rows are built in client.ts, so rules are global but scoped
+     by the tool root. Tokens only. */
+  [data-tool='invisible-character-detector'] #inv-error:empty {
+    display: none;
+  }
+
+  [data-tool='invisible-character-detector'] .inv-view {
+    min-height: 7rem;
+    max-height: 24rem;
+    overflow-y: auto;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    line-height: 1.8;
+    resize: none;
+  }
+
+  [data-tool='invisible-character-detector'] .inv-placeholder,
+  [data-tool='invisible-character-detector'] .inv-none {
+    color: var(--text-faint);
+  }
+
+  [data-tool='invisible-character-detector'] .inv-view mark {
+    background: var(--warn-subtle);
+    color: var(--warn);
+    border-radius: 2px;
+    padding: 0 0.2em;
+    margin: 0 0.05em;
+    font-family: var(--font-ui);
+    font-size: 0.72em;
+    font-weight: 650;
+    letter-spacing: 0.02em;
+    vertical-align: 0.1em;
+  }
+
+  [data-tool='invisible-character-detector'] .inv-view mark.inv-danger {
+    background: var(--danger-subtle);
+    color: var(--danger);
+  }
+
+  [data-tool='invisible-character-detector'] .inv-view mark.inv-homo {
+    background: var(--danger-subtle);
+    color: var(--text);
+    font-family: inherit;
+    font-size: inherit;
+    font-weight: inherit;
+    letter-spacing: normal;
+    vertical-align: baseline;
+    padding: 0;
+    margin: 0;
+    box-shadow: inset 0 -2px 0 var(--danger);
+  }
+
+  [data-tool='invisible-character-detector'] .inv-view .inv-more {
+    display: block;
+    margin-top: var(--s-3);
+    font-family: var(--font-ui);
+    color: var(--text-faint);
+  }
+
+  [data-tool='invisible-character-detector'] .inv-table-wrap {
+    max-height: 22rem;
+    overflow: auto;
+    border: 1px solid var(--border);
+    border-radius: var(--r-m);
+    background: var(--bg-inset);
+  }
+
+  [data-tool='invisible-character-detector'] .inv-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.85rem;
+  }
+
+  [data-tool='invisible-character-detector'] .inv-table th,
+  [data-tool='invisible-character-detector'] .inv-table td {
+    text-align: left;
+    padding: 0.45rem 0.7rem;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+
+  [data-tool='invisible-character-detector'] .inv-table th {
+    position: sticky;
+    top: 0;
+    background: var(--bg-raised);
+    font-weight: 600;
+    color: var(--text);
+    white-space: nowrap;
+  }
+
+  [data-tool='invisible-character-detector'] .inv-table td:nth-child(1),
+  [data-tool='invisible-character-detector'] .inv-table td:nth-child(2) {
+    font-family: var(--font-mono);
+    white-space: nowrap;
+  }
+
+  [data-tool='invisible-character-detector'] .inv-table tbody tr:last-child td {
+    border-bottom: none;
+  }
+
+  [data-tool='invisible-character-detector'] .inv-fieldset {
+    border: none;
+    padding: 0;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--s-2);
+  }
+
+  [data-tool='invisible-character-detector'] .inv-fieldset legend {
+    padding: 0 0 var(--s-2);
+  }
+
+  [data-tool='invisible-character-detector'] .inv-options {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(19rem, 1fr));
+    gap: var(--s-2) var(--s-5);
+  }
+
+  @media (max-width: 560px) {
+    [data-tool='invisible-character-detector'] .inv-options {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    /* The type repeats what the name says; drop it so the table fits. */
+    [data-tool='invisible-character-detector'] .inv-table th:nth-child(4),
+    [data-tool='invisible-character-detector'] .inv-table td:nth-child(4):not([colspan]) {
+      display: none;
+    }
+
+    [data-tool='invisible-character-detector'] .inv-table th,
+    [data-tool='invisible-character-detector'] .inv-table td {
+      padding: 0.45rem 0.5rem;
+    }
+  }
+</style>
+
+<script src="./client.ts"></script>
