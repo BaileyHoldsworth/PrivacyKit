@@ -1,0 +1,232 @@
+---
+// Defaults are computed at build time with the client's own maths.
+import { PRESETS, describeRatio, previewStyle, solve } from './client';
+
+const find = describeRatio(1920, 1080);
+const solved = solve(16, 9, 1280, 'w', false);
+---
+
+<div class="tool" data-tool="aspect-ratio-calculator">
+  <section class="ar-section" aria-labelledby="ar-find-title">
+    <h2 id="ar-find-title" class="ar-title">Find the ratio of a size</h2>
+    <div class="ar-dims">
+      <div class="field ar-num">
+        <label for="ar-find-w">Width</label>
+        <input id="ar-find-w" class="pane pane-mono" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" value="1920" />
+      </div>
+      <span class="ar-times" aria-hidden="true">×</span>
+      <div class="field ar-num">
+        <label for="ar-find-h">Height</label>
+        <input id="ar-find-h" class="pane pane-mono" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" value="1080" />
+      </div>
+    </div>
+    <p id="ar-find-error" class="field-error" role="alert"></p>
+
+    <div class="ar-answer">
+      <div class="ar-answer-main" aria-live="polite">
+        <p class="ar-big"><span id="ar-find-ratio">{find.ratio}</span></p>
+        <p id="ar-find-alias" class="field-hint ar-alias">{find.alias}</p>
+      </div>
+      <div class="ar-mini-frame" aria-hidden="true"><div id="ar-find-preview" class="ar-box ar-box-mini" style={previewStyle(1920, 1080)}></div></div>
+    </div>
+    <div class="action-row">
+      <button id="ar-find-copy" class="btn btn-sm" type="button" data-copy-target="#ar-find-ratio">Copy ratio</button>
+      <button id="ar-use" class="btn btn-ghost btn-sm" type="button" disabled>Resize with this ratio</button>
+    </div>
+    <div class="stat-row" aria-live="polite">
+      <div class="stat"><div class="stat-label">Decimal</div><div class="stat-value" id="ar-find-decimal">{find.decimal}</div></div>
+      <div class="stat"><div class="stat-label">Orientation</div><div class="stat-value" id="ar-find-orient">{find.orientation}</div></div>
+      <div class="stat"><div class="stat-label">Pixels</div><div class="stat-value" id="ar-find-pixels">{find.pixels}</div></div>
+      <div class="stat"><div class="stat-label">Greatest common divisor</div><div class="stat-value" id="ar-find-divisor">{find.divisor}</div></div>
+    </div>
+  </section>
+
+  <section class="ar-section" aria-labelledby="ar-solve-title">
+    <h2 id="ar-solve-title" class="ar-title">Resize to an aspect ratio</h2>
+    <div class="action-row ar-presets" role="group" aria-label="Common ratios">
+      {
+        PRESETS.map(([name]) => (
+          <button
+            class={`btn btn-sm${name === '16:9' ? ' btn-primary' : ''}`}
+            type="button"
+            data-ar-preset={name}
+            aria-pressed={name === '16:9' ? 'true' : 'false'}
+            disabled
+          >
+            {name}
+          </button>
+        ))
+      }
+    </div>
+    <div class="ar-dims">
+      <div class="field ar-num ar-num-ratio">
+        <label for="ar-rw">Ratio width</label>
+        <input id="ar-rw" class="pane pane-mono" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" value="16" />
+      </div>
+      <span class="ar-times" aria-hidden="true">:</span>
+      <div class="field ar-num ar-num-ratio">
+        <label for="ar-rh">Ratio height</label>
+        <input id="ar-rh" class="pane pane-mono" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" value="9" />
+      </div>
+    </div>
+    <div class="ar-dims">
+      <div class="field ar-num">
+        <label for="ar-sw">Width</label>
+        <input id="ar-sw" class="pane pane-mono" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" value="1280" />
+      </div>
+      <span class="ar-times" aria-hidden="true">×</span>
+      <div class="field ar-num">
+        <label for="ar-sh">Height</label>
+        <input id="ar-sh" class="pane pane-mono ar-computed" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" value={String(solved.rounded)} />
+      </div>
+    </div>
+    <p class="field-hint ar-hint">Type a width or a height; the other side is worked out from the ratio.</p>
+    <label class="checkbox-row"><input type="checkbox" id="ar-even" /> Round to even numbers (needed by most video encoders)</label>
+    <p id="ar-solve-error" class="field-error" role="alert"></p>
+
+    <div class="pane-group">
+      <div class="pane-toolbar">
+        <span class="pane-label">New size</span>
+        <div class="pane-actions">
+          <button id="ar-solve-copy" class="btn btn-ghost btn-sm" type="button" data-copy-target="#ar-solve-out">Copy</button>
+        </div>
+      </div>
+      <div aria-live="polite">
+        <p id="ar-solve-out" class="ar-big">1280 × {solved.rounded}</p>
+        <p id="ar-solve-formula" class="ar-formula">{solved.formula}</p>
+      </div>
+      <div class="ar-frame" aria-hidden="true">
+        <div id="ar-solve-preview" class="ar-box" style={previewStyle(16, 9)}>
+          <span id="ar-solve-preview-label" class="ar-box-label">16:9</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <style is:global>
+    [data-tool='aspect-ratio-calculator'] .ar-section {
+      display: flex;
+      flex-direction: column;
+      gap: var(--s-3);
+    }
+    [data-tool='aspect-ratio-calculator'] .ar-section + .ar-section {
+      border-top: 1px solid var(--rule);
+      padding-top: var(--s-5);
+    }
+    [data-tool='aspect-ratio-calculator'] .ar-title {
+      margin: 0;
+      font-family: var(--font-display);
+      font-size: 1.3rem;
+      font-weight: 500;
+      letter-spacing: -0.015em;
+    }
+    [data-tool='aspect-ratio-calculator'] .ar-dims {
+      display: flex;
+      align-items: end;
+      gap: var(--s-2);
+    }
+    [data-tool='aspect-ratio-calculator'] .ar-num {
+      flex: 0 1 9rem;
+      min-width: 0;
+    }
+    [data-tool='aspect-ratio-calculator'] .ar-num-ratio {
+      flex-basis: 7rem;
+    }
+    [data-tool='aspect-ratio-calculator'] .ar-times {
+      padding-bottom: 0.65rem;
+      color: var(--text-muted);
+      font-size: 1.1rem;
+    }
+    [data-tool='aspect-ratio-calculator'] .ar-computed {
+      border-color: var(--accent-border);
+      background: var(--accent-subtle);
+    }
+    [data-tool='aspect-ratio-calculator'] .ar-section .field-error,
+    [data-tool='aspect-ratio-calculator'] .ar-section .field-hint {
+      margin: 0;
+    }
+    [data-tool='aspect-ratio-calculator'] .ar-section .field-error:empty {
+      display: none;
+    }
+    [data-tool='aspect-ratio-calculator'] .ar-hint {
+      margin-top: calc(-1 * var(--s-1)) !important;
+    }
+    [data-tool='aspect-ratio-calculator'] .ar-answer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--s-4);
+    }
+    [data-tool='aspect-ratio-calculator'] .ar-big {
+      margin: 0;
+      font-family: var(--font-display);
+      font-size: clamp(2.2rem, 7vw, 3rem);
+      line-height: 1.05;
+      letter-spacing: -0.02em;
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+      overflow-wrap: anywhere;
+    }
+    [data-tool='aspect-ratio-calculator'] .ar-alias:empty {
+      display: none;
+    }
+    [data-tool='aspect-ratio-calculator'] .ar-mini-frame {
+      flex: 0 0 9rem;
+      height: 6rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    [data-tool='aspect-ratio-calculator'] .ar-frame {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 12rem;
+      padding: var(--s-3);
+      border: 1px solid var(--border);
+      border-radius: var(--r-m);
+      background: var(--bg-inset);
+    }
+    [data-tool='aspect-ratio-calculator'] .ar-box {
+      --maxh: 11rem;
+      position: relative;
+      width: min(100%, calc(var(--maxh) * var(--r, 1)));
+      border: 2px solid var(--text);
+      background:
+        linear-gradient(var(--border) 1px, transparent 1px) 0 0 / 100% 25%,
+        linear-gradient(90deg, var(--border) 1px, transparent 1px) 0 0 / 25% 100%,
+        var(--bg-raised);
+      display: grid;
+      place-items: center;
+    }
+    [data-tool='aspect-ratio-calculator'] .ar-box-mini {
+      --maxh: 6rem;
+      border-width: 1.5px;
+    }
+    [data-tool='aspect-ratio-calculator'] .ar-box-label {
+      font-family: var(--font-display);
+      font-size: 1.2rem;
+      color: var(--text);
+      background: var(--bg-raised);
+      padding: 0 0.35rem;
+    }
+    [data-tool='aspect-ratio-calculator'] .ar-formula {
+      margin: var(--s-1) 0 0;
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      overflow-wrap: anywhere;
+    }
+    @media (max-width: 560px) {
+      [data-tool='aspect-ratio-calculator'] .ar-mini-frame {
+        flex-basis: 6rem;
+        height: 4.5rem;
+      }
+      [data-tool='aspect-ratio-calculator'] .ar-box-mini {
+        --maxh: 4.5rem;
+      }
+    }
+  </style>
+</div>
+
+<script src="./client.ts"></script>
