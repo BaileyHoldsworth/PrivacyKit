@@ -27,6 +27,18 @@ const jsonLd = [
   softwareApplicationLd({ name: t.name, description: t.description, slug, jsonLdCategory: t.jsonLdCategory, updated: t.updated }),
   breadcrumbLd(crumbs),
 ];
+// Programmatic reference families that belong to a tool, linked from its aside.
+const REFERENCE: Record<string, { href: string; label: string }[]> = {
+  'timezone-converter': [{ href: '/time/', label: 'Time zone pair pages' }],
+  'cron-parser': [{ href: '/cron/', label: 'Cron expression examples' }],
+  'cron-builder': [{ href: '/cron/', label: 'Cron expression examples' }],
+  'color-converter': [{ href: '/colors/', label: 'Color hex codes' }],
+  'number-base-converter': [{ href: '/convert/', label: 'Number base conversions' }],
+  'password-generator': [{ href: '/password-generator/', label: 'Passwords by length' }],
+  'week-number': [{ href: '/week-numbers/', label: 'Week numbers by year' }],
+  'chmod-calculator': [{ href: '/chmod/', label: 'chmod permissions explained' }],
+};
+const reference = REFERENCE[slug] ?? [];
 // Guides that name this tool in their `tools` list.
 const guides = (await getCollection('guides'))
   .filter((g) => g.data.tools.includes(slug))
@@ -85,6 +97,16 @@ const siblings = (await getCollection('tools'))
 
     <aside class="tool-aside" aria-label="More tools">
       <RelatedTools slugs={t.related} />
+      {reference.length > 0 && (
+        <nav class="aside-block" aria-label="Reference pages">
+          <h2>Reference</h2>
+          <ul class="aside-list">
+            {reference.map((r) => (
+              <li><a href={r.href}>{r.label}</a></li>
+            ))}
+          </ul>
+        </nav>
+      )}
       {guides.length > 0 && (
         <nav class="aside-block" aria-label="Guides">
           <h2>Guides</h2>
