@@ -338,9 +338,11 @@ input[type='search'].pane {
   }
 }
 
+/* Flex rather than grid: the last row's items stretch to fill it, so an odd
+   count never leaves an empty grey cell at phone widths. */
 .stat-row {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  display: flex;
+  flex-wrap: wrap;
   border: 1px solid var(--border);
   border-radius: var(--r-m);
   overflow: hidden;
@@ -352,6 +354,10 @@ input[type='search'].pane {
   background: var(--bg-raised);
   padding: 0.8rem 1rem;
   min-width: 0;
+}
+
+.stat-row > .stat {
+  flex: 1 1 9rem;
 }
 
 /* A lone .stat (not inside a row) still reads as a framed readout. */
