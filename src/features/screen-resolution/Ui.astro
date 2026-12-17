@@ -1,0 +1,107 @@
+<div class="tool" data-tool="screen-resolution">
+  <div class="scr-head" aria-live="polite">
+    <span class="pane-label">Your screen resolution</span>
+    <p id="scr-big" class="scr-big">– × –</p>
+    <p id="scr-big-note" class="field-hint">
+      Physical pixels, worked out from the screen size and the device pixel ratio your browser reports.
+    </p>
+  </div>
+
+  <div class="stat-row" aria-live="polite">
+    <div class="stat"><div class="stat-label">Screen size (CSS pixels)</div><div class="stat-value" id="scr-css">–</div></div>
+    <div class="stat"><div class="stat-label">Physical pixels</div><div class="stat-value" id="scr-physical">–</div></div>
+    <div class="stat"><div class="stat-label">Device pixel ratio</div><div class="stat-value" id="scr-dpr">–</div></div>
+    <div class="stat"><div class="stat-label">Viewport (live)</div><div class="stat-value" id="scr-viewport">–</div></div>
+    <div class="stat"><div class="stat-label">Available area</div><div class="stat-value" id="scr-avail">–</div></div>
+    <div class="stat"><div class="stat-label">Aspect ratio</div><div class="stat-value" id="scr-aspect">–</div></div>
+    <div class="stat"><div class="stat-label">Colour depth</div><div class="stat-value" id="scr-depth">–</div></div>
+    <div class="stat"><div class="stat-label">Orientation</div><div class="stat-value" id="scr-orient">–</div></div>
+  </div>
+
+  <div class="pane-group">
+    <div class="pane-toolbar">
+      <span class="pane-label" id="scr-details-label">Display details</span>
+      <div class="pane-actions">
+        <button id="scr-hz-again" class="btn btn-ghost btn-sm" type="button" disabled>Re-check refresh</button>
+        <button id="scr-copy" class="btn btn-ghost btn-sm" type="button" data-copy-target="#scr-report" disabled>Copy report</button>
+      </div>
+    </div>
+    <ul id="scr-details" class="result-list" aria-labelledby="scr-details-label" aria-live="polite">
+      <li><span>Common name</span><span>–</span></li>
+      <li><span>Display scaling</span><span>–</span></li>
+      <li><span>HDR (dynamic-range)</span><span>–</span></li>
+      <li><span>Colour gamut (color-gamut)</span><span>–</span></li>
+      <li><span>Refresh rate (1-second estimate)</span><span>–</span></li>
+    </ul>
+    <p class="field-hint">
+      Resize the window, zoom, rotate a phone or drag the window to another monitor and every figure updates.
+      Copy report puts a plain-text summary on the clipboard for a support ticket.
+    </p>
+    <pre id="scr-report" hidden></pre>
+  </div>
+</div>
+
+<style>
+  .scr-head {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s-1);
+  }
+
+  .scr-big {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: clamp(2.6rem, 10vw, 4.4rem);
+    font-weight: 450;
+    line-height: 1.02;
+    letter-spacing: -0.025em;
+    font-variant-numeric: tabular-nums;
+    color: var(--text);
+  }
+
+  [data-tool='screen-resolution'] .stat-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  @media (min-width: 48rem) {
+    [data-tool='screen-resolution'] .stat-row {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
+
+  [data-tool='screen-resolution'] .stat-value {
+    font-size: 1.02rem;
+  }
+
+  [data-tool='screen-resolution'] .pane-toolbar {
+    flex-wrap: wrap;
+  }
+
+  [data-tool='screen-resolution'] .pane-actions .btn {
+    white-space: nowrap;
+  }
+
+  /* Rows are built by client.ts, so they sit outside Astro's scoping. */
+  [data-tool='screen-resolution'] :global(.result-list li > span:first-child) {
+    font-family: var(--font-ui);
+    color: var(--text-muted);
+  }
+
+  [data-tool='screen-resolution'] :global(.result-list li > span:last-child) {
+    text-align: right;
+  }
+
+  @media (max-width: 34rem) {
+    [data-tool='screen-resolution'] :global(.result-list li) {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 0.1rem;
+    }
+
+    [data-tool='screen-resolution'] :global(.result-list li > span:last-child) {
+      text-align: left;
+    }
+  }
+</style>
+
+<script src="./client.ts"></script>
