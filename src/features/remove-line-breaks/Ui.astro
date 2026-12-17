@@ -1,0 +1,115 @@
+<div class="tool" data-tool="remove-line-breaks">
+  <div class="pane-group">
+    <div class="pane-toolbar wsp-toolbar">
+      <label class="pane-label" for="wsp-input">Text to clean</label>
+      <div class="pane-actions">
+        <button id="wsp-sample" class="btn btn-ghost btn-sm" type="button">Try a sample</button>
+        <button id="wsp-clear" class="btn btn-ghost btn-sm" type="button">Clear</button>
+      </div>
+    </div>
+    <textarea
+      id="wsp-input"
+      class="pane"
+      rows="8"
+      placeholder="Paste text with broken lines, for example a paragraph copied out of a PDF or an email"
+      spellcheck="false"
+      autocomplete="off"></textarea>
+  </div>
+
+  <div class="field-row">
+    <div class="field wsp-select">
+      <label for="wsp-mode">Line breaks</label>
+      <select id="wsp-mode" class="select">
+        <option value="para" selected>Remove, but keep paragraph breaks</option>
+        <option value="all">Remove all line breaks</option>
+        <option value="keep">Keep line breaks (clean spaces only)</option>
+      </select>
+    </div>
+    <div class="field wsp-select">
+      <label for="wsp-sep">Replace each break with</label>
+      <select id="wsp-sep" class="select">
+        <option value="space" selected>A space</option>
+        <option value="none">Nothing (join directly)</option>
+        <option value="comma">A comma and space</option>
+        <option value="custom">Custom text</option>
+      </select>
+    </div>
+    <div class="field wsp-select" id="wsp-custom-field" hidden>
+      <label for="wsp-custom">Custom separator</label>
+      <input id="wsp-custom" class="pane pane-mono" type="text" value=" | " spellcheck="false" autocomplete="off" />
+    </div>
+  </div>
+
+  <fieldset class="field" style="border:none;padding:0;margin:0">
+    <legend class="field-hint" style="padding:0 0 var(--s-1)">Spaces and invisible characters</legend>
+    <div class="field-row">
+      <label class="checkbox-row"><input type="checkbox" id="wsp-collapse" checked /> Collapse repeated spaces</label>
+      <label class="checkbox-row"><input type="checkbox" id="wsp-trim" checked /> Trim each line</label>
+      <label class="checkbox-row"><input type="checkbox" id="wsp-empty" /> Remove empty lines</label>
+      <label class="checkbox-row"><input type="checkbox" id="wsp-tabs" checked /> Tabs to spaces</label>
+      <label class="checkbox-row"><input type="checkbox" id="wsp-nbsp" checked /> Non-breaking spaces to normal spaces</label>
+      <label class="checkbox-row"><input type="checkbox" id="wsp-zw" checked /> Strip zero-width characters</label>
+      <label class="checkbox-row"><input type="checkbox" id="wsp-hyphen" /> Rejoin words split by a hyphen at a line end</label>
+    </div>
+  </fieldset>
+
+  <p id="wsp-error" class="field-error" role="alert"></p>
+
+  <div class="stat-row" aria-live="polite">
+    <div class="stat">
+      <div class="stat-label">Characters before</div>
+      <div class="stat-value" id="wsp-chars-in">–</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Characters after</div>
+      <div class="stat-value" id="wsp-chars-out">–</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Line breaks before</div>
+      <div class="stat-value" id="wsp-breaks-in">–</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Line breaks after</div>
+      <div class="stat-value" id="wsp-breaks-out">–</div>
+    </div>
+  </div>
+
+  <div class="pane-group">
+    <div class="pane-toolbar wsp-toolbar">
+      <label class="pane-label" for="wsp-output">Cleaned text</label>
+      <div class="pane-actions">
+        <button id="wsp-copy" class="btn btn-ghost btn-sm" type="button" data-copy-target="#wsp-full" disabled>Copy</button>
+        <button id="wsp-download" class="btn btn-ghost btn-sm" type="button" disabled>Download</button>
+      </div>
+    </div>
+    <textarea
+      id="wsp-output"
+      class="pane"
+      rows="8"
+      readonly
+      spellcheck="false"
+      placeholder="The cleaned-up text appears here as you type"></textarea>
+    <p id="wsp-status" class="field-hint" aria-live="polite"></p>
+    <pre id="wsp-full" hidden></pre>
+  </div>
+
+  <style>
+    [data-tool='remove-line-breaks'] .wsp-toolbar {
+      flex-wrap: wrap;
+    }
+    [data-tool='remove-line-breaks'] .wsp-select {
+      flex: 1 1 14rem;
+      min-width: 0;
+    }
+    [data-tool='remove-line-breaks'] .wsp-select[hidden] {
+      display: none;
+    }
+    /* Keeps a multi-megabyte paste from being re-laid-out and repainted
+       every time a stat or option elsewhere in the tool changes. */
+    [data-tool='remove-line-breaks'] textarea {
+      contain: layout paint;
+    }
+  </style>
+</div>
+
+<script src="./client.ts"></script>

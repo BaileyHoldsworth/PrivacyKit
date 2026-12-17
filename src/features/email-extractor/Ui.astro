@@ -1,0 +1,177 @@
+<div class="tool" data-tool="email-extractor">
+  <div class="pane-group">
+    <div class="pane-toolbar exr-toolbar">
+      <label class="pane-label" for="exr-input">Text, HTML or CSV to search</label>
+      <div class="pane-actions">
+        <button id="exr-sample" class="btn btn-ghost btn-sm" type="button">Try a sample</button>
+        <button id="exr-clear" class="btn btn-ghost btn-sm" type="button">Clear</button>
+      </div>
+    </div>
+    <textarea
+      id="exr-input"
+      class="pane pane-mono"
+      rows="8"
+      placeholder="Paste an email thread, a web page's source, a spreadsheet column or any other text"
+      spellcheck="false"
+      autocomplete="off"
+      autocapitalize="off"></textarea>
+    <div
+      id="exr-drop"
+      class="dropzone exr-drop"
+      tabindex="0"
+      role="button"
+      aria-label="Load a text file. Press Enter to browse, or drop a .txt, .csv, .html or .eml file onto this area."
+    >
+      <strong>Or drop a file here</strong>
+      <span class="field-hint">.txt, .csv, .html, .eml, .vcf or .json up to 20 MB, read on this device</span>
+    </div>
+    <p id="exr-file" class="field-hint" aria-live="polite"></p>
+  </div>
+
+  <div class="field-row">
+    <div class="field exr-field">
+      <label for="exr-sort">Order</label>
+      <select id="exr-sort" class="select">
+        <option value="found" selected>As found in the text</option>
+        <option value="az">A to Z</option>
+        <option value="domain">Grouped by domain</option>
+      </select>
+    </div>
+    <div class="field exr-field">
+      <label for="exr-format">Output format</label>
+      <select id="exr-format" class="select">
+        <option value="lines" selected>One per line</option>
+        <option value="comma">Comma-separated</option>
+        <option value="semicolon">Semicolon-separated (Outlook)</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="field-row">
+    <div class="field exr-field">
+      <label for="exr-domains">Filter by domain</label>
+      <input
+        id="exr-domains"
+        class="pane pane-mono"
+        type="text"
+        placeholder="e.g. example.com, uni.edu.au"
+        spellcheck="false"
+        autocomplete="off"
+        autocapitalize="off"
+        aria-describedby="exr-domains-hint"
+      />
+    </div>
+    <div class="field exr-field">
+      <label for="exr-domain-mode">Domains listed above are</label>
+      <select id="exr-domain-mode" class="select">
+        <option value="only" selected>The only ones kept</option>
+        <option value="exclude">Left out</option>
+      </select>
+    </div>
+  </div>
+  <p id="exr-domains-hint" class="field-hint exr-hint">Separate domains with commas or spaces. A domain also covers its subdomains, so example.com includes mail.example.com.</p>
+
+  <fieldset class="field" style="border:none;padding:0;margin:0">
+    <legend class="field-hint" style="padding:0 0 var(--s-1)">Options</legend>
+    <div class="field-row">
+      <label class="checkbox-row"><input type="checkbox" id="exr-dedupe" checked /> Remove duplicates</label>
+      <label class="checkbox-row"><input type="checkbox" id="exr-lower" /> Convert to lowercase</label>
+      <label class="checkbox-row"><input type="checkbox" id="exr-urls-on" /> Also extract URLs</label>
+    </div>
+  </fieldset>
+
+  <p id="exr-error" class="field-error" role="alert"></p>
+
+  <div class="stat-row" aria-live="polite">
+    <div class="stat">
+      <div class="stat-label">Addresses found</div>
+      <div class="stat-value" id="exr-found">–</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">In the list</div>
+      <div class="stat-value" id="exr-listed">–</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Domains</div>
+      <div class="stat-value" id="exr-domain-count">–</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">URLs</div>
+      <div class="stat-value" id="exr-url-count">–</div>
+    </div>
+  </div>
+
+  <div class="pane-group">
+    <div class="pane-toolbar exr-toolbar">
+      <label class="pane-label" for="exr-output">Email addresses</label>
+      <div class="pane-actions">
+        <button id="exr-copy" class="btn btn-ghost btn-sm" type="button" data-copy-target="#exr-full" disabled>Copy</button>
+        <button id="exr-txt" class="btn btn-ghost btn-sm" type="button" aria-label="Download addresses as a .txt file" disabled>.txt</button>
+        <button id="exr-csv" class="btn btn-ghost btn-sm" type="button" aria-label="Download addresses as a .csv file" disabled>.csv</button>
+      </div>
+    </div>
+    <textarea
+      id="exr-output"
+      class="pane pane-mono"
+      rows="8"
+      readonly
+      spellcheck="false"
+      placeholder="Addresses appear here as soon as the text contains any"></textarea>
+    <p id="exr-status" class="field-hint" aria-live="polite"></p>
+    <pre id="exr-full" hidden></pre>
+  </div>
+
+  <div class="pane-group" id="exr-url-group" hidden>
+    <div class="pane-toolbar exr-toolbar">
+      <label class="pane-label" for="exr-url-output">URLs</label>
+      <div class="pane-actions">
+        <button id="exr-url-copy" class="btn btn-ghost btn-sm" type="button" data-copy-target="#exr-url-full">Copy</button>
+        <button id="exr-url-txt" class="btn btn-ghost btn-sm" type="button" aria-label="Download URLs as a .txt file">.txt</button>
+      </div>
+    </div>
+    <textarea id="exr-url-output" class="pane pane-mono" rows="6" readonly spellcheck="false"></textarea>
+    <pre id="exr-url-full" hidden></pre>
+  </div>
+
+  <details id="exr-domains-panel" class="exr-details">
+    <summary>Addresses per domain</summary>
+    <ol id="exr-domain-list" class="result-list" aria-label="Domains with the number of addresses at each"></ol>
+    <p id="exr-domain-empty" class="field-hint">No addresses yet.</p>
+  </details>
+
+  <style>
+    [data-tool='email-extractor'] .exr-toolbar {
+      flex-wrap: wrap;
+    }
+    [data-tool='email-extractor'] .exr-field {
+      flex: 1 1 14rem;
+      min-width: 0;
+    }
+    [data-tool='email-extractor'] .exr-hint {
+      margin-top: calc(var(--s-3) * -1);
+    }
+    [data-tool='email-extractor'] .exr-drop {
+      padding: var(--s-4);
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--s-1) var(--s-3);
+      justify-content: center;
+      align-items: baseline;
+    }
+    [data-tool='email-extractor'] .pane-group[hidden] {
+      display: none;
+    }
+    [data-tool='email-extractor'] .exr-details summary {
+      cursor: pointer;
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: var(--text);
+      margin-bottom: var(--s-2);
+    }
+    [data-tool='email-extractor'] textarea {
+      contain: layout paint;
+    }
+  </style>
+</div>
+
+<script src="./client.ts"></script>
