@@ -1,0 +1,349 @@
+---
+// The example result is laid out at build time with Arial's published widths,
+// so both previews read correctly before the script measures with a canvas.
+import {
+  DEFAULT_BUDGETS as B,
+  DEFAULT_INPUT as I,
+  boldRuns,
+  checks,
+  computePreview,
+  levelClass,
+  levelLabel,
+} from './client';
+
+const p = computePreview(I, B);
+const findings = checks(I, p, B);
+const views = [
+  { v: 'd', label: 'Desktop', crumbs: p.crumbsDesktop, title: p.titleDesktop.text, desc: p.descDesktop.text },
+  { v: 'm', label: 'Mobile', crumbs: p.crumbsMobile, title: p.titleMobile.text, desc: p.descMobile.text },
+];
+---
+
+<div class="tool" data-tool="serp-snippet-preview">
+  <div class="field">
+    <label for="serp-title">Page title</label>
+    <input id="serp-title" class="pane" type="text" value={I.title} autocomplete="off" />
+  </div>
+  <div class="field">
+    <label for="serp-url">URL</label>
+    <input id="serp-url" class="pane pane-mono" type="url" value={I.url} placeholder="https://example.com/page/" autocomplete="off" spellcheck="false" />
+  </div>
+  <div class="field">
+    <label for="serp-desc">Meta description</label>
+    <textarea id="serp-desc" class="pane serp-area" rows="3">{I.description}</textarea>
+  </div>
+  <div class="field-row serp-row">
+    <div class="field serp-cell">
+      <label for="serp-site">Site name</label>
+      <input id="serp-site" class="pane" type="text" value={I.siteName} placeholder="Defaults to the domain" autocomplete="off" />
+    </div>
+    <div class="field serp-cell">
+      <label for="serp-keyword">Target keyword</label>
+      <input id="serp-keyword" class="pane" type="text" value={I.keyword} placeholder="Optional" autocomplete="off" />
+    </div>
+  </div>
+  <div class="field-row serp-row serp-date-row">
+    <label class="checkbox-row"><input id="serp-date-on" type="checkbox" /> Show a date before the description</label>
+    <div class="field serp-cell-sm">
+      <label for="serp-date">Date</label>
+      <input id="serp-date" class="pane" type="date" disabled />
+    </div>
+    <div class="field serp-cell-sm">
+      <label for="serp-date-style">Date style</label>
+      <select id="serp-date-style" class="select" disabled>
+        <option value="dmy" selected>17 Dec 2026</option>
+        <option value="mdy">Dec 17, 2026</option>
+      </select>
+    </div>
+  </div>
+
+  {
+    views.map((view) => (
+      <div class="pane-group">
+        <div class="pane-toolbar">
+          <span class="pane-label" id={`serp-${view.v}-label`}>{view.label} result</span>
+          {view.v === 'd' && (
+            <div class="pane-actions">
+              <button id="serp-copy" class="btn btn-ghost btn-sm" type="button">Copy as text</button>
+            </div>
+          )}
+        </div>
+        <div
+          class={`serp-frame serp-frame-${view.v}`}
+          role="region"
+          aria-labelledby={`serp-${view.v}-label`}
+          tabindex={view.v === 'd' ? '0' : undefined}
+        >
+          <div class={`serp-result serp-${view.v}`} aria-live="polite">
+            <div class="serp-head">
+              <span class="serp-fav" id={`serp-${view.v}-fav`} aria-hidden="true">{p.initial}</span>
+              <span class="serp-source">
+                <span class="serp-site" id={`serp-${view.v}-site`}>{p.siteName}</span>
+                <span class="serp-crumbs" id={`serp-${view.v}-crumbs`}>
+                  {view.crumbs.map((c, i) => (
+                    <>
+                      {i > 0 && <span class="serp-sep" aria-hidden="true" />}
+                      <span>{c}</span>
+                    </>
+                  ))}
+                </span>
+              </span>
+            </div>
+            <p class="serp-title" id={`serp-${view.v}-title`}>{view.title}</p>
+            <p class="serp-desc" id={`serp-${view.v}-desc`}>
+              {boldRuns(view.desc, I.keyword).map((r) => (r.b ? <b>{r.t}</b> : r.t))}
+            </p>
+          </div>
+        </div>
+      </div>
+    ))
+  }
+
+  <div class="stat-row" aria-live="polite">
+    <div class="stat">
+      <div class="stat-label">Title width (limit <span id="serp-s-title-limit">{B.titleDesktop}</span>)</div>
+      <div class="stat-value" id="serp-s-title-px">{Math.round(p.titleDesktop.width)} px</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Title characters</div>
+      <div class="stat-value" id="serp-s-title">{p.titleChars}</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Description width (limits <span id="serp-s-desc-limit">{B.descDesktop} / {B.descMobile}</span>)</div>
+      <div class="stat-value" id="serp-s-desc-px">{Math.round(p.descDesktop.width)} px</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Description characters</div>
+      <div class="stat-value" id="serp-s-desc">{p.descChars}</div>
+    </div>
+  </div>
+
+  <div class="pane-group">
+    <span class="pane-label" id="serp-findings-label">Checks</span>
+    <ul id="serp-findings" class="result-list serp-findings" aria-labelledby="serp-findings-label" aria-live="polite">
+      {
+        findings.map((f) => (
+          <li>
+            <span class={levelClass(f.level)}>{levelLabel(f.level)}</span>
+            <span class="serp-msg">{f.text}</span>
+          </li>
+        ))
+      }
+    </ul>
+    <p id="serp-findings-none" class="field-hint" hidden={findings.length > 0}>Nothing to flag: both previews show the full title and description.</p>
+  </div>
+
+  <details class="serp-limits">
+    <summary>Assumptions and limits</summary>
+    <p class="field-hint">
+      Text is measured in Arial on a canvas: titles at 20 px, descriptions at 14 px. A result is cut at the last whole word
+      that fits, followed by " ...". A date counts against the description budget. Google does not publish these figures
+      and changes its layout, so adjust them if you see results cut elsewhere.
+    </p>
+    <div class="field-row">
+      <div class="field serp-cell-sm">
+        <label for="serp-b-title-d">Desktop title (px)</label>
+        <input id="serp-b-title-d" class="pane pane-mono" type="number" min="100" max="3000" step="10" value={B.titleDesktop} />
+      </div>
+      <div class="field serp-cell-sm">
+        <label for="serp-b-desc-d">Desktop description (px)</label>
+        <input id="serp-b-desc-d" class="pane pane-mono" type="number" min="100" max="3000" step="10" value={B.descDesktop} />
+      </div>
+      <div class="field serp-cell-sm">
+        <label for="serp-b-title-m">Mobile title (px)</label>
+        <input id="serp-b-title-m" class="pane pane-mono" type="number" min="100" max="3000" step="10" value={B.titleMobile} />
+      </div>
+      <div class="field serp-cell-sm">
+        <label for="serp-b-desc-m">Mobile description (px)</label>
+        <input id="serp-b-desc-m" class="pane pane-mono" type="number" min="100" max="3000" step="10" value={B.descMobile} />
+      </div>
+    </div>
+    <button id="serp-b-reset" class="btn btn-ghost btn-sm" type="button">Restore defaults</button>
+  </details>
+  <p id="serp-font-note" class="field-hint" aria-live="polite"></p>
+
+  <style is:global>
+    [data-tool='serp-snippet-preview'] .serp-area {
+      min-height: 4.5rem;
+      field-sizing: content;
+      max-height: 14rem;
+    }
+    [data-tool='serp-snippet-preview'] .serp-row {
+      align-items: start;
+      gap: var(--s-3) var(--s-4);
+    }
+    [data-tool='serp-snippet-preview'] .serp-date-row {
+      align-items: start;
+    }
+    [data-tool='serp-snippet-preview'] .serp-date-row .checkbox-row {
+      flex: 1 1 100%;
+    }
+    [data-tool='serp-snippet-preview'] .serp-cell {
+      flex: 1 1 14rem;
+      min-width: 0;
+    }
+    [data-tool='serp-snippet-preview'] .serp-cell-sm {
+      flex: 1 1 9rem;
+      min-width: 0;
+    }
+    [data-tool='serp-snippet-preview'] .serp-cell-sm .pane,
+    [data-tool='serp-snippet-preview'] .serp-cell-sm .select {
+      width: 100%;
+    }
+
+    /* The previews imitate Google's own result styling, so they use its
+       colours and Arial rather than the site's tokens. */
+    [data-tool='serp-snippet-preview'] .serp-frame {
+      --g-bg: #ffffff;
+      --g-site: #202124;
+      --g-url: #4d5156;
+      --g-title: #1a0dab;
+      --g-text: #474747;
+      --g-muted: #70757a;
+      --g-fav: #f1f3f4;
+      --g-line: #dadce0;
+      background: var(--g-bg);
+      border: 1px solid var(--border);
+      border-radius: var(--r-m);
+      padding: 18px 20px;
+      overflow-x: auto;
+    }
+    :root[data-theme='dark'] [data-tool='serp-snippet-preview'] .serp-frame {
+      --g-bg: #1f1f1f;
+      --g-site: #dadce0;
+      --g-url: #bdc1c6;
+      --g-title: #99c3ff;
+      --g-text: #bfbfbf;
+      --g-muted: #9aa0a6;
+      --g-fav: #303134;
+      --g-line: #3c4043;
+    }
+    [data-tool='serp-snippet-preview'] .serp-frame:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+    [data-tool='serp-snippet-preview'] .serp-result {
+      font-family: Arial, sans-serif;
+      color: var(--g-text);
+    }
+    [data-tool='serp-snippet-preview'] .serp-d {
+      width: 600px;
+    }
+    [data-tool='serp-snippet-preview'] .serp-frame-m {
+      max-width: 400px;
+      padding: 12px;
+      background: var(--g-fav);
+    }
+    [data-tool='serp-snippet-preview'] .serp-m {
+      background: var(--g-bg);
+      border-radius: 16px;
+      padding: 14px 16px 12px;
+      max-width: 360px;
+    }
+    [data-tool='serp-snippet-preview'] .serp-head {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+    [data-tool='serp-snippet-preview'] .serp-fav {
+      flex-shrink: 0;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: var(--g-fav);
+      border: 1px solid var(--g-line);
+      display: grid;
+      place-items: center;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--g-url);
+    }
+    [data-tool='serp-snippet-preview'] .serp-source {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+    [data-tool='serp-snippet-preview'] .serp-site {
+      font-size: 14px;
+      line-height: 20px;
+      color: var(--g-site);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    [data-tool='serp-snippet-preview'] .serp-crumbs {
+      font-size: 12px;
+      line-height: 18px;
+      color: var(--g-url);
+      white-space: nowrap;
+      overflow: hidden;
+    }
+    /* Google separates breadcrumb parts with a single angle quote. */
+    [data-tool='serp-snippet-preview'] .serp-sep::before {
+      content: '\00a0\203a\00a0';
+    }
+    [data-tool='serp-snippet-preview'] .serp-title {
+      margin: 6px 0 4px;
+      font-size: 20px;
+      line-height: 26px;
+      font-weight: 400;
+      color: var(--g-title);
+    }
+    [data-tool='serp-snippet-preview'] .serp-d .serp-title {
+      white-space: nowrap;
+      overflow: hidden;
+    }
+    [data-tool='serp-snippet-preview'] .serp-desc {
+      margin: 0;
+      font-size: 14px;
+      line-height: 22px;
+      color: var(--g-text);
+      overflow-wrap: anywhere;
+    }
+    [data-tool='serp-snippet-preview'] .serp-desc b {
+      font-weight: 700;
+    }
+    [data-tool='serp-snippet-preview'] .serp-date {
+      color: var(--g-muted);
+    }
+    /* Google's own separator between the date and the snippet. */
+    [data-tool='serp-snippet-preview'] .serp-date::after {
+      content: '\00a0\2014\00a0';
+    }
+    [data-tool='serp-snippet-preview'] .serp-empty {
+      font-style: italic;
+      color: var(--g-muted);
+    }
+    [data-tool='serp-snippet-preview'] .serp-findings li {
+      justify-content: flex-start;
+      align-items: baseline;
+      font-family: var(--font-ui);
+      font-size: 0.88rem;
+      color: var(--text-body);
+    }
+    [data-tool='serp-snippet-preview'] .serp-findings .badge {
+      flex-shrink: 0;
+      min-width: 4.4rem;
+      justify-content: center;
+    }
+    [data-tool='serp-snippet-preview'] .serp-limits {
+      border-top: 1px solid var(--border);
+      padding-top: var(--s-3);
+      display: flex;
+      flex-direction: column;
+      gap: var(--s-3);
+    }
+    [data-tool='serp-snippet-preview'] .serp-limits summary {
+      cursor: pointer;
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: var(--text);
+    }
+    [data-tool='serp-snippet-preview'] .serp-limits[open] > * + * {
+      margin-top: var(--s-3);
+    }
+  </style>
+</div>
+
+<script src="./client.ts"></script>
