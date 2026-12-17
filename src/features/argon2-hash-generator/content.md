@@ -21,6 +21,8 @@ related:
   - password-generator
   - password-strength-checker
   - key-generator
+  - hash-identifier
+  - htpasswd-generator
 privacy: local
 affiliateGroup: passwords
 popular: false
