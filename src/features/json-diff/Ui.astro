@@ -1,0 +1,248 @@
+<div class="tool" data-tool="json-diff">
+  <div class="jdf-columns">
+    <div class="pane-group">
+      <div class="pane-toolbar">
+        <label class="pane-label" for="jdf-left">Original JSON</label>
+        <div class="pane-actions">
+          <button id="jdf-sample" class="btn btn-ghost btn-sm" type="button">Sample</button>
+          <button id="jdf-clear" class="btn btn-ghost btn-sm" type="button">Clear both</button>
+        </div>
+      </div>
+      <textarea
+        id="jdf-left"
+        class="pane pane-mono"
+        rows="11"
+        placeholder='The earlier version, e.g. {"plan": "basic", "seats": 4}'
+        spellcheck="false"
+        autocomplete="off"
+        autocapitalize="off"
+      ></textarea>
+      <p id="jdf-left-error" class="field-error" aria-live="polite"></p>
+    </div>
+    <div class="pane-group">
+      <div class="pane-toolbar">
+        <label class="pane-label" for="jdf-right">Changed JSON</label>
+        <div class="pane-actions">
+          <button id="jdf-swap" class="btn btn-ghost btn-sm" type="button">Swap sides</button>
+        </div>
+      </div>
+      <textarea
+        id="jdf-right"
+        class="pane pane-mono"
+        rows="11"
+        placeholder='The newer version, e.g. {"seats": 6, "plan": "basic"}'
+        spellcheck="false"
+        autocomplete="off"
+        autocapitalize="off"
+      ></textarea>
+      <p id="jdf-right-error" class="field-error" aria-live="polite"></p>
+    </div>
+  </div>
+
+  <div class="field-row">
+    <label class="checkbox-row"><input type="checkbox" id="jdf-ignore-order" /> Ignore array order</label>
+    <label class="checkbox-row"><input type="checkbox" id="jdf-show-all" /> Show unchanged lines</label>
+  </div>
+
+  <div class="action-row">
+    <button id="jdf-compare" class="btn btn-primary" type="button">Compare</button>
+    <span id="jdf-status" class="badge" hidden aria-live="polite"></span>
+  </div>
+  <p id="jdf-hint" class="field-hint" aria-live="polite">
+    Results update as you type. Key order and whitespace are ignored; only the data is compared.
+  </p>
+
+  <div class="stat-row" aria-live="polite">
+    <div class="stat">
+      <div class="stat-label">Added</div>
+      <div class="stat-value" id="jdf-stat-added">–</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Removed</div>
+      <div class="stat-value" id="jdf-stat-removed">–</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Changed</div>
+      <div class="stat-value" id="jdf-stat-changed">–</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Unchanged values</div>
+      <div class="stat-value" id="jdf-stat-same">–</div>
+    </div>
+  </div>
+
+  <div class="pane-group">
+    <div class="pane-toolbar">
+      <span class="pane-label" id="jdf-list-label">Differences by path</span>
+      <div class="pane-actions">
+        <button id="jdf-copy" class="btn btn-ghost btn-sm" type="button">Copy list</button>
+        <button id="jdf-patch" class="btn btn-ghost btn-sm" type="button">JSON Patch</button>
+      </div>
+    </div>
+    <div id="jdf-list-wrap" class="pane jdf-list-wrap" role="region" aria-labelledby="jdf-list-label" tabindex="0">
+      <p id="jdf-list-empty" class="jdf-placeholder">Paste two JSON documents to list every added, removed and changed path.</p>
+      <ol id="jdf-list" class="jdf-list" hidden></ol>
+    </div>
+  </div>
+
+  <div class="pane-group">
+    <div class="pane-toolbar">
+      <span class="pane-label" id="jdf-sbs-label">Side by side (keys sorted)</span>
+    </div>
+    <div id="jdf-sbs" class="pane pane-mono jdf-sbs" role="region" aria-labelledby="jdf-sbs-label" tabindex="0">
+      <p class="jdf-placeholder">Both documents appear here with keys in the same order, removed lines marked on the left and added lines on the right.</p>
+    </div>
+  </div>
+</div>
+
+{/* is:global because client.ts builds the list and table at runtime, so
+    Astro's scope attribute never reaches them. Every selector is prefixed
+    with the tool root. Tokens only. */}
+<style is:global>
+  [data-tool='json-diff'] .jdf-columns {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--s-4);
+  }
+
+  @media (max-width: 720px) {
+    [data-tool='json-diff'] .jdf-columns {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  [data-tool='json-diff'] .jdf-placeholder {
+    color: var(--text-faint);
+    margin: 0;
+  }
+
+  [data-tool='json-diff'] .jdf-list-wrap {
+    max-height: 26rem;
+    overflow-y: auto;
+    padding: 0;
+  }
+
+  [data-tool='json-diff'] .jdf-list-wrap > .jdf-placeholder {
+    padding: 0.65rem 0.8rem;
+  }
+
+  [data-tool='json-diff'] .jdf-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  [data-tool='json-diff'] .jdf-list li {
+    padding: 0.55rem 0.8rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+  }
+
+  [data-tool='json-diff'] .jdf-list li + li {
+    border-top: 1px solid var(--border);
+  }
+
+  [data-tool='json-diff'] .jdf-head {
+    display: flex;
+    align-items: baseline;
+    gap: var(--s-2);
+    min-width: 0;
+  }
+
+  [data-tool='json-diff'] .jdf-path {
+    font-family: var(--font-mono);
+    font-size: 0.86rem;
+    color: var(--text);
+    overflow-wrap: anywhere;
+  }
+
+  [data-tool='json-diff'] .jdf-val {
+    font-family: var(--font-mono);
+    font-size: 0.82rem;
+    overflow-wrap: anywhere;
+    color: var(--text-body);
+  }
+
+  [data-tool='json-diff'] .jdf-val .jdf-k {
+    font-family: var(--font-ui);
+    color: var(--text-faint);
+    margin-right: 0.4em;
+  }
+
+  [data-tool='json-diff'] .jdf-val-old {
+    color: var(--danger);
+  }
+
+  [data-tool='json-diff'] .jdf-val-new {
+    color: var(--ok);
+  }
+
+  [data-tool='json-diff'] .jdf-sbs {
+    max-height: 32rem;
+    overflow: auto;
+    padding: 0;
+    font-size: 0.8rem;
+  }
+
+  [data-tool='json-diff'] .jdf-sbs > .jdf-placeholder {
+    padding: 0.65rem 0.8rem;
+    font-family: var(--font-ui);
+    font-size: 0.88rem;
+  }
+
+  [data-tool='json-diff'] .jdf-table {
+    width: 100%;
+    min-width: 36rem;
+    border-collapse: collapse;
+    table-layout: fixed;
+  }
+
+  [data-tool='json-diff'] .jdf-table th {
+    position: sticky;
+    top: 0;
+    background: var(--bg-raised);
+    font-family: var(--font-ui);
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--text-muted);
+    text-align: left;
+    padding: 0.35rem 0.6rem;
+    border-bottom: 1px solid var(--border);
+  }
+
+  [data-tool='json-diff'] .jdf-table td {
+    padding: 0 0.6rem;
+    vertical-align: top;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
+  [data-tool='json-diff'] .jdf-table .jdf-ln {
+    width: 3.2rem;
+    text-align: right;
+    color: var(--text-faint);
+    user-select: none;
+  }
+
+  [data-tool='json-diff'] .jdf-table .jdf-del {
+    background: var(--danger-subtle);
+    color: var(--danger);
+  }
+
+  [data-tool='json-diff'] .jdf-table .jdf-ins {
+    background: var(--ok-subtle);
+    color: var(--ok);
+  }
+
+  [data-tool='json-diff'] .jdf-table .jdf-gap td {
+    color: var(--text-faint);
+    font-family: var(--font-ui);
+    font-size: 0.78rem;
+    padding: 0.2rem 0.6rem;
+    background: var(--bg-inset);
+    border-block: 1px solid var(--border);
+  }
+</style>
+
+<script src="./client.ts"></script>
