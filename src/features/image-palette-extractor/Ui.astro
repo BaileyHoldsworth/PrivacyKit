@@ -1,0 +1,235 @@
+<div class="tool" data-tool="image-palette-extractor">
+  <div class="ipe-stack">
+    <div
+      id="ipe-dropzone"
+      class="dropzone ipe-drop"
+      tabindex="0"
+      role="button"
+      aria-label="Choose an image to extract colours from. Press Enter to browse, drag and drop a file onto this area, or paste an image."
+    >
+      <strong>Drop an image here, click to browse, or paste one</strong><br />
+      <span class="field-hint">JPEG, PNG, WebP, GIF, BMP, AVIF or SVG · up to 50 MB · analysed on this device, never uploaded</span>
+    </div>
+    <p id="ipe-load-error" class="field-error" role="alert"></p>
+  </div>
+
+  <div class="ipe-top">
+    <figure class="ipe-figure">
+      <canvas id="ipe-canvas" class="ipe-canvas" role="img" aria-label="The image being analysed"></canvas>
+      <figcaption id="ipe-caption" class="field-hint">Built-in sample: a flat-colour beach scene. Open your own image to replace it.</figcaption>
+    </figure>
+
+    <div class="ipe-controls">
+      <div class="field">
+        <label for="ipe-count">Colours: <span id="ipe-count-value" class="range-value">6</span></label>
+        <div class="range-row">
+          <input id="ipe-count" type="range" min="3" max="12" step="1" value="6" />
+        </div>
+      </div>
+      <div class="field">
+        <label for="ipe-method">Method</label>
+        <select id="ipe-method" class="select" aria-describedby="ipe-method-hint">
+          <option value="median" selected>Median cut (fast, stable)</option>
+          <option value="kmeans">K-means (refined, closer averages)</option>
+        </select>
+        <span id="ipe-method-hint" class="field-hint">Both run on a copy shrunk to at most 256 pixels across, and give the same answer every time.</span>
+      </div>
+      <div class="field">
+        <label for="ipe-sort">Order</label>
+        <select id="ipe-sort" class="select">
+          <option value="share" selected>Largest share first</option>
+          <option value="hue">By hue</option>
+          <option value="light">Dark to light</option>
+        </select>
+      </div>
+      <p class="field-hint">
+        Need the colour of one exact pixel instead? The <a href="/tools/image-color-picker/">image colour picker</a> reads any point under
+        a magnifier.
+      </p>
+    </div>
+  </div>
+
+  <section class="ipe-stack" aria-labelledby="ipe-result-label">
+    <div class="pane-toolbar">
+      <h2 id="ipe-result-label" class="pane-label ipe-heading">Palette</h2>
+      <span id="ipe-status" class="field-hint" aria-live="polite"></span>
+    </div>
+    <div id="ipe-bar" class="ipe-bar" role="img" aria-label="Share of the image covered by each colour"></div>
+    <ul id="ipe-swatches" class="ipe-swatches" aria-live="polite"></ul>
+    <p class="field-hint">Select a colour block to copy its HEX code, or use the buttons beside each value.</p>
+  </section>
+
+  <div class="pane-group">
+    <div class="pane-toolbar">
+      <label for="ipe-export" class="pane-label">Export</label>
+      <span class="pane-actions">
+        <select id="ipe-format" class="select ipe-format" aria-label="Export format">
+          <option value="css" selected>CSS variables</option>
+          <option value="scss">SCSS variables</option>
+          <option value="json">JSON</option>
+          <option value="txt">Plain HEX list</option>
+        </select>
+      </span>
+    </div>
+    <textarea id="ipe-export" class="pane pane-mono ipe-export" readonly spellcheck="false" aria-live="polite"></textarea>
+    <div class="action-row">
+      <button class="btn btn-sm" type="button" data-copy-target="#ipe-export">Copy</button>
+      <button id="ipe-download" class="btn btn-sm" type="button">Download file</button>
+    </div>
+  </div>
+</div>
+
+<style>
+  .ipe-stack {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s-2);
+  }
+
+  .ipe-stack > .field-error:empty {
+    min-height: 0;
+  }
+
+  .ipe-drop {
+    padding: var(--s-5) var(--s-4);
+  }
+
+  .ipe-heading {
+    margin: 0;
+    font-family: var(--font-ui);
+  }
+
+  .ipe-top {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--s-5);
+  }
+
+  @media (min-width: 720px) {
+    .ipe-top {
+      grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+      align-items: start;
+    }
+  }
+
+  .ipe-figure {
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--s-2);
+    min-width: 0;
+  }
+
+  .ipe-canvas {
+    display: block;
+    max-width: 100%;
+    max-height: 22rem;
+    width: auto;
+    height: auto;
+    border-radius: var(--r-m);
+    border: 1px solid var(--border);
+    background-color: var(--bg-inset);
+    background-image: repeating-conic-gradient(var(--bg-inset) 0% 25%, var(--border) 0% 50%);
+    background-size: 16px 16px;
+  }
+
+  .ipe-controls {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s-4);
+    min-width: 0;
+  }
+
+  .field,
+  .select {
+    max-width: 100%;
+    min-width: 0;
+  }
+
+  .ipe-format {
+    padding-block: 0.28rem;
+    font-size: 0.84rem;
+  }
+
+  /* The proportion bar: one segment per colour, widths set from shares. */
+  .ipe-bar {
+    display: flex;
+    height: 2.5rem;
+    border-radius: var(--r-m);
+    overflow: hidden;
+    border: 1px solid var(--border-strong);
+    background: var(--bg-inset);
+  }
+
+  .ipe-bar :global(span) {
+    display: block;
+    min-width: 2px;
+  }
+
+  .ipe-swatches {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(15.5rem, 1fr));
+    gap: var(--s-3);
+  }
+
+  .ipe-swatches :global(li) {
+    display: flex;
+    flex-direction: column;
+    border: 1px solid var(--border);
+    border-radius: var(--r-m);
+    background: var(--bg-inset);
+    overflow: hidden;
+  }
+
+  .ipe-swatches :global(.ipe-chip) {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: var(--s-2);
+    height: 3.25rem;
+    padding: var(--s-2) var(--s-3);
+    border: none;
+    border-bottom: 1px solid var(--border);
+    font: inherit;
+    font-family: var(--font-mono);
+    font-size: 0.95rem;
+    font-weight: 600;
+    text-align: left;
+    cursor: copy;
+  }
+
+  .ipe-swatches :global(.ipe-chip:focus-visible) {
+    outline: 2px solid var(--accent);
+    outline-offset: -4px;
+  }
+
+  .ipe-swatches :global(.ipe-values) {
+    display: flex;
+    flex-direction: column;
+    padding: var(--s-1) var(--s-2);
+  }
+
+  .ipe-swatches :global(.ipe-value) {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--s-2);
+    padding: 0.2rem 0.25rem;
+    font-size: 0.85rem;
+  }
+
+  .ipe-swatches :global(.ipe-value code) {
+    font-family: var(--font-mono);
+    color: var(--text-body);
+    overflow-wrap: anywhere;
+  }
+
+  .ipe-export {
+    min-height: 9rem;
+  }
+</style>
+
+<script src="./client.ts"></script>

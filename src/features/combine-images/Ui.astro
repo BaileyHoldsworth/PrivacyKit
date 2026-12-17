@@ -1,0 +1,289 @@
+<div class="tool" data-tool="combine-images">
+  <div class="cmb-stack">
+    <div
+      id="cmb-dropzone"
+      class="dropzone"
+      tabindex="0"
+      role="button"
+      aria-label="Choose images to combine. Press Enter to browse, drag and drop files onto this area, or paste an image."
+    >
+      <strong>Drop two or more images here, click to browse, or paste</strong><br />
+      <span class="field-hint">JPEG, PNG, WebP, GIF, BMP or AVIF · up to 30 images, 50 MB each · joined on this device, never uploaded</span>
+    </div>
+    <p id="cmb-load-error" class="field-error" role="alert"></p>
+  </div>
+
+  <section class="cmb-stack" aria-labelledby="cmb-order-label">
+    <div class="pane-toolbar">
+      <h2 id="cmb-order-label" class="pane-label cmb-heading">Order</h2>
+      <span class="pane-actions">
+        <button id="cmb-reverse" class="btn btn-ghost btn-sm" type="button" disabled>Reverse order</button>
+        <button id="cmb-clear" class="btn btn-ghost btn-sm" type="button" disabled>Clear all</button>
+      </span>
+    </div>
+    <ol id="cmb-list" class="result-list cmb-list" aria-describedby="cmb-order-hint"></ol>
+    <p id="cmb-order-hint" class="field-hint">
+      Images are joined in this order: left to right, top to bottom, or row by row in a grid. Drag a row by its handle, or use Move up
+      and Move down.
+    </p>
+    <p id="cmb-live" class="cmb-sr" aria-live="polite"></p>
+  </section>
+
+  <div class="field-row">
+    <div class="field">
+      <label for="cmb-layout">Layout</label>
+      <select id="cmb-layout" class="select">
+        <option value="horizontal" selected>Side by side (horizontal)</option>
+        <option value="vertical">Stacked (vertical)</option>
+        <option value="grid">Grid</option>
+      </select>
+    </div>
+    <div class="field" id="cmb-cols-group" hidden>
+      <label for="cmb-cols">Columns</label>
+      <input id="cmb-cols" class="pane cmb-num" type="number" min="1" max="10" step="1" value="2" inputmode="numeric" />
+    </div>
+    <div class="field">
+      <label for="cmb-match" id="cmb-match-label">Make sizes match</label>
+      <select id="cmb-match" class="select">
+        <option value="min" selected>Shortest height, no enlarging</option>
+        <option value="max">Tallest height</option>
+        <option value="none">Keep original sizes</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="cmb-align">Alignment</label>
+      <select id="cmb-align" class="select">
+        <option value="start">Top</option>
+        <option value="center" selected>Centre</option>
+        <option value="end">Bottom</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="field-row">
+    <div class="field cmb-grow">
+      <label for="cmb-gap">Spacing: <span id="cmb-gap-value" class="range-value">0 px</span></label>
+      <div class="range-row">
+        <input id="cmb-gap" type="range" min="0" max="200" step="2" value="0" />
+      </div>
+    </div>
+    <label class="checkbox-row cmb-check"><input type="checkbox" id="cmb-outer" /> Spacing around the outside too</label>
+  </div>
+
+  <div class="field-row">
+    <div class="field">
+      <label for="cmb-bg-mode">Background</label>
+      <select id="cmb-bg-mode" class="select">
+        <option value="colour" selected>Solid colour</option>
+        <option value="transparent">Transparent (PNG only)</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="cmb-bg">Colour</label>
+      <input id="cmb-bg" class="cmb-colour" type="color" value="#ffffff" />
+    </div>
+    <div class="field">
+      <label for="cmb-limit">Longest side</label>
+      <select id="cmb-limit" class="select">
+        <option value="0" selected>Full size</option>
+        <option value="4096">At most 4096 px</option>
+        <option value="2048">At most 2048 px</option>
+        <option value="1080">At most 1080 px</option>
+      </select>
+    </div>
+  </div>
+
+  <div id="cmb-stage" class="cmb-stage">
+    <p id="cmb-empty" class="field-hint cmb-empty">Add images and the combined picture previews here.</p>
+    <canvas id="cmb-canvas" class="cmb-canvas" role="img" aria-label="Preview of the combined image" hidden></canvas>
+  </div>
+
+  <div class="stat-row" aria-live="polite">
+    <div class="stat">
+      <div class="stat-label">Output size</div>
+      <div class="stat-value" id="cmb-out-size">–</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Megapixels</div>
+      <div class="stat-value" id="cmb-mp">–</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Images</div>
+      <div class="stat-value" id="cmb-count">0</div>
+    </div>
+  </div>
+  <p id="cmb-size-note" class="field-hint" aria-live="polite">
+    The result is capped at 16,384 px per side and 100 megapixels; anything larger is scaled down to fit, and this line says by how much.
+  </p>
+
+  <div class="field-row">
+    <div class="field">
+      <label for="cmb-format">Save as</label>
+      <select id="cmb-format" class="select">
+        <option value="image/png" selected>PNG (lossless)</option>
+        <option value="image/jpeg">JPEG</option>
+      </select>
+    </div>
+    <div class="field cmb-grow">
+      <label for="cmb-quality">JPEG quality: <span id="cmb-quality-value" class="range-value">0.90</span></label>
+      <div class="range-row">
+        <input id="cmb-quality" type="range" min="0.4" max="1" step="0.01" value="0.9" disabled />
+      </div>
+    </div>
+  </div>
+
+  <div class="cmb-stack">
+    <div class="action-row">
+      <button id="cmb-download" class="btn btn-primary" type="button" disabled>Download combined image</button>
+    </div>
+    <p id="cmb-status" class="field-hint" aria-live="polite">Add at least two images to combine them.</p>
+    <p id="cmb-error" class="field-error" role="alert"></p>
+  </div>
+</div>
+
+<style>
+  .cmb-stack {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s-2);
+  }
+
+  .cmb-stack > .field-error:empty {
+    min-height: 0;
+  }
+
+  .cmb-heading {
+    margin: 0;
+    font-family: var(--font-ui);
+  }
+
+  .cmb-sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .cmb-grow {
+    flex: 1 1 14rem;
+  }
+
+  .cmb-check {
+    padding-bottom: 0.5rem;
+  }
+
+  .field,
+  .select {
+    max-width: 100%;
+    min-width: 0;
+  }
+
+  .cmb-num {
+    width: 6rem;
+  }
+
+  .cmb-colour {
+    width: 3.5rem;
+    height: 2.4rem;
+    padding: 2px;
+    border: 1px solid var(--border);
+    border-radius: var(--r-s);
+    background: var(--bg-inset);
+    cursor: pointer;
+  }
+
+  .cmb-colour:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
+  .cmb-list {
+    margin: 0;
+  }
+
+  /* Rows are created by client.ts, so they need :global to be styled. */
+  .cmb-list :global(li) {
+    gap: var(--s-2);
+    font-family: var(--font-ui);
+    flex-wrap: wrap;
+    touch-action: auto;
+  }
+
+  .cmb-list :global(li.is-dragging) {
+    background: var(--accent-subtle);
+    box-shadow: inset 3px 0 0 var(--accent);
+  }
+
+  .cmb-list :global(.cmb-handle) {
+    flex: none;
+    width: 1.75rem;
+    align-self: stretch;
+    display: grid;
+    place-items: center;
+    border: none;
+    background: none;
+    color: var(--text-faint);
+    cursor: grab;
+    touch-action: none;
+    border-radius: var(--r-s);
+    font-size: 1.1rem;
+    line-height: 1;
+  }
+
+  .cmb-list :global(.cmb-handle:hover) {
+    color: var(--text);
+    background: var(--bg-raised);
+  }
+
+  .cmb-list :global(.cmb-thumb) {
+    flex: none;
+    width: 3rem;
+    height: 3rem;
+    object-fit: cover;
+    border-radius: var(--r-s);
+    border: 1px solid var(--border);
+    background: var(--bg-raised);
+  }
+
+  .cmb-list :global(.cmb-meta) {
+    flex: 1 1 8rem;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.1rem;
+  }
+
+  .cmb-list :global(.cmb-actions) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-1);
+  }
+
+  .cmb-stage {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 12rem;
+    padding: var(--s-3);
+    background-color: var(--bg-inset);
+    background-image: repeating-conic-gradient(var(--bg-inset) 0% 25%, var(--border) 0% 50%);
+    background-size: 16px 16px;
+    border: 1px solid var(--border);
+    border-radius: var(--r-m);
+    overflow: hidden;
+  }
+
+  .cmb-empty {
+    max-width: 40ch;
+    text-align: center;
+  }
+
+  .cmb-canvas {
+    display: block;
+    max-width: 100%;
+  }
+</style>
+
+<script src="./client.ts"></script>
