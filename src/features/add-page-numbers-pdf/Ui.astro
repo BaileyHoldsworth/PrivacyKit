@@ -1,0 +1,262 @@
+<div class="tool" data-tool="add-page-numbers-pdf">
+  <div
+    id="pnum-dropzone"
+    class="dropzone"
+    tabindex="0"
+    role="button"
+    aria-label="Choose a PDF to number. Press Enter to browse, or drag and drop one PDF onto this area."
+  >
+    <strong id="pnum-drop-title">Drop a PDF here or click to browse</strong><br />
+    <span class="field-hint">One file at a time, up to 200 MB. Numbers are stamped on this device.</span>
+  </div>
+
+  <div class="stat-row" aria-live="polite">
+    <div class="stat pnum-stat-file">
+      <div class="stat-label">File</div>
+      <div class="stat-value pnum-stat-name" id="pnum-stat-name">–</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Pages</div>
+      <div class="stat-value" id="pnum-stat-pages">–</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Numbers printed</div>
+      <div class="stat-value" id="pnum-stat-range">–</div>
+    </div>
+  </div>
+
+  <p id="pnum-error" class="field-error pnum-error" role="alert"></p>
+
+  <div class="pnum-layout">
+    <div class="pnum-options">
+      <fieldset class="pnum-pos">
+        <legend class="pane-label">Position</legend>
+        <div class="pnum-pos-grid">
+          <label class="checkbox-row"><input type="radio" name="pnum-pos" value="tl" /> <span class="visually-hidden">Top</span> Left</label>
+          <label class="checkbox-row"><input type="radio" name="pnum-pos" value="tc" /> <span class="visually-hidden">Top</span> Centre</label>
+          <label class="checkbox-row"><input type="radio" name="pnum-pos" value="tr" /> <span class="visually-hidden">Top</span> Right</label>
+          <label class="checkbox-row"><input type="radio" name="pnum-pos" value="bl" /> <span class="visually-hidden">Bottom</span> Left</label>
+          <label class="checkbox-row"><input type="radio" name="pnum-pos" value="bc" checked /> <span class="visually-hidden">Bottom</span> Centre</label>
+          <label class="checkbox-row"><input type="radio" name="pnum-pos" value="br" /> <span class="visually-hidden">Bottom</span> Right</label>
+        </div>
+      </fieldset>
+
+      <label class="checkbox-row">
+        <input type="checkbox" id="pnum-mirror" />
+        Swap left and right on even pages (for double-sided printing)
+      </label>
+
+      <div class="field">
+        <label for="pnum-format">Format</label>
+        <select id="pnum-format" class="select">
+          <option value="n" selected>1, 2, 3</option>
+          <option value="page">Page 1</option>
+          <option value="pageof">Page 1 of 9</option>
+          <option value="slash">1 / 9</option>
+        </select>
+      </div>
+
+      <div class="pnum-grid">
+        <div class="field">
+          <label for="pnum-start">First number</label>
+          <input id="pnum-start" class="pane" type="number" min="0" max="99999" step="1" value="1" inputmode="numeric" />
+        </div>
+        <div class="field">
+          <label for="pnum-skip">Pages to skip</label>
+          <input id="pnum-skip" class="pane" type="number" min="0" step="1" value="0" inputmode="numeric" aria-describedby="pnum-skip-hint" />
+        </div>
+        <div class="field">
+          <label for="pnum-font">Font</label>
+          <select id="pnum-font" class="select">
+            <option value="Helvetica" selected>Helvetica</option>
+            <option value="TimesRoman">Times</option>
+            <option value="Courier">Courier</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="pnum-size">Size (pt)</label>
+          <input id="pnum-size" class="pane" type="number" min="4" max="144" step="0.5" value="11" inputmode="decimal" />
+        </div>
+        <div class="field">
+          <label for="pnum-margin">Margin (mm)</label>
+          <input id="pnum-margin" class="pane" type="number" min="0" max="200" step="0.5" value="12" inputmode="decimal" />
+        </div>
+        <div class="field">
+          <label for="pnum-color">Colour</label>
+          <input id="pnum-color" class="pane pnum-color" type="color" value="#1a1a1a" />
+        </div>
+      </div>
+      <span id="pnum-skip-hint" class="field-hint">
+        Skipped pages (a cover, say) get no number. The first page after them shows the first number, and “of 9” counts up to the
+        last number printed.
+      </span>
+      <p id="pnum-opt-error" class="field-error" aria-live="polite"></p>
+    </div>
+
+    <div class="pane-group pnum-preview-wrap">
+      <div class="pane-toolbar">
+        <span class="pane-label" id="pnum-preview-label">Preview</span>
+        <div class="pane-actions pnum-preview-page">
+          <label for="pnum-preview-page" class="field-hint">Page</label>
+          <input id="pnum-preview-page" class="pane" type="number" min="1" step="1" value="1" inputmode="numeric" disabled />
+        </div>
+      </div>
+      <div class="pnum-stage" id="pnum-stage">
+        <canvas id="pnum-canvas" class="pnum-canvas" aria-labelledby="pnum-preview-label" aria-describedby="pnum-preview-note" hidden></canvas>
+        <p class="pnum-stage-empty" id="pnum-stage-empty">Open a PDF to see where the number will land on a real page.</p>
+      </div>
+      <p id="pnum-preview-note" class="field-hint" aria-live="polite"></p>
+    </div>
+  </div>
+
+  <div class="action-row">
+    <button id="pnum-run" class="btn btn-primary" type="button" disabled>Add page numbers</button>
+    <button id="pnum-clear" class="btn btn-ghost" type="button" disabled>Clear</button>
+  </div>
+
+  <p id="pnum-status" class="field-hint" aria-live="polite">Open a PDF, choose where the numbers go, then save the numbered copy.</p>
+</div>
+
+<style>
+  .dropzone.is-compact {
+    padding: var(--s-4) var(--s-5);
+  }
+
+  .pnum-error:empty {
+    display: none;
+  }
+
+  .pnum-stat-name {
+    font-size: 0.95rem;
+  }
+
+  @media (max-width: 560px) {
+    .pnum-stat-file {
+      grid-column: 1 / -1;
+    }
+  }
+
+  .pnum-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: var(--s-5);
+    align-items: start;
+  }
+
+  @media (max-width: 760px) {
+    .pnum-layout {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  .pnum-options {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s-4);
+    min-width: 0;
+  }
+
+  .pnum-pos {
+    border: none;
+    margin: 0;
+    padding: 0;
+    min-width: 0;
+  }
+
+  .pnum-pos legend {
+    padding: 0 0 var(--s-2);
+  }
+
+  /* Laid out like the page: top row above, bottom row below. */
+  .pnum-pos-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--s-2);
+    padding: var(--s-3);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--r-s);
+    background: var(--bg-inset);
+  }
+
+  .pnum-pos-grid label:nth-child(3n + 2) {
+    justify-content: center;
+  }
+
+  .pnum-pos-grid label:nth-child(3n) {
+    justify-content: flex-end;
+  }
+
+  .pnum-pos-grid label:nth-child(n + 4) {
+    margin-top: var(--s-6);
+  }
+
+  /* The visible words are Left / Centre / Right; the row (and hidden text for
+     screen readers) says top or bottom. */
+  .pnum-pos-grid::before,
+  .pnum-pos-grid::after {
+    grid-column: 1 / -1;
+    font-size: 0.75rem;
+    color: var(--text-faint);
+  }
+
+  .pnum-pos-grid::before {
+    content: 'Top of page' / '';
+    order: -1;
+  }
+
+  .pnum-pos-grid::after {
+    content: 'Bottom of page' / '';
+    order: 1;
+    margin-top: calc(-1 * var(--s-1));
+  }
+
+  .pnum-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr));
+    gap: var(--s-3);
+  }
+
+  .pnum-color {
+    height: 2.55rem;
+    padding: 0.2rem;
+    cursor: pointer;
+  }
+
+  .pnum-preview-page {
+    align-items: center;
+    gap: var(--s-2);
+  }
+
+  .pnum-preview-page .pane {
+    width: 5rem;
+    padding: 0.25rem 0.5rem;
+  }
+
+  .pnum-stage {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 16rem;
+    padding: var(--s-3);
+    background: var(--bg-inset);
+    border: 1px solid var(--border);
+    border-radius: var(--r-m);
+  }
+
+  .pnum-canvas {
+    display: block;
+    max-width: 100%;
+    max-height: 32rem;
+    height: auto;
+    box-shadow: 0 0 0 1px var(--border-strong);
+  }
+
+  .pnum-stage-empty {
+    margin: 0;
+    color: var(--text-muted);
+    font-size: 0.9rem;
+    text-align: center;
+  }
+</style>
+
+<script src="./client.ts"></script>
