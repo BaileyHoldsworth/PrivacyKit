@@ -1,0 +1,98 @@
+<div class="tool" data-tool="xml-formatter">
+  <div class="pane-group">
+    <div class="pane-toolbar">
+      <label class="pane-label" for="xmlf-input">XML input</label>
+      <div class="pane-actions">
+        <button id="xmlf-sample" class="btn btn-ghost btn-sm" type="button">Sample</button>
+        <button id="xmlf-open" class="btn btn-ghost btn-sm" type="button">Open file</button>
+        <button id="xmlf-clear" class="btn btn-ghost btn-sm" type="button">Clear</button>
+      </div>
+    </div>
+    <textarea
+      id="xmlf-input"
+      class="pane pane-mono"
+      rows="11"
+      placeholder='Paste XML or drop a file here, e.g. <order id="A-77"><qty>3</qty></order>'
+      spellcheck="false"
+      autocomplete="off"
+      autocapitalize="off"
+    ></textarea>
+    <input id="xmlf-file" type="file" accept=".xml,.xsd,.xsl,.xslt,.svg,.rss,.atom,.kml,.gpx,.plist,.config,.csproj,.xlf,text/xml,application/xml" hidden />
+    <p class="field-hint" id="xmlf-input-count">0 characters</p>
+  </div>
+
+  <div class="field-row">
+    <div class="field">
+      <label for="xmlf-indent">Indentation</label>
+      <select id="xmlf-indent" class="select">
+        <option value="2" selected>2 spaces</option>
+        <option value="4">4 spaces</option>
+        <option value="tab">Tab</option>
+      </select>
+    </div>
+    <label class="checkbox-row"><input type="checkbox" id="xmlf-strip" /> Remove comments</label>
+  </div>
+
+  <div class="action-row">
+    <button id="xmlf-format" class="btn btn-primary" type="button">Format</button>
+    <button id="xmlf-minify" class="btn" type="button">Minify</button>
+    <button id="xmlf-validate" class="btn" type="button">Validate</button>
+    <span id="xmlf-status" class="badge" hidden aria-live="polite"></span>
+  </div>
+
+  <div>
+    <p id="xmlf-error" class="field-error" role="alert" aria-live="polite"></p>
+    <pre id="xmlf-context" class="pane pane-mono xmlf-context" tabindex="0" aria-label="Lines around the error" hidden></pre>
+    <p id="xmlf-hint" class="field-hint" aria-live="polite" hidden></p>
+  </div>
+
+  <div class="pane-group">
+    <div class="pane-toolbar">
+      <label class="pane-label" for="xmlf-output">Output</label>
+      <div class="pane-actions">
+        <button id="xmlf-copy" class="btn btn-ghost btn-sm" type="button">Copy</button>
+        <button id="xmlf-download" class="btn btn-ghost btn-sm" type="button">Download</button>
+      </div>
+    </div>
+    <textarea
+      id="xmlf-output"
+      class="pane pane-mono"
+      rows="11"
+      readonly
+      placeholder="Formatted or minified XML appears here"
+      spellcheck="false"
+    ></textarea>
+    <p id="xmlf-output-note" class="field-hint" aria-live="polite" hidden></p>
+  </div>
+
+  <div class="stat-row" aria-live="polite">
+    <div class="stat">
+      <div class="stat-label">Elements</div>
+      <div class="stat-value" id="xmlf-stat-elements">–</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Attributes</div>
+      <div class="stat-value" id="xmlf-stat-attrs">–</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Max depth</div>
+      <div class="stat-value" id="xmlf-stat-depth">–</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Size</div>
+      <div class="stat-value" id="xmlf-stat-size">–</div>
+    </div>
+  </div>
+</div>
+
+<style>
+  .xmlf-context {
+    margin: var(--s-2) 0 0;
+    white-space: pre;
+    overflow-x: auto;
+    resize: none;
+    font-size: 0.82rem;
+  }
+</style>
+
+<script src="./client.ts"></script>
