@@ -23,7 +23,7 @@ related:
   - pdf-to-jpg
   - sign-pdf
   - jpg-to-pdf
-  - pdf-metadata-remover
+  - crop-pdf
 privacy: local
 popular: false
 updated: 2026-12-17

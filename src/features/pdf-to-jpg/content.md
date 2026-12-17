@@ -20,7 +20,7 @@ related:
   - image-compressor
   - image-resizer
   - image-converter
-  - extract-images-from-pdf
+  - grayscale-pdf
 privacy: local
 popular: false
 updated: 2026-12-17

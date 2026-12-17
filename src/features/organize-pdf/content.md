@@ -22,6 +22,7 @@ related:
   - add-page-numbers-pdf
   - pdf-to-jpg
   - pdf-metadata-remover
+  - crop-pdf
 privacy: local
 popular: false
 updated: 2026-12-17
