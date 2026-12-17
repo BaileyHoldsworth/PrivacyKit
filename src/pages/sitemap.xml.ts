@@ -7,6 +7,7 @@ import { PASSWORD_PRESETS } from '../data/password-presets';
 import { COLOR_PRESETS } from '../data/color-presets';
 import { BASE_PRESETS } from '../data/base-presets';
 import { TIMEZONE_PAIRS } from '../data/timezone-pairs';
+import { HTTP_STATUSES, HTTP_STATUS_UPDATED } from '../data/http-status';
 
 /**
  * Hand-rolled sitemap so <lastmod> only ever comes from truthful per-entry
@@ -65,6 +66,8 @@ export const GET: APIRoute = async () => {
     ...COLOR_PRESETS.map((p) => ({ path: `/colors/${p.slug}/` })),
     ...BASE_PRESETS.map((p) => ({ path: `/convert/${p.slug}/` })),
     ...TIMEZONE_PAIRS.map((p) => ({ path: `/time/${p.slug}/` })),
+    { path: '/http-status/', lastmod: HTTP_STATUS_UPDATED },
+    ...HTTP_STATUSES.map((s) => ({ path: `/http-status/${s.code}/`, lastmod: HTTP_STATUS_UPDATED })),
   ];
 
   const urls = entries

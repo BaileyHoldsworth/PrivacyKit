@@ -1,0 +1,266 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Breadcrumbs from '../../components/Breadcrumbs.astro';
+import RelatedTools from '../../components/RelatedTools.astro';
+import { breadcrumbLd } from '../../lib/jsonld';
+import { inline, plain, techArticleLd } from '../../lib/http-status';
+import {
+  HTTP_STATUSES, STATUS_BY_CODE, CLASS_INFO, CLASS_TOOLS, classOf, statusLabel, titleFor,
+  type HttpStatus,
+} from '../../data/http-status';
+
+export function getStaticPaths() {
+  return HTTP_STATUSES.map((s) => ({ params: { code: String(s.code) }, props: { s } }));
+}
+
+interface Props {
+  s: HttpStatus;
+}
+
+const { s } = Astro.props;
+const cls = classOf(s.code);
+const info = CLASS_INFO[cls];
+const heading = `${s.code} ${s.name}`;
+const path = `/http-status/${s.code}/`;
+const title = `${titleFor(s)} | PrivacyKit`;
+const crumbs = [
+  { name: 'Home', path: '/' },
+  { name: 'HTTP status codes', path: '/http-status/' },
+  { name: heading, path },
+];
+
+const related = s.related.map((c) => STATUS_BY_CODE.get(c)).filter((r): r is HttpStatus => Boolean(r));
+const vsHeading =
+  related.length > 0 ? `${s.code} vs ${related.slice(0, 2).map((r) => r.code).join(' vs ')}` : 'Related status codes';
+const fixHeading = s.fixHeading ?? (s.visitor ? `How to fix a ${s.code} error` : `Using ${s.code} ${s.name} correctly`);
+const exampleHeading = s.exampleHeading ?? `Example ${s.code} response`;
+
+// The rest of this code's family: the same class, or the same vendor for unofficial codes.
+const family = HTTP_STATUSES.filter((x) =>
+  s.kind === 'unofficial' ? x.vendor === s.vendor : classOf(x.code) === cls && x.kind !== 'unofficial',
+);
+const familyLabel = s.kind === 'unofficial' ? `Other ${s.vendor} codes` : `Every ${info.range} code`;
+const idx = HTTP_STATUSES.indexOf(s);
+const prev = HTTP_STATUSES[idx - 1];
+const next = HTTP_STATUSES[idx + 1];
+const anchor = s.kind === 'unofficial' ? `#${s.vendor!.toLowerCase()}` : `#class-${info.range}`;
+const tools = s.tools ?? CLASS_TOOLS[cls];
+---
+
+<BaseLayout
+  title={title}
+  description={s.description}
+  path={path}
+  jsonLd={[techArticleLd(s, heading, s.description), breadcrumbLd(crumbs)]}
+>
+  <main class="container tool-page">
+    <Breadcrumbs crumbs={crumbs} />
+    <p class="page-kicker">
+      {s.kind === 'unofficial' ? `Unofficial ${s.vendor} code` : `${info.range} ${info.name.toLowerCase()}`}
+    </p>
+    <h1>{heading}</h1>
+    <p class="tool-lede" set:html={inline(s.answer)} />
+
+    <article class="prose tool-content hs-page">
+      <table class="hs-facts">
+        <caption>{heading} at a glance</caption>
+        <tbody>
+          <tr>
+            <th scope="row">Class</th>
+            <td><a href={`/http-status/${anchor}`}>{info.range} {info.name}</a></td>
+          </tr>
+          <tr>
+            <th scope="row">Status</th>
+            <td>{statusLabel(s)}</td>
+          </tr>
+          <tr>
+            <th scope="row">Defined in</th>
+            <td><a href={s.sourceUrl} rel="noopener">{s.source}</a></td>
+          </tr>
+          {s.aka && s.aka.length > 0 && (
+            <tr>
+              <th scope="row">Also called</th>
+              <td>{s.aka.join(', ')}</td>
+            </tr>
+          )}
+          <tr>
+            <th scope="row">Cacheable by default</th>
+            <td set:html={inline(s.cache)} />
+          </tr>
+          <tr>
+            <th scope="row">Can the client retry?</th>
+            <td set:html={inline(s.retry)} />
+          </tr>
+          {s.headers.length > 0 && (
+            <tr>
+              <th scope="row">Headers to know</th>
+              <td>{s.headers.map((h, i) => <>{i > 0 && ', '}<code>{h.name}</code></>)}</td>
+            </tr>
+          )}
+        </tbody>
+      </table>
+
+      <h2>What {heading} means</h2>
+      {s.meaning.map((p) => <p set:html={inline(p)} />)}
+
+      {s.headers.length > 0 && (
+        <>
+          <h2>Headers that go with a {s.code}</h2>
+          <dl class="hs-headers">
+            {s.headers.map((h) => (
+              <div>
+                <dt><code>{h.name}</code></dt>
+                <dd set:html={inline(h.note)} />
+              </div>
+            ))}
+          </dl>
+        </>
+      )}
+
+      <h2>{fixHeading}</h2>
+      {s.visitor && s.visitor.length > 0 ? (
+        <>
+          <h3>If you're visiting a site</h3>
+          <ul>{s.visitor.map((v) => <li set:html={inline(v)} />)}</ul>
+          <h3>If you run the site</h3>
+          <ul>{s.owner.map((o) => <li set:html={inline(o)} />)}</ul>
+        </>
+      ) : (
+        <ul>{s.owner.map((o) => <li set:html={inline(o)} />)}</ul>
+      )}
+
+      <h2>{exampleHeading}</h2>
+      <pre class="hs-example"><code>{s.example}</code></pre>
+
+      <h2>{vsHeading}</h2>
+      {s.compare.map((p) => <p set:html={inline(p)} />)}
+      {related.length > 0 && (
+        <ul class="hs-related">
+          {related.map((r) => (
+            <li><a href={`/http-status/${r.code}/`}>{r.code} {r.name}</a>: {plain(r.short)}</li>
+          ))}
+        </ul>
+      )}
+    </article>
+
+    <nav class="hub-others" aria-label={familyLabel}>
+      <h2 class="section-title">{familyLabel}</h2>
+      <ul>
+        {family.map((x) => (
+          <li>
+            {x === s ? (
+              <span class="hs-current" aria-current="page">{x.code}</span>
+            ) : (
+              <a href={`/http-status/${x.code}/`} title={`${x.code} ${x.name}`}>{x.code}</a>
+            )}
+          </li>
+        ))}
+      </ul>
+      <p class="hs-pager">
+        {prev && <a href={`/http-status/${prev.code}/`}>Previous: {prev.code} {prev.name}</a>}
+        {next && <a href={`/http-status/${next.code}/`}>Next: {next.code} {next.name}</a>}
+        <a href="/http-status/">All HTTP status codes</a>
+      </p>
+    </nav>
+
+    <RelatedTools slugs={tools} />
+  </main>
+</BaseLayout>
+
+<style>
+  .hs-page {
+    margin-top: var(--s-6);
+  }
+
+  .hs-page code {
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+  }
+
+  .hs-facts caption {
+    caption-side: top;
+    text-align: left;
+    font-weight: 600;
+    color: var(--text);
+    padding-bottom: var(--s-2);
+  }
+
+  .hs-facts th {
+    width: 11rem;
+    font-weight: 550;
+    border-bottom-color: var(--border);
+  }
+
+  @media (max-width: 560px) {
+    .hs-facts tr {
+      display: block;
+      padding: var(--s-2) 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .hs-facts th,
+    .hs-facts td {
+      display: block;
+      width: auto;
+      padding: 0;
+      border: 0;
+    }
+
+    .hs-facts th {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+    }
+  }
+
+  .hs-headers {
+    margin: 0 0 var(--s-4);
+  }
+
+  .hs-headers > div {
+    padding: var(--s-2) 0;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .hs-headers dt {
+    font-weight: 600;
+    color: var(--text);
+  }
+
+  .hs-headers dd {
+    margin: var(--s-1) 0 0;
+  }
+
+  .hs-example {
+    font-size: 0.86rem;
+    white-space: pre;
+  }
+
+  .hs-current {
+    display: inline-block;
+    padding: 0.3rem 0.8rem;
+    border: 1px solid var(--text);
+    border-radius: 999px;
+    font-size: 0.88rem;
+    font-weight: 600;
+    color: var(--text);
+  }
+
+  .hs-pager {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-2) var(--s-5);
+    margin-top: var(--s-5);
+    font-size: 0.92rem;
+  }
+
+  .hs-pager a {
+    color: var(--text-muted);
+    text-decoration: underline;
+    text-decoration-color: var(--border-strong);
+    text-underline-offset: 3px;
+  }
+
+  .hs-pager a:hover {
+    color: var(--text);
+  }
+</style>
