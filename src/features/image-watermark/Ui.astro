@@ -1,0 +1,380 @@
+---
+const POSITIONS = [
+  ['tl', 'Top left'],
+  ['tc', 'Top centre'],
+  ['tr', 'Top right'],
+  ['ml', 'Middle left'],
+  ['mc', 'Centre'],
+  ['mr', 'Middle right'],
+  ['bl', 'Bottom left'],
+  ['bc', 'Bottom centre'],
+  ['br', 'Bottom right'],
+];
+---
+
+<div class="tool" data-tool="image-watermark">
+  <div class="wm-stack">
+    <div
+      id="wm-dropzone"
+      class="dropzone"
+      tabindex="0"
+      role="button"
+      aria-label="Choose photos to watermark. Press Enter to browse, drag and drop files onto this area, or paste an image."
+    >
+      <strong>Drop photos here, click to browse, or paste one</strong><br />
+      <span class="field-hint">JPEG, PNG, WebP, GIF, BMP or AVIF · up to 30 files, 50 MB each · marked on this device, never uploaded</span>
+    </div>
+    <p id="wm-load-error" class="field-error" role="alert"></p>
+  </div>
+
+  <div class="wm-main">
+    <div class="wm-cols">
+      <div class="wm-controls">
+        <div class="field">
+          <label for="wm-kind">Watermark</label>
+          <select id="wm-kind" class="select">
+            <option value="text" selected>Text</option>
+            <option value="image">Image or logo</option>
+          </select>
+        </div>
+
+        <div id="wm-text-group" class="wm-group">
+          <div class="field">
+            <label for="wm-text">Text</label>
+            <input id="wm-text" class="pane" type="text" value="© Your Name" maxlength="200" autocomplete="off" spellcheck="false" />
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label for="wm-font">Font</label>
+              <select id="wm-font" class="select">
+                <option value="InterVariable, 'Helvetica Neue', Arial, sans-serif" selected>Sans-serif (Inter)</option>
+                <option value="Newsreader, Georgia, serif">Serif (Newsreader)</option>
+                <option value="Georgia, 'Times New Roman', serif">Georgia</option>
+                <option value="Arial, Helvetica, sans-serif">Arial</option>
+                <option value="Impact, 'Arial Black', sans-serif">Impact</option>
+                <option value="ui-monospace, Menlo, Consolas, monospace">Monospace</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="wm-colour">Colour</label>
+              <input id="wm-colour" class="wm-colour" type="color" value="#ffffff" />
+            </div>
+          </div>
+          <div class="field">
+            <label for="wm-size">Text size: <span id="wm-size-value" class="range-value">6%</span></label>
+            <div class="range-row">
+              <input id="wm-size" type="range" min="1" max="30" step="0.5" value="6" aria-describedby="wm-size-hint" />
+            </div>
+            <span id="wm-size-hint" class="field-hint">Measured against each photo's shorter side, so the mark looks the same on every size in a batch.</span>
+          </div>
+          <label class="checkbox-row"><input type="checkbox" id="wm-bold" checked /> Bold</label>
+          <label class="checkbox-row"><input type="checkbox" id="wm-shadow" checked /> Soft shadow, so the text reads on light and dark areas</label>
+        </div>
+
+        <div id="wm-image-group" class="wm-group" hidden>
+          <div
+            id="wm-logo-drop"
+            class="dropzone wm-logo-drop"
+            tabindex="0"
+            role="button"
+            aria-label="Choose the logo image. Press Enter to browse, or drag and drop a file onto this area."
+          >
+            <strong id="wm-logo-label">Choose a logo</strong><br />
+            <span class="field-hint">A PNG or SVG with a transparent background works best</span>
+          </div>
+          <p id="wm-logo-error" class="field-error" role="alert"></p>
+          <div class="field">
+            <label for="wm-scale">Logo width: <span id="wm-scale-value" class="range-value">20%</span></label>
+            <div class="range-row">
+              <input id="wm-scale" type="range" min="2" max="100" step="1" value="20" aria-describedby="wm-scale-hint" />
+            </div>
+            <span id="wm-scale-hint" class="field-hint">As a share of each photo's width. The logo keeps its own proportions.</span>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="wm-opacity">Opacity: <span id="wm-opacity-value" class="range-value">55%</span></label>
+          <div class="range-row">
+            <input id="wm-opacity" type="range" min="5" max="100" step="1" value="55" />
+          </div>
+        </div>
+        <div class="field">
+          <label for="wm-rotation">Rotation: <span id="wm-rotation-value" class="range-value">0°</span></label>
+          <div class="range-row">
+            <input id="wm-rotation" type="range" min="-90" max="90" step="1" value="0" />
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="wm-layout">Placement</label>
+          <select id="wm-layout" class="select">
+            <option value="single" selected>One mark at a chosen spot</option>
+            <option value="tile">Tiled across the whole photo</option>
+          </select>
+        </div>
+
+        <div id="wm-single-group" class="wm-group">
+          <fieldset class="wm-pos">
+            <legend class="pane-label">Position</legend>
+            <div class="wm-grid">
+              {
+                POSITIONS.map(([value, label]) => (
+                  <label class="wm-cell" title={label}>
+                    <input type="radio" name="wm-pos" value={value} aria-label={label} checked={value === 'br'} />
+                  </label>
+                ))
+              }
+            </div>
+          </fieldset>
+          <div class="field">
+            <label for="wm-margin">Margin from the edge: <span id="wm-margin-value" class="range-value">4%</span></label>
+            <div class="range-row">
+              <input id="wm-margin" type="range" min="0" max="20" step="0.5" value="4" />
+            </div>
+          </div>
+        </div>
+
+        <div id="wm-tile-group" class="wm-group" hidden>
+          <div class="field">
+            <label for="wm-gap">Space between tiles: <span id="wm-gap-value" class="range-value">12%</span></label>
+            <div class="range-row">
+              <input id="wm-gap" type="range" min="0" max="60" step="1" value="12" aria-describedby="wm-gap-hint" />
+            </div>
+            <span id="wm-gap-hint" class="field-hint">Rows are offset by half a step like brickwork. A rotation of about −30° makes tiling harder to crop or clone out.</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="wm-preview">
+        <div id="wm-stage" class="wm-stage">
+          <p id="wm-empty" class="field-hint wm-empty">Open a photo and the watermark previews here, exactly as it will be saved.</p>
+          <canvas id="wm-canvas" class="wm-canvas" role="img" aria-label="Preview of the watermarked photo" hidden></canvas>
+        </div>
+        <p id="wm-preview-note" class="field-hint" aria-live="polite"></p>
+      </div>
+    </div>
+  </div>
+
+  <div class="field-row">
+    <div class="field">
+      <label for="wm-format">Save as</label>
+      <select id="wm-format" class="select">
+        <option value="keep" selected>Same format as the original</option>
+        <option value="image/jpeg">JPEG</option>
+        <option value="image/png">PNG (lossless)</option>
+        <option value="image/webp">WebP</option>
+      </select>
+    </div>
+    <div class="field wm-grow">
+      <label for="wm-quality">JPEG and WebP quality: <span id="wm-quality-value" class="range-value">0.90</span></label>
+      <div class="range-row">
+        <input id="wm-quality" type="range" min="0.4" max="1" step="0.01" value="0.9" aria-describedby="wm-quality-hint" />
+      </div>
+      <span id="wm-quality-hint" class="field-hint">GIF, BMP and AVIF originals save as PNG, as browsers cannot write those formats.</span>
+    </div>
+  </div>
+
+  <div class="wm-stack">
+    <div class="action-row">
+      <button id="wm-download" class="btn btn-primary" type="button" disabled>Download watermarked photo</button>
+      <button id="wm-zip" class="btn" type="button" disabled>Download all as ZIP</button>
+      <button id="wm-clear" class="btn btn-ghost" type="button" disabled>Clear all</button>
+    </div>
+    <p id="wm-status" class="field-hint" aria-live="polite">Open one or more photos to start.</p>
+    <p id="wm-error" class="field-error" role="alert"></p>
+  </div>
+
+  <section class="wm-stack" aria-labelledby="wm-list-label">
+    <h2 id="wm-list-label" class="pane-label wm-heading">Photos in this batch</h2>
+    <ul id="wm-list" class="result-list"></ul>
+    <p id="wm-list-empty" class="field-hint">None yet. Each photo gets a row with a preview button and its own download.</p>
+  </section>
+</div>
+
+<style>
+  .wm-stack {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s-2);
+  }
+
+  .wm-stack > .field-error:empty {
+    min-height: 0;
+  }
+
+  .wm-main {
+    container-type: inline-size;
+  }
+
+  .wm-cols {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--s-5);
+  }
+
+  @container (min-width: 700px) {
+    .wm-cols {
+      grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+      align-items: start;
+    }
+
+    .wm-preview {
+      position: sticky;
+      top: calc(var(--header-h) + var(--s-4));
+    }
+  }
+
+  .wm-controls,
+  .wm-group {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s-4);
+  }
+
+  .wm-group[hidden] {
+    display: none;
+  }
+
+  .wm-preview {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s-2);
+    min-width: 0;
+    /* Single column: show the photo before the controls that change it. */
+    order: -1;
+  }
+
+  @container (min-width: 700px) {
+    .wm-preview {
+      order: 0;
+    }
+  }
+
+  .wm-grow {
+    flex: 1 1 14rem;
+  }
+
+  .field,
+  .select {
+    max-width: 100%;
+    min-width: 0;
+  }
+
+  .wm-heading {
+    margin: 0;
+    font-family: var(--font-ui);
+  }
+
+  .wm-colour {
+    width: 3.5rem;
+    height: 2.4rem;
+    padding: 2px;
+    border: 1px solid var(--border);
+    border-radius: var(--r-s);
+    background: var(--bg-inset);
+    cursor: pointer;
+  }
+
+  .wm-logo-drop {
+    padding: var(--s-4);
+  }
+
+  .wm-pos {
+    border: none;
+    margin: 0;
+    padding: 0;
+    min-width: 0;
+  }
+
+  .wm-pos > legend {
+    padding: 0;
+    margin-bottom: var(--s-2);
+  }
+
+  /* A 3 x 3 map of the photo: one radio button per spot. */
+  .wm-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 2.75rem);
+    grid-template-rows: repeat(3, 2rem);
+    gap: 3px;
+    padding: 3px;
+    width: max-content;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--r-m);
+    background: var(--bg-inset);
+  }
+
+  .wm-cell {
+    display: grid;
+    place-items: center;
+    border-radius: var(--r-s);
+    cursor: pointer;
+    transition: background var(--dur-ui) var(--ease-ui);
+  }
+
+  .wm-cell:hover {
+    background: var(--bg-raised);
+  }
+
+  .wm-cell:has(input:checked) {
+    background: var(--accent-subtle);
+  }
+
+  .wm-cell input {
+    margin: 0;
+    width: 1rem;
+    height: 1rem;
+    accent-color: var(--accent);
+    cursor: pointer;
+  }
+
+  .wm-stage {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 14rem;
+    padding: var(--s-3);
+    background-color: var(--bg-inset);
+    background-image: repeating-conic-gradient(var(--bg-inset) 0% 25%, var(--border) 0% 50%);
+    background-size: 16px 16px;
+    border: 1px solid var(--border);
+    border-radius: var(--r-m);
+    overflow: hidden;
+  }
+
+  .wm-empty {
+    max-width: 36ch;
+    text-align: center;
+  }
+
+  .wm-canvas {
+    display: block;
+    max-width: 100%;
+  }
+
+  /* Rows are created by client.ts, so they need :global to be styled. */
+  #wm-list :global(li) {
+    flex-wrap: wrap;
+    font-family: var(--font-ui);
+  }
+
+  #wm-list :global(li[aria-current='true']) {
+    box-shadow: inset 3px 0 0 var(--accent);
+  }
+
+  #wm-list :global(.wm-row-meta) {
+    display: flex;
+    flex-direction: column;
+    gap: 0.1rem;
+    min-width: 0;
+    flex: 1 1 12rem;
+  }
+
+  #wm-list :global(.wm-row-actions) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-1);
+  }
+</style>
+
+<script src="./client.ts"></script>
