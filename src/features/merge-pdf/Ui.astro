@@ -1,25 +1,21 @@
 <div class="tool" data-tool="merge-pdf">
-  <div
-    id="mp-dropzone"
-    class="dropzone"
-    tabindex="0"
-    role="button"
-    aria-label="Add PDF files to merge. Press Enter to choose files, or drag PDFs onto this area."
-  >
-    <strong id="mp-drop-title">Drop PDFs here or click to choose</strong><br />
-    <span class="field-hint">Add several at once or a few at a time · up to 100 files, 400 MB in total · read and merged on this device</span>
+  <div id="mp-dropzone" class="dropzone mp-drop">
+    <button id="mp-select" class="btn btn-primary" type="button">Select PDF files</button>
+    <span id="mp-drop-title" class="mp-drop-title">or drop them here</span>
+    <span class="field-hint">Pick several at once or a few at a time · up to 100 files, 400 MB in total · read and merged on this device</span>
   </div>
 
   <div class="pane-group">
     <div class="pane-toolbar">
       <span class="pane-label" id="mp-list-label">Merge order</span>
       <div class="pane-actions">
+        <button id="mp-sort" class="btn btn-ghost btn-sm" type="button" disabled>Sort by name</button>
         <button id="mp-clear" class="btn btn-ghost btn-sm" type="button" disabled>Clear all</button>
       </div>
     </div>
     <p id="mp-empty" class="field-hint">
       No PDFs added yet. Each file gets a row here, and the rows run top to bottom in the order their pages
-      will appear in the merged document. Reorder them with each row’s Move up and Move down buttons, or drag a
+      will appear in the merged document. Reorder them with each row’s Move up and Move down buttons or Sort by name, or drag a
       row by its thumbnail.
     </p>
     <ol id="mp-list" class="mp-list" aria-labelledby="mp-list-label"></ol>
@@ -73,8 +69,34 @@
 <style is:global>
   /* Rows are built in client.ts, so these rules are global but scoped by the
      tool root. Tokens only. */
+  .tool[data-tool='merge-pdf'] .mp-drop {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--s-2);
+  }
+
+  .tool[data-tool='merge-pdf'] .mp-drop-title {
+    font-weight: 600;
+    color: var(--text-muted);
+  }
+
   .tool[data-tool='merge-pdf'] .dropzone.mp-compact {
     padding: var(--s-4) var(--s-5);
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  .tool[data-tool='merge-pdf'] .dropzone.mp-compact .field-hint {
+    display: none;
+  }
+
+  /* Coarse pointers (phones) can't drag files in, so the button carries the zone. */
+  @media (pointer: coarse) {
+    .tool[data-tool='merge-pdf'] .mp-drop-title {
+      display: none;
+    }
   }
 
   .tool[data-tool='merge-pdf'] .mp-list {
@@ -94,7 +116,7 @@
      page selection on the right. */
   .tool[data-tool='merge-pdf'] .mp-row {
     display: grid;
-    grid-template-columns: 1.5rem 2.75rem minmax(0, 1fr) 10rem;
+    grid-template-columns: 1.5rem 3.25rem minmax(0, 1fr) 10rem;
     grid-template-areas:
       'pos thumb info pages'
       'pos thumb actions pages';
@@ -132,8 +154,8 @@
 
   .tool[data-tool='merge-pdf'] .mp-thumb {
     grid-area: thumb;
-    width: 2.75rem;
-    height: 3.5rem;
+    width: 3.25rem;
+    height: 4.25rem;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -223,7 +245,7 @@
   /* Narrow: the page box and the buttons each get a full-width line. */
   @container (max-width: 34rem) {
     .tool[data-tool='merge-pdf'] .mp-row {
-      grid-template-columns: 1.25rem 2.75rem minmax(0, 1fr);
+      grid-template-columns: 1.25rem 3.25rem minmax(0, 1fr);
       grid-template-areas:
         'pos thumb info'
         'pages pages pages'

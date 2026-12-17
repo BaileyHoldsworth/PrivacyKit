@@ -84,6 +84,15 @@ faqs:
       kept separately; pdf-lib doesn't deduplicate resources across files.
       Choosing 2 pages from a file still brings every font and image those 2
       pages use, in full.
+  - q: Can I merge PDF files on an iPhone or Android phone?
+    a: >-
+      Yes. Phones can't drag files into a web page, so tap **Select PDF
+      files**: on iPhone and iPad that opens the Files app, and on Android the
+      system file picker, and both let you pick several PDFs in one go. Each
+      file then gets a row with its first-page thumbnail and page count, and
+      **Move up**, **Move down** and **Sort by name** set the order without any
+      dragging. The merged PDF lands in your Downloads (Files > Downloads on
+      iPhone).
   - q: Are my PDFs sent anywhere?
     a: >-
       No. Each file is read from disk with the browser's File API. pdf.js
@@ -98,14 +107,14 @@ faqs:
 
 ## How to use
 
-1. Add the files you want combined: drag them onto the dashed box above, or click it (Enter works when it has keyboard focus) to open a file picker that accepts several PDFs at once. More can be added at any time and join the bottom of the list. Once pdf.js has read a file, its row shows a thumbnail of page 1, its page count and its size.
-2. Arrange the rows. The list reads top to bottom in the same order the pages will appear in the output. Press **Move up** or **Move down** on a row to shift it one place, or drag it by its thumbnail. **Remove** takes one file out; **Clear all** empties the list.
+1. Press **Select PDF files** and choose several PDFs at once, or drag them onto the dashed box on a computer. Press **Add more PDFs** later to append files to the bottom of the list. Once pdf.js has read a file, its row shows a thumbnail of page 1, its page count and its size.
+2. Arrange the rows. The list reads top to bottom in the same order the pages will appear in the output. **Sort by name** puts the files in natural file-name order (`part-2` before `part-10`), and pressing it again reverses that. Press **Move up** or **Move down** on a row to shift it one place, or drag it by its thumbnail. **Remove** takes one file out; **Clear all** empties the list.
 3. To use only part of a file, type pages or ranges into its **Pages** box, for example `2-4, 9`. Leaving the box blank keeps the whole file. A mistake shows in red under the box straight away.
 4. Rename the output in **Output filename** if `merged.pdf` won't do, then press **Merge PDFs**. The download starts as soon as the file is written, and the line under the totals reports how many pages it holds and how big it is.
 
 ## How it works
 
-Two libraries split the job. When a file is added, pdf.js opens it in a Web Worker to count its pages, check whether it is encrypted, signed or carries a form, and render page 1 about 48 pixels wide for the thumbnail. The document is then closed again. Only the `File` handle stays in the list, so a long queue of large files costs almost no memory until you press Merge.
+Two libraries split the job. When a file is added, pdf.js opens it in a Web Worker to count its pages, check whether it is encrypted, signed or carries a form, and render page 1 about 52 pixels wide for the thumbnail. The document is then closed again. Only the `File` handle stays in the list, so a long queue of large files costs almost no memory until you press Merge.
 
 Merging is pdf-lib's work. `PDFDocument.create()` starts an empty document, and the list is processed from the top down. Each source is parsed in full, then every chosen page is copied across. A PDF page is a dictionary that points at other objects: content streams holding the drawing operators, fonts, images and annotation dictionaries. Copying a page therefore means copying that dictionary and everything it references, with each object given a new number in the destination file. Attributes a page inherits from its parent node in the page tree, notably `/MediaBox` and `/Rotate`, are written onto the page itself first, so a landscape page stays landscape and a page turned 90° stays turned.
 
