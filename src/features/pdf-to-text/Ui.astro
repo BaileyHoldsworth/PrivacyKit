@@ -1,0 +1,215 @@
+<div class="tool" data-tool="pdf-to-text">
+  <div
+    id="ptt-dropzone"
+    class="dropzone"
+    tabindex="0"
+    role="button"
+    aria-label="Choose a PDF to extract text from. Press Enter to browse, or drag and drop one PDF onto this area."
+  >
+    <strong id="ptt-drop-title">Drop a PDF here or click to browse</strong><br />
+    <span class="field-hint">One file at a time, up to 300 MB. The text layer is read on this device.</span>
+  </div>
+
+  <p id="ptt-error" class="field-error ptt-error" role="alert"></p>
+
+  <form id="ptt-password-form" class="field-row ptt-password" hidden>
+    <div class="field ptt-password-field">
+      <label for="ptt-password">This PDF needs a password to open</label>
+      <input
+        id="ptt-password"
+        class="pane"
+        type="password"
+        autocomplete="current-password"
+        aria-describedby="ptt-password-hint"
+      />
+    </div>
+    <button id="ptt-unlock" class="btn" type="submit">Open PDF</button>
+    <span id="ptt-password-hint" class="field-hint ptt-password-hint">
+      pdf.js uses the password inside this tab to decrypt the file; it is not stored or sent anywhere.
+    </span>
+  </form>
+
+  <div class="field-row ptt-options">
+    <div class="field ptt-range-field">
+      <label for="ptt-range">Pages</label>
+      <input
+        id="ptt-range"
+        class="pane pane-mono"
+        type="text"
+        autocomplete="off"
+        spellcheck="false"
+        placeholder="All pages"
+        aria-describedby="ptt-range-hint ptt-range-error"
+      />
+    </div>
+    <div class="field">
+      <label for="ptt-layout">Line breaks</label>
+      <select id="ptt-layout" class="select">
+        <option value="para" selected>Join wrapped lines into paragraphs</option>
+        <option value="lines">Keep lines as they appear on the page</option>
+      </select>
+    </div>
+  </div>
+  <span id="ptt-range-hint" class="field-hint">Leave blank for every page, or type pages and ranges such as <code>1-3, 8, 12-</code>.</span>
+  <p id="ptt-range-error" class="field-error ptt-range-error" aria-live="polite"></p>
+
+  <div class="ptt-view-row">
+    <fieldset class="ptt-view">
+      <legend class="visually-hidden">Show</legend>
+      <label class="checkbox-row"><input type="radio" name="ptt-view" value="all" checked /> Whole document</label>
+      <label class="checkbox-row"><input type="radio" name="ptt-view" value="page" /> One page at a time</label>
+    </fieldset>
+    <div class="ptt-pager" id="ptt-pager" hidden>
+      <button id="ptt-prev" class="btn btn-sm" type="button">Previous</button>
+      <label for="ptt-page" class="visually-hidden">Page to show</label>
+      <select id="ptt-page" class="select ptt-page-select"></select>
+      <button id="ptt-next" class="btn btn-sm" type="button">Next</button>
+    </div>
+    <label class="checkbox-row"><input type="checkbox" id="ptt-marks" checked /> Mark where each page starts</label>
+  </div>
+
+  <div class="stat-row" aria-live="polite">
+    <div class="stat">
+      <div class="stat-label">Pages read</div>
+      <div class="stat-value" id="ptt-stat-pages">–</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Words</div>
+      <div class="stat-value" id="ptt-stat-words">–</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Characters</div>
+      <div class="stat-value" id="ptt-stat-chars">–</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Pages with no text</div>
+      <div class="stat-value" id="ptt-stat-empty">–</div>
+    </div>
+  </div>
+
+  <p id="ptt-notice" class="ptt-notice" hidden>
+    <span id="ptt-notice-text"></span>
+    <a href="/tools/image-to-text/">Image to Text (OCR)</a> can read the words off the picture instead.
+  </p>
+
+  <div class="pane-group">
+    <div class="pane-toolbar">
+      <label class="pane-label" for="ptt-output" id="ptt-output-label">Extracted text</label>
+      <div class="pane-actions">
+        <button class="btn btn-ghost btn-sm" type="button" data-copy-target="#ptt-output" id="ptt-copy" disabled>Copy</button>
+        <button class="btn btn-ghost btn-sm" type="button" id="ptt-download" disabled>Download .txt</button>
+      </div>
+    </div>
+    <textarea
+      id="ptt-output"
+      class="pane pane-mono ptt-output"
+      readonly
+      spellcheck="false"
+      placeholder="The text of your PDF appears here, in reading order, with columns read one after the other."
+    ></textarea>
+  </div>
+
+  <div class="action-row">
+    <button id="ptt-clear" class="btn btn-ghost" type="button" disabled>Clear</button>
+  </div>
+
+  <p id="ptt-status" class="field-hint" aria-live="polite">Open a PDF to pull out its text. Nothing is uploaded.</p>
+</div>
+
+<style>
+  .dropzone.is-compact {
+    padding: var(--s-4) var(--s-5);
+  }
+
+  .ptt-error:empty {
+    display: none;
+  }
+
+  .ptt-password {
+    align-items: end;
+  }
+
+  .ptt-password-field {
+    flex: 1 1 14rem;
+    max-width: 22rem;
+  }
+
+  .ptt-password-hint {
+    flex-basis: 100%;
+  }
+
+  .ptt-options .field {
+    min-width: 0;
+  }
+
+  .ptt-range-field {
+    flex: 1 1 10rem;
+    max-width: 16rem;
+  }
+
+  .ptt-options .select {
+    max-width: 100%;
+  }
+
+  .ptt-range-error {
+    margin-top: calc(-1 * var(--s-4));
+  }
+
+  .ptt-range-error:empty {
+    display: none;
+  }
+
+  .ptt-view-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--s-3) var(--s-5);
+  }
+
+  .ptt-view {
+    border: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-2) var(--s-4);
+  }
+
+  .ptt-pager {
+    display: flex;
+    align-items: center;
+    gap: var(--s-2);
+  }
+
+  .ptt-page-select {
+    padding-top: 0.3rem;
+    padding-bottom: 0.3rem;
+  }
+
+  .ptt-notice {
+    margin: 0;
+    padding: var(--s-3) var(--s-4);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--warn);
+    border-radius: var(--r-m);
+    background: var(--warn-subtle);
+    color: var(--text-body);
+    font-size: 0.9rem;
+    line-height: 1.5;
+  }
+
+  .ptt-output {
+    min-height: 22rem;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    tab-size: 8;
+  }
+
+  @media (max-width: 560px) {
+    .ptt-output {
+      min-height: 16rem;
+    }
+  }
+</style>
+
+<script src="./client.ts"></script>
