@@ -1,0 +1,238 @@
+---
+// The default IBAN is checked at build time with the client's own functions,
+// so the result, breakdown and working are all in the HTML before any script runs.
+import { analyse, view, SAMPLES } from './client';
+
+const DEFAULT = 'GB29 NWBK 6016 1331 9268 19';
+const v = view(analyse(DEFAULT));
+---
+
+<div class="tool" data-tool="iban-validator">
+  <div class="field">
+    <label for="iban-input">IBAN</label>
+    <input
+      id="iban-input"
+      class="pane pane-mono iban-input"
+      type="text"
+      autocomplete="off"
+      autocapitalize="characters"
+      spellcheck="false"
+      maxlength="60"
+      value={DEFAULT}
+      placeholder="e.g. GB29 NWBK 6016 1331 9268 19"
+      aria-describedby="iban-hint iban-error"
+    />
+    <p id="iban-hint" class="field-hint">
+      Spaces, lowercase letters and an “IBAN” prefix are fine. The check runs in this tab; nothing is sent or looked up.
+    </p>
+    <p id="iban-error" class="field-error" role="alert"></p>
+  </div>
+
+  <div class="iban-samples" role="group" aria-labelledby="iban-samples-label">
+    <span id="iban-samples-label" class="field-hint">Load an example from the SWIFT registry:</span>
+    <div class="action-row">
+      {
+        SAMPLES.map((s) => (
+          <button class="btn btn-ghost btn-sm" type="button" data-iban-sample={s.iban}>
+            {s.label}
+          </button>
+        ))
+      }
+      <button id="iban-clear" class="btn btn-ghost btn-sm" type="button" disabled>Clear</button>
+    </div>
+  </div>
+
+  <div class="pane-group">
+    <div class="pane-toolbar iban-toolbar">
+      <span class="pane-label">Result <span id="iban-badge" class={v.badgeClass} hidden={!v.badge}>{v.badge}</span></span>
+      <div class="pane-actions">
+        <button class="btn btn-ghost btn-sm" type="button" data-iban-copy data-copy-target="#iban-formatted">Copy</button>
+        <button class="btn btn-ghost btn-sm" type="button" data-iban-copy data-copy-target="#iban-electronic">
+          Copy without spaces
+        </button>
+      </div>
+    </div>
+    <div class="pane iban-result">
+      <p id="iban-formatted" class="iban-number">{v.formatted}</p>
+      <span id="iban-electronic" hidden>{v.electronic}</span>
+      <p id="iban-verdict" class="iban-verdict" aria-live="polite">{v.verdict}</p>
+      <ul id="iban-problems" class="iban-problems" aria-live="polite" set:html={v.problemsHtml} />
+    </div>
+    <div class="stat-row">
+      <div class="stat">
+        <div class="stat-label">Country</div>
+        <div class="stat-value" id="iban-country">{v.country}</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">Length</div>
+        <div class="stat-value" id="iban-length">{v.length}</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">Check digits</div>
+        <div class="stat-value" id="iban-check">{v.check}</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">Mod 97 remainder</div>
+        <div class="stat-value" id="iban-remainder">{v.remainder}</div>
+      </div>
+    </div>
+    <p id="iban-format" class="field-hint iban-note">{v.format}</p>
+  </div>
+
+  <div class="pane-group">
+    <div class="pane-toolbar">
+      <span class="pane-label" id="iban-fields-label">What the IBAN contains</span>
+    </div>
+    <ul id="iban-fields" class="result-list iban-fields" aria-labelledby="iban-fields-label" set:html={v.fieldsHtml} />
+  </div>
+
+  <div class="pane-group">
+    <div class="pane-toolbar">
+      <span class="pane-label" id="iban-work-label">Mod 97 check, step by step</span>
+    </div>
+    <div id="iban-work" class="pane iban-work" role="group" aria-labelledby="iban-work-label" hidden={!v.has}>
+      <ol class="iban-steps-list">
+        <li>
+          Move the country code and check digits to the end:
+          <code id="iban-rearranged" class="iban-long">{v.rearranged}</code>
+        </li>
+        <li>
+          Swap each letter for two digits (A = 10, B = 11 … Z = 35). Here: <span id="iban-letters">{v.letters}</span>.
+          That gives <code id="iban-digits" class="iban-long">{v.digits}</code>
+        </li>
+        <li>
+          Divide by 97 in pieces of up to nine digits, putting each remainder in front of the next piece:
+          <ul id="iban-steps" class="iban-mod" set:html={v.stepsHtml} />
+        </li>
+      </ol>
+      <p id="iban-conclusion" class="iban-conclusion">{v.conclusion}</p>
+    </div>
+  </div>
+</div>
+
+<style is:global>
+  .tool[data-tool='iban-validator'] .iban-input {
+    font-size: clamp(0.92rem, 4vw, 1.1rem);
+    letter-spacing: 0.03em;
+  }
+
+  .tool[data-tool='iban-validator'] .iban-samples {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s-1);
+  }
+
+  .tool[data-tool='iban-validator'] .iban-toolbar {
+    flex-wrap: wrap;
+  }
+
+  .tool[data-tool='iban-validator'] .iban-toolbar .badge {
+    margin-left: var(--s-2);
+    vertical-align: 0.1em;
+  }
+
+  .tool[data-tool='iban-validator'] .iban-toolbar .badge[hidden] {
+    display: none;
+  }
+
+  .tool[data-tool='iban-validator'] .iban-result,
+  .tool[data-tool='iban-validator'] .iban-work {
+    resize: none;
+    display: flex;
+    flex-direction: column;
+    gap: var(--s-2);
+  }
+
+  .tool[data-tool='iban-validator'] .iban-work[hidden] {
+    display: none;
+  }
+
+  .tool[data-tool='iban-validator'] .iban-number {
+    margin: 0;
+    font-family: var(--font-mono);
+    font-size: clamp(1.1rem, 4.6vw, 1.5rem);
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    color: var(--text);
+    overflow-wrap: anywhere;
+  }
+
+  .tool[data-tool='iban-validator'] .iban-verdict,
+  .tool[data-tool='iban-validator'] .iban-conclusion {
+    margin: 0;
+    color: var(--text-body);
+    font-size: 0.92rem;
+    line-height: 1.5;
+  }
+
+  .tool[data-tool='iban-validator'] .iban-problems {
+    margin: 0;
+    padding-left: 1.2rem;
+    color: var(--danger);
+    font-size: 0.9rem;
+    line-height: 1.5;
+  }
+
+  .tool[data-tool='iban-validator'] .iban-problems:empty,
+  .tool[data-tool='iban-validator'] .iban-note:empty {
+    display: none;
+  }
+
+  .tool[data-tool='iban-validator'] .iban-note {
+    margin: 0;
+  }
+
+  .tool[data-tool='iban-validator'] .iban-fields:empty {
+    display: none;
+  }
+
+  .tool[data-tool='iban-validator'] .iban-fields .iban-k {
+    font-family: var(--font-ui);
+    font-size: 0.84rem;
+    color: var(--text-muted);
+  }
+
+  .tool[data-tool='iban-validator'] .iban-fields code {
+    text-align: right;
+    color: var(--text);
+    font-weight: 600;
+  }
+
+  .tool[data-tool='iban-validator'] .iban-steps-list {
+    margin: 0;
+    padding-left: 1.3rem;
+    display: flex;
+    flex-direction: column;
+    gap: var(--s-2);
+    font-size: 0.9rem;
+    line-height: 1.55;
+    color: var(--text-body);
+  }
+
+  .tool[data-tool='iban-validator'] .iban-long {
+    display: block;
+    margin-top: 0.15rem;
+    font-family: var(--font-mono);
+    font-size: 0.86rem;
+    color: var(--text);
+    overflow-wrap: anywhere;
+  }
+
+  .tool[data-tool='iban-validator'] .iban-mod {
+    list-style: none;
+    margin: 0.25rem 0 0;
+    padding: 0;
+    font-family: var(--font-mono);
+    font-size: 0.86rem;
+  }
+
+  .tool[data-tool='iban-validator'] .iban-mod code {
+    overflow-wrap: anywhere;
+  }
+
+  .tool[data-tool='iban-validator'] .iban-mod strong {
+    color: var(--accent);
+  }
+</style>
+
+<script src="./client.ts"></script>
