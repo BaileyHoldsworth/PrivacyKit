@@ -1,33 +1,208 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import Breadcrumbs from '../../components/Breadcrumbs.astro';
-import { BASE_PRESETS } from '../../data/base-presets';
+import { BASE_PRESETS, type BasePreset } from '../../data/base-presets';
 import { toolVariantPageLd, breadcrumbLd, clip } from '../../lib/jsonld';
+import {
+  BASE_NAME, pow, toBase, commas, divisionSteps, placeTerms, powerOfTwoSubtraction, bitLength, popcount,
+  isPowerOfTwo, groupBits, nibbles, triads, twos, unsignedWidth, signedWidth, bytesOf, charInfo, factorise,
+  presetKind, type Base, type PresetKind,
+} from '../../lib/base-convert';
 
 export function getStaticPaths() {
   return BASE_PRESETS.map((p) => ({ params: { slug: p.slug }, props: { preset: p } }));
 }
 
+interface Props {
+  preset: BasePreset;
+}
+
 const { preset } = Astro.props;
-const n = BigInt(parseInt(preset.value, preset.fromBase)); // safe: presets are small
-const baseNames: Record<number, string> = { 2: 'binary', 8: 'octal', 10: 'decimal', 16: 'hexadecimal' };
+const targetWord = (p: BasePreset) => p.slug.split('-in-')[1] ?? 'binary';
+const targetBaseOf = (word: string): Base => (word === 'binary' ? 2 : word === 'hex' ? 16 : word === 'octal' ? 8 : 10);
+const shownOf = (p: BasePreset) => (p.fromBase === 16 ? p.value.toUpperCase() : p.value);
+const valueOf = (p: BasePreset) => BigInt(parseInt(p.value, p.fromBase)); // presets are small
+const kindOf = (p: BasePreset) => presetKind(p.fromBase as Base, targetBaseOf(targetWord(p)));
+
+const n = valueOf(preset);
+const from = preset.fromBase as Base;
+const target = targetWord(preset);
+const to = targetBaseOf(target);
+const kind = kindOf(preset);
+const shown = shownOf(preset);
+const answer = toBase(n, to);
+const fromName = BASE_NAME[from];
+const toName = BASE_NAME[to];
+const heading = `${shown} in ${target}`;
+const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+const plural = (k: number, one: string, many = `${one}s`) => `${k} ${k === 1 ? one : many}`;
+
+const bin = toBase(n, 2);
+const oct = toBase(n, 8);
+const hex = toBase(n, 16);
+const dec = n.toString(10);
 const rows = [
-  { label: 'Binary (base 2)', value: n.toString(2) },
-  { label: 'Octal (base 8)', value: n.toString(8) },
-  { label: 'Decimal (base 10)', value: n.toString(10) },
-  { label: 'Hexadecimal (base 16)', value: n.toString(16).toUpperCase() },
+  { label: 'Binary (base 2)', value: bin },
+  { label: 'Octal (base 8)', value: oct },
+  { label: 'Decimal (base 10)', value: dec },
+  { label: 'Hexadecimal (base 16)', value: hex },
 ];
-const heading = preset.slug.replace(/-/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
+
+// Several presets can share a value (255 has four pages). Value-level
+// sections then go to one page each, in a fixed order of preference, so
+// those pages do not repeat each other.
+const siblings = BASE_PRESETS.filter((p) => valueOf(p) === n).map(kindOf);
+const owns = (prefs: PresetKind[]) => prefs.find((k) => siblings.includes(k)) === kind;
+const show = {
+  bits: owns(['bin-to', 'bin-from', 'hex-to', 'hex-from']),
+  signed: owns(['bin-from', 'hex-from', 'bin-to', 'hex-to']),
+  char: owns(['hex-to', 'bin-from', 'hex-from', 'bin-to']),
+  bytes: owns(['hex-to', 'bin-from', 'hex-from', 'bin-to']),
+  factors: owns(['hex-from', 'bin-from', 'bin-to', 'hex-to']),
+  channel: n <= 255n && owns(['hex-from', 'hex-to', 'bin-from', 'bin-to']),
+  neighbours: owns(['bin-to', 'hex-from', 'hex-to', 'bin-from']),
+};
+
+// ------------------------------------------------------------ the working
+// Decimal sources are converted by repeated division and checked by place
+// values; non-decimal sources the other way round.
+const dividing = from === 10;
+const divBase = dividing ? to : from;
+const steps = divisionSteps(n, divBase);
+const expandBase = dividing ? to : from;
+const terms = placeTerms(dividing ? answer : shown, expandBase);
+const nonzero = terms.filter((t) => t.digitValue !== 0);
+const zeroDigits = terms.length - nonzero.length;
+const productText = (t: (typeof terms)[number]) =>
+  t.digitValue === 1 ? `${commas(t.placeValue)}` : `${t.digitValue} × ${commas(t.placeValue)}`;
+const sumText = nonzero.map(productText).join(' + ');
+const digitLabel = (d: string, v: number) => (v > 9 ? `${d} (${v})` : d);
+
+// ------------------------------------------------------------ bit facts
+const bits = bitLength(n);
+const ones = popcount(n);
+const zeros = bits - ones;
+const pow2 = isPowerOfTwo(n);
+const k = bits - 1;
+const lo = 1n << BigInt(k);
+const hi = 1n << BigInt(bits);
+const allOnes = n === hi - 1n;
+const trailingZeros = bin.length - bin.replace(/0+$/, '').length;
+const trailingOnes = bin.length - bin.replace(/1+$/, '').length;
+const zeroBits = bin.split('').map((c, i) => (c === '0' ? bits - 1 - i : -1)).filter((i) => i >= 0);
+const uw = unsignedWidth(n);
+const sw = signedWidth(n);
+const byteCount = Math.ceil(bits / 8);
+
+const factors = factorise(n);
+const isPrime = factors.length === 1 && factors[0]![1] === 1;
+const factorText = factors.map(([p, e]) => (e === 1 ? `${p}` : pow(Number(p), e))).join(' × ');
+const divisors = (() => {
+  const out: bigint[] = [];
+  for (let d = 1n; d <= n; d++) if (n % d === 0n) out.push(d);
+  return out;
+})();
+
+// --------------------------------------------------- two's complement
+const neg8 = n <= 128n ? twos(-n, 8) : null;
+const signedStr = (v: bigint) => (v < 0n ? `−${commas(-v)}` : commas(v));
+const hexOfBits = (b: string) => BigInt(`0b${b}`).toString(16).toUpperCase().padStart(b.length / 4, '0');
+const asInt8 = n < 256n && n >= 128n ? n - 256n : null;
+const width = uw <= 16 ? 16 : uw;
+const be = bytesOf(n, width);
+const le = [...be].reverse();
+
+// ------------------------------------------------------- character code
+const ch = charInfo(Number(n));
+const isHtmlWhitespace = [9, 10, 12, 13, 32].includes(Number(n));
+const cp1252 = n >= 128n && n < 160n ? new TextDecoder('windows-1252').decode(new Uint8Array([Number(n)])) : null;
+const htmlRemap = cp1252 !== null && !/\p{Cc}/u.test(cp1252) ? cp1252 : null;
+
+const parity = ones % 2 === 0 ? 'even' : 'odd';
+const lowBit = 1n << BigInt(trailingZeros);
+const divisibility =
+  trailingZeros === 0 ? 'odd' : `divisible by ${commas(lowBit)} but not by ${commas(lowBit * 2n)}`;
+let setBitsText: string;
+if (zeros === 0) setBitsText = `all ${bits} bits are 1, so the parity is ${parity}.`;
+else if (ones === 1)
+  setBitsText = `only bit ${k} is 1, with ${plural(zeros, 'zero bit')} below it, so the parity is odd and ${commas(n)} has no odd factor other than 1.`;
+else
+  setBitsText =
+    `${ones} of ${bits} are 1 and ${plural(zeros, 'bit')} ${zeros === 1 ? 'is' : 'are'} 0, giving ${parity} parity. ` +
+    `The lowest set bit is bit ${trailingZeros} (value ${commas(lowBit)}), so ${commas(n)} is ${divisibility}.`;
+
+// ------------------------------------------------------------ byte value
+const byteHex = hex.padStart(2, '0');
+const channelPct = +((Number(n) / 255) * 100).toFixed(1);
+const maskBits = n <= 255n ? twos(n, 8) : '';
+const maskPrefix = /^1*0*$/.test(maskBits) ? maskBits.indexOf('0') === -1 ? 8 : maskBits.indexOf('0') : null;
+
+// -------------------------------------------------------- Horner doubling
+const doubling = (() => {
+  const out: { acc: bigint; bit: string; next: bigint }[] = [];
+  let acc = 0n;
+  for (const b of bin) {
+    const next = acc * 2n + BigInt(b);
+    out.push({ acc, bit: b, next });
+    acc = next;
+  }
+  return out;
+})();
+
+// ------------------------------------------------------------ neighbours
+const around = [-2n, -1n, 0n, 1n, 2n].map((d) => n + d).filter((v) => v >= 0n);
+const next = n + 1n;
+const carryText =
+  trailingOnes === 0
+    ? `Adding 1 to ${commas(n)} only sets the last bit, because ${commas(n)} is even: ${bin} becomes ${toBase(next, 2)}.`
+    : `Adding 1 to ${commas(n)} flips its ${plural(trailingOnes, 'trailing 1')} to 0 and carries into bit ${trailingOnes}, so ${bin} becomes ${toBase(next, 2)}` +
+      (bitLength(next) > bits ? `, one bit longer than before.` : '.');
+const hexCarry = hex.endsWith('F')
+  ? `In hex the step from ${hex} to ${toBase(next, 16)} carries, because F is the last digit before 10.`
+  : `In hex it is a single-digit step, ${hex} to ${toBase(next, 16)}, because the last digit is below F.`;
+const neighbourCols =
+  kind === 'hex-from' || kind === 'hex-to'
+    ? ([['Hex', 16], ['Decimal', 10], ['Binary', 2]] as const)
+    : ([['Decimal', 10], ['Binary', 2], ['Octal', 8], ['Hex', 16]] as const);
+
+// -------------------------------------------------------- related pages
+const reverse = BASE_PRESETS.filter((p) => p !== preset && valueOf(p) === n);
+const nearest = BASE_PRESETS.filter((p) => valueOf(p) !== n)
+  .map((p) => ({ p, d: Math.abs(Math.log2(Number(valueOf(p)) + 1) - Math.log2(Number(n) + 1)) }))
+  .sort((a, b) => a.d - b.d)
+  .slice(0, Math.max(3, 6 - reverse.length))
+  .map((x) => x.p);
+const linkText = (p: BasePreset) => `${shownOf(p)} in ${targetWord(p)}`;
+const linkAnswer = (p: BasePreset) => toBase(valueOf(p), targetBaseOf(targetWord(p)));
+
+// ------------------------------------------------------------- head copy
 const path = `/convert/${preset.slug}/`;
-const fromName = baseNames[preset.fromBase];
-const targetName = preset.slug.split('-in-')[1] ?? 'binary';
-const targetValue =
-  targetName === 'binary' ? n.toString(2)
-  : targetName === 'hex' ? n.toString(16).toUpperCase()
-  : targetName === 'octal' ? n.toString(8)
-  : n.toString(10);
-const title = `${preset.value} in ${targetName}: Number Base Converter`;
-const description = `${preset.value} in ${targetName} is ${targetValue}. Full conversion of ${preset.value} (${fromName}) to binary ${n.toString(2)}, decimal ${n.toString(10)} and hex ${n.toString(16).toUpperCase()}.`;
+const titleMain = `${shown} in ${cap(target)}: ${answer} (Step-by-Step Working)`;
+const title = `${titleMain.length <= 52 ? titleMain : `${shown} in ${cap(target)}: ${answer}`} | PrivacyKit`;
+const method = dividing ? 'repeated division' : 'place-value expansion';
+const description = clip(
+  `${shown} in ${target} is ${answer}, with the ${method} worked step by step and the value in binary, octal, decimal and hex.`,
+  165,
+);
+
+let lede: string;
+if (kind === 'bin-to') {
+  lede =
+    `${dec} in binary is ${answer}. It takes ${bits} bits` +
+    (pow2 ? `, and as ${pow(2, k)} it is a single 1 followed by ${plural(k, 'zero', 'zeros')}.`
+      : allOnes ? `, every one of them set to 1.`
+      : `, ${ones} of them set to 1.`);
+} else if (kind === 'hex-to') {
+  lede = `${dec} in ${toName} is ${answer}: ${nonzero.map((t) => `${t.digitValue} × ${commas(t.placeValue)}`).join(' + ')} = ${commas(n)}, written with ${plural(answer.length, 'hex digit')} instead of ${dec.length} decimal ones.`;
+} else if (kind === 'hex-from') {
+  lede =
+    terms.length === 1
+      ? `${shown} in decimal is ${dec}. A lone hex digit is worth its own value, from 0 to 15, and ${shown} is letter number ${Number(n) - 9} of the six (A to F) that hex adds after 9.`
+      : `${shown} in decimal is ${dec}. Each hex digit is worth 16 times the one to its right, so ${terms.map((t) => `${t.digitValue} × ${commas(t.placeValue)}`).join(' + ')} = ${commas(n)}.`;
+} else {
+  lede = `${shown} in decimal is ${dec}: add the place values of its ${plural(ones, 'set bit')}, ${sumText} = ${commas(n)}.`;
+}
+
 const crumbs = [
   { name: 'Home', path: '/' },
   { name: 'Number base conversions', path: '/convert/' },
@@ -36,18 +211,18 @@ const crumbs = [
 ---
 
 <BaseLayout
-  title={title.length > 60 ? `${heading} | PrivacyKit` : `${title} | PrivacyKit`}
-  description={clip(description, 165)}
+  title={title}
+  description={description}
   path={path}
   jsonLd={[
-    toolVariantPageLd({ name: heading, description: clip(description, 165), path, parentToolSlug: 'number-base-converter' }),
+    toolVariantPageLd({ name: heading, description, path, parentToolSlug: 'number-base-converter' }),
     breadcrumbLd(crumbs),
   ]}
 >
   <main class="container tool-page">
     <Breadcrumbs crumbs={crumbs} />
     <h1>{heading}</h1>
-    <p class="tool-lede">{description}</p>
+    <p class="tool-lede">{lede}</p>
 
     <div class="tool">
       <ul class="result-list">
@@ -62,14 +237,255 @@ const crumbs = [
     </div>
 
     <article class="prose tool-content">
-      <h2>How this conversion works</h2>
+      <h2>How to convert {shown} to {target}</h2>
       <p>{preset.note}</p>
+      {dividing ? (
+        <p>
+          Divide {commas(n)} by {divBase}, note the remainder, then divide the quotient again, stopping when it
+          reaches 0. {cap(plural(steps.length, 'division'))} {steps.length === 1 ? 'is' : 'are'} enough for {commas(n)}:
+        </p>
+      ) : (
+        <p>
+          Write each {fromName} digit of {shown} under its place value, a power of {from}, then multiply and add.
+          With {plural(terms.length, 'digit')} there {terms.length === 1 ? 'is one term' : `are ${terms.length} terms`}:
+        </p>
+      )}
+      {dividing ? (
+        <table>
+          <thead><tr><th scope="col">Step</th><th scope="col">Division</th><th scope="col">Quotient</th><th scope="col">Remainder</th></tr></thead>
+          <tbody>
+            {steps.map((s, i) => (
+              <tr><td>{i + 1}</td><td>{commas(s.dividend)} ÷ {divBase}</td><td>{commas(s.quotient)}</td><td>{digitLabel(s.digit, s.remainder)}</td></tr>
+            ))}
+          </tbody>
+        </table>
+      ) : (
+        <table>
+          <thead><tr><th scope="col">Digit</th><th scope="col">Place value</th><th scope="col">Product</th></tr></thead>
+          <tbody>
+            {terms.map((t) => (
+              <tr><td>{digitLabel(t.digit, t.digitValue)}</td><td>{pow(from, t.exponent)} = {commas(t.placeValue)}</td><td>{t.digitValue} × {commas(t.placeValue)} = {commas(t.product)}</td></tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+      {dividing ? (
+        <p>
+          Reading the remainders from step {steps.length} back up to step 1 gives <strong>{answer}</strong>, so {commas(n)} in{' '}
+          {target} is {answer}.{to === 16 && steps.some((s) => s.remainder > 9) ? ` Remainders from 10 to 15 are written as the letters A to F.` : ''}
+        </p>
+      ) : (
+        <p>
+          {nonzero.length === 1
+            ? `There is nothing to add: the single product, ${commas(n)}, is the answer${zeroDigits > 0 ? ` (the ${plural(zeroDigits, 'zero digit')} contribute nothing)` : ''}. So ${shown} in decimal is `
+            : `Adding the products, ${nonzero.map((t) => commas(t.product)).join(' + ')} = ${commas(n)}${zeroDigits > 0 ? `, as the ${plural(zeroDigits, 'zero digit')} add nothing` : ''}. So ${shown} in decimal is `}<strong>{commas(n)}</strong>.
+        </p>
+      )}
+
+      <h2>Checking {dividing ? answer : commas(n)} the other way</h2>
+      {dividing ? (
+        <p>
+          Turning {answer} back into decimal multiplies each digit by its power of {to}:
+          {' '}{sumText} = {commas(n)}{zeroDigits > 0 ? `, with ${plural(zeroDigits, 'zero')} contributing nothing` : ''}.
+          The total matches, so the division was right.
+        </p>
+      ) : (
+        <p>
+          {steps.length === 1
+            ? `Going back the other way takes one division: ${commas(n)} ÷ ${from} = 0 remainder ${steps[0]!.remainder}, and a remainder of ${steps[0]!.remainder} is written as the digit ${steps[0]!.digit}, which is where the conversion started.`
+            : `Dividing ${commas(n)} by ${from} repeatedly runs the conversion in reverse: ${steps.map((s) => `${commas(s.dividend)} ÷ ${from} = ${commas(s.quotient)} remainder ${s.remainder}`).join(', ')}. Read from the last remainder up, the digits ${steps.map((s) => s.digit).reverse().join(' ')} spell ${shown} again.`}
+        </p>
+      )}
+
+      {kind === 'bin-to' && (
+        <>
+          <h3>A second route: subtract powers of two</h3>
+          <p>Take away the largest power of two that fits, and repeat until nothing is left. Each power you subtract is a 1 bit:</p>
+          <ul>
+            {powerOfTwoSubtraction(n).map((s) => (
+              <li>{commas(s.before)} − {commas(s.value)} ({pow(2, s.power)}) = {commas(s.after)}, so bit {s.power} is 1</li>
+            ))}
+          </ul>
+          <p>
+            {zeros === 0
+              ? `No power between ${pow(2, k)} and ${pow(2, 0)} was skipped, so all ${bits} bits are 1: ${answer}.`
+              : `The ${plural(zeros, 'power')} never used (bit ${zeroBits.join(', bit ')}) ${zeros === 1 ? 'becomes a 0' : 'become 0s'}, giving ${answer}.`}
+          </p>
+          <h3>From {answer} to octal and hex</h3>
+          <p>
+            {hex.length === 1
+              ? `With only four bits, ${groupBits(bin, 4)} is a single hex digit, ${hex}, so ${commas(n)} is ${hex} in hex.`
+              : `Split the bits into fours from the right (${groupBits(bin, 4)}) and each group is one hex digit: ${nibbles(n).map((x) => `${x.bits} is ${x.hex}`).join(', ')}, so ${commas(n)} is ${hex} in hex.`}
+            {' '}Groups of three
+            ({groupBits(bin, 3)}) give the octal digits instead: {triads(n).map((x) => `${x.bits} is ${x.oct}`).join(', ')}, which makes {oct}.
+          </p>
+        </>
+      )}
+      {kind === 'bin-from' && (
+        <>
+          <h3>A quicker mental method: doubling</h3>
+          <p>
+            Start from 0 and read {shown} left to right: double the running total, then add the bit. No powers of two
+            to remember, and it scales to any length:
+          </p>
+          <ol>
+            {doubling.map((d) => (
+              <li>bit {d.bit}: {commas(d.acc)} × 2 + {d.bit} = {commas(d.next)}</li>
+            ))}
+          </ol>
+          <p>After the {plural(bits, 'bit')} the total is {commas(n)}, the same answer the place values gave.</p>
+        </>
+      )}
+      {(kind === 'hex-to' || kind === 'hex-from') && (
+        <>
+          <h3>{kind === 'hex-to' ? `Going through binary instead` : `${shown} to binary, digit by digit`}</h3>
+          <p>
+            {kind === 'hex-to'
+              ? `Because 16 is ${pow(2, 4)}, there is a shortcut once ${commas(n)} is in binary (${bin}): pad it to ${groupBits(bin, 4)}, then swap each group of four bits for a hex digit, ${nibbles(n).map((x) => `${x.bits} for ${x.hex}`).join(', ')}. The result is ${hex} again.`
+              : `Every hex digit expands to exactly four bits, so ${shown} becomes binary by lookup: ${nibbles(n).map((x) => `${x.hex} is ${x.bits}`).join(', ')}. Joined up that is ${groupBits(bin, 4)}${groupBits(bin, 4).replace(/ /g, '') === bin ? '' : `, or ${bin} without the leading zeros`}.`}
+            {' '}
+            {kind === 'hex-to'
+              ? `Regrouping the same ${bits} bits in threes, ${groupBits(bin, 3)}, gives the octal form ${oct}.`
+              : `Regroup those bits in threes (${groupBits(bin, 3)}) and you have the octal form, ${oct}.`}
+          </p>
+        </>
+      )}
+
+      {show.bits && (
+        <>
+          <h2>Bits and powers of two</h2>
+          <ul>
+            <li>
+              <strong>Bit length:</strong> {bits}.{' '}
+              {pow2
+                ? `${commas(n)} is exactly ${pow(2, k)}, a power of two, so its binary form is one 1 and ${plural(k, 'zero', 'zeros')}. The powers either side are ${commas(n / 2n)} and ${commas(n * 2n)}.`
+                : `${commas(n)} sits between ${pow(2, k)} = ${commas(lo)} (${commas(n - lo)} below) and ${pow(2, bits)} = ${commas(hi)} (${commas(hi - n)} above)` +
+                  (allOnes ? `, one short of the higher power, which makes it the largest number ${bits} bits can hold.` : '.')}
+            </li>
+            <li>
+              <strong>Set bits:</strong> {setBitsText}
+            </li>
+            <li>
+              <strong>Size:</strong> {plural(byteCount, 'byte')} at minimum. The smallest standard unsigned type is
+              {' '}{uw}-bit (0 to {commas((1n << BigInt(uw)) - 1n)}); as a signed value {commas(n)} needs {sw} bits.
+            </li>
+          </ul>
+        </>
+      )}
+
+      {show.factors && (
+        <>
+          <h2>Factors and divisibility</h2>
+          <p>
+            {isPrime
+              ? `${commas(n)} is prime, so its only divisors are 1 and itself${allOnes ? `. Since it is also ${pow(2, bits)} − 1, it is a Mersenne prime, and its binary form is ${plural(bits, 'one', 'ones')} in a row` : ''}.`
+              : `${commas(n)} factorises as ${factorText} and has ${divisors.length} divisors: ${divisors.map((d) => commas(d)).join(', ')}.`}
+            {' '}
+            {trailingZeros > 0
+              ? `${trailingZeros === 1 ? 'The single factor of 2' : `The ${pow(2, trailingZeros)} in that factorisation`} shows up in binary as ${trailingZeros === 1 ? 'the trailing zero' : `the ${trailingZeros} trailing zeros`} of ${bin}, much as a decimal number ending in 0 is divisible by 10.`
+              : `It is odd, which binary shows at a glance: ${bin} ends in 1. In hex the same test is whether the last digit (${hex.slice(-1)}) is odd.`}
+          </p>
+        </>
+      )}
+
+      {show.signed && (
+        <>
+          <h2>{commas(n)} as a signed number</h2>
+          {asInt8 !== null ? (
+            <p>
+              {commas(n)} fits an unsigned byte but not a signed one, whose top is 127. The same eight bits, {twos(n, 8)},
+              read as a signed 8-bit integer mean <strong>{signedStr(asInt8)}</strong>, because two's complement gives the top
+              bit a weight of −128: −128 + {commas(n - 128n)} = {signedStr(asInt8)}.
+              {neg8 ? ` That also means −${n} fits in one byte as ${neg8}, the pattern ${commas(n)} itself uses.` : ` Storing −${commas(n)} takes 16 bits: ${groupBits(twos(-n, 16), 4)} (${hexOfBits(twos(-n, 16))}).`}
+            </p>
+          ) : n < 128n ? (
+            <p>
+              {commas(n)} is below 128, so as a signed byte it is {twos(n, 8)} with the top bit clear and means the same
+              either way. Its negative, −{commas(n)}, is stored by inverting every bit ({twos(~n & 255n, 8)}) and adding 1:
+              {' '}<strong>{neg8}</strong>, which is {hexOfBits(neg8!)} in hex and {commas(256n - n)} if misread as unsigned.
+            </p>
+          ) : (
+            <p>
+              {commas(n)} needs {bits} bits, more than a byte, so the next standard size is {width} bits, where it is
+              {' '}{groupBits(twos(n, width), 4)}. Negative {commas(n)} in {width}-bit two's complement is
+              {' '}<strong>{groupBits(twos(-n, width), 4)}</strong> ({hexOfBits(twos(-n, width))}), and an unsigned reader would see
+              {' '}{commas((1n << BigInt(width)) - n)}, which is {pow(2, width)} − {commas(n)}.
+            </p>
+          )}
+        </>
+      )}
+
+      {show.channel && (
+        <>
+          <h2>{hex.padStart(2, '0')} as a byte value</h2>
+          <p>
+            As one channel of an RGB colour, {byteHex} is {commas(n)}/255, or {channelPct}% intensity: the colour
+            {' '}#{byteHex}0000 is {n === 255n ? 'pure red' : `red at ${channelPct}% strength`}, and #{byteHex.repeat(3)} is
+            {' '}{n === 255n ? 'white' : n >= 160n ? 'a light grey' : n >= 64n ? 'a mid grey' : 'a near-black grey'}.
+            {' '}
+            {maskPrefix !== null
+              ? `As a subnet mask octet, ${groupBits(twos(n, 8), 4)} is valid because its ones are contiguous from the left: ${n === 255n ? '255.255.255.0 uses three of them for a /24' : `255.255.255.${n} is a /${24 + maskPrefix}`}.`
+              : `It could not appear in a subnet mask, though: ${twos(n, 8)} has a 0 before a 1, and mask octets must be all ones followed by all zeros.`}
+          </p>
+        </>
+      )}
+
+      {show.bytes && (
+        <>
+          <h2>Storing {commas(n)} in memory</h2>
+          <p>
+            {commas(n)} needs {plural(bits, 'bit')}, so it fits {byteCount === 1 ? 'a single byte' : `${byteCount} bytes`} and the
+            {' '}{uw}-bit unsigned type, which runs to {commas((1n << BigInt(uw)) - 1n)}. Written as a {width}-bit integer it is the
+            {' '}bytes {be.join(' ')}: big-endian formats and network protocols keep that order, while x86 and most ARM
+            {' '}systems store it little-endian, as {le.join(' ')}{width > 16 ? '' : `, which is why a hex dump of ${commas(n)} on a PC reads ${le.join(' ')}`}.
+          </p>
+        </>
+      )}
+
+      {show.char && (
+        <>
+          <h2>Character code {commas(n)}</h2>
+          <p>{ch.detail}</p>
+          <p>
+            {ch.escape && <>Most programming languages write it as the escape <code>{ch.escape}</code>. </>}
+            {htmlRemap
+              ? <>In HTML, <code>&amp;#{dec};</code> does not produce {ch.codePoint}: for compatibility with old Windows pages, browsers map numeric references from 128 to 159 to their Windows-1252 characters, so it renders as {htmlRemap}.</>
+              : ch.kind === 'control' && !isHtmlWhitespace
+                ? <>HTML treats the reference <code>&amp;#{dec};</code> as a parse error, since control characters are not allowed in documents.</>
+                : <>In HTML it can be written <code>&amp;#{dec};</code> or <code>&amp;#x{hex};</code>, and the <a href="/tools/html-entities/">HTML entity encoder</a> converts in either direction.</>}
+          </p>
+        </>
+      )}
+
+      {show.neighbours && (
+        <>
+          <h2>Numbers either side of {shown}</h2>
+          <table>
+            <thead><tr>{neighbourCols.map(([label]) => <th scope="col">{label}</th>)}</tr></thead>
+            <tbody>
+              {around.map((v) => (
+                <tr>
+                  {neighbourCols.map(([, base]) =>
+                    v === n ? <td><strong>{base === 10 ? commas(v) : toBase(v, base)}</strong></td> : <td>{base === 10 ? commas(v) : toBase(v, base)}</td>,
+                  )}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <p>{kind === 'hex-from' || kind === 'hex-to' ? hexCarry : carryText}</p>
+        </>
+      )}
+
+      <h2>Related conversions</h2>
+      <ul>
+        {[...reverse, ...nearest].map((p) => (
+          <li><a href={`/convert/${p.slug}/`}>{linkText(p)}</a> is {linkAnswer(p)}{valueOf(p) === n ? `, the same value as this page${reverse.length > 1 ? '' : ', read the other way'}` : ''}</li>
+        ))}
+      </ul>
       <p>
-        Each base just uses a different set of digits for the same quantity. Reading
-        <code>{preset.value}</code> as a {fromName} number gives the decimal value
-        <strong>{n.toString(10)}</strong>; expressing that same value in base two, eight or sixteen
-        produces the rows above. To convert any number between bases, including custom bases from 2
-        to 36, use the <a href="/tools/number-base-converter/">number base converter</a>.
+        For a number not listed here, or a base other than 2, 8, 10 and 16, the
+        <a href="/tools/number-base-converter/">number base converter</a> handles any integer, however long, in
+        bases 2 to 36.
       </p>
     </article>
   </main>
