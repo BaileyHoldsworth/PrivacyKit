@@ -48,6 +48,7 @@ export const GET: APIRoute = async () => {
     `- [Color hex codes](${SITE.url}/colors/): popular named colours in HEX, RGB, HSL and OKLCH`,
     `- [Number base conversions](${SITE.url}/convert/): worked binary, hex and decimal conversions`,
     `- [Passwords by length](${SITE.url}/password-generator/): password generator presets with their entropy`,
+    `- [chmod permissions](${SITE.url}/chmod/): common Unix permission modes such as 755, 644 and 600 explained`,
     '',
     '## Optional',
     '',

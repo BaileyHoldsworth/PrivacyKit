@@ -1,0 +1,177 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Breadcrumbs from '../../components/Breadcrumbs.astro';
+import RelatedTools from '../../components/RelatedTools.astro';
+import { CHMOD_MODES } from '../../data/chmod-modes';
+import { parseMode, rwx, symbolic, words, dirWords, umaskFor, digitSum } from '../../lib/chmod';
+import { toolVariantPageLd, breadcrumbLd } from '../../lib/jsonld';
+
+export function getStaticPaths() {
+  return CHMOD_MODES.map((m) => ({ params: { mode: m.mode }, props: { entry: m } }));
+}
+
+const { entry } = Astro.props;
+const m = parseMode(entry.mode);
+const str = rwx(m);
+const sym = symbolic(m);
+const classes = [
+  { who: 'Owner (u)', p: m.owner, digit: (m.bits >> 6) & 7 },
+  { who: 'Group (g)', p: m.group, digit: (m.bits >> 3) & 7 },
+  { who: 'Others (o)', p: m.others, digit: m.bits & 7 },
+];
+const special = [
+  m.setuid && 'setuid (runs as the file’s owner)',
+  m.setgid && 'setgid (runs as, or inherits, the file’s group)',
+  m.sticky && 'the sticky bit (only owners may delete their files)',
+].filter(Boolean) as string[];
+const specialDigit = m.octal.length === 4 ? Number(m.octal[0]) : 0;
+const umask = umaskFor(m);
+const worldWritable = m.others.w;
+
+// Up to six other pages, nearest first by the number of differing bits.
+const popcount = (n: number) => n.toString(2).split('').filter((c) => c === '1').length;
+const neighbours = CHMOD_MODES.filter((x) => x.mode !== entry.mode)
+  .map((x) => ({ x, d: popcount(parseInt(x.mode, 8) ^ m.bits) }))
+  .sort((a, b) => a.d - b.d || parseInt(a.x.mode, 8) - parseInt(b.x.mode, 8))
+  .slice(0, 6)
+  .map(({ x }) => ({ mode: x.mode, str: rwx(parseMode(x.mode)) }));
+
+const same = (a: typeof m.owner, b: typeof m.owner) => a.r === b.r && a.w === b.w && a.x === b.x;
+const can = (p: typeof m.owner) => (p.r || p.w || p.x ? `can ${words(p)}` : 'has no access');
+const summary =
+  same(m.owner, m.group) && same(m.group, m.others)
+    ? `everyone (owner, group and others) ${can(m.owner)}`
+    : same(m.group, m.others)
+      ? `the owner ${can(m.owner)}, and the group and everyone else ${m.group.r || m.group.w || m.group.x ? `can ${words(m.group)}` : 'have no access'}`
+      : `the owner ${can(m.owner)}, the group ${can(m.group)}, and everyone else ${can(m.others)}`;
+const hasSpecial = m.setuid || m.setgid || m.sticky;
+const path = `/chmod/${entry.mode}/`;
+const longTitle = `chmod ${entry.mode} Meaning: ${str} Permissions Explained | PrivacyKit`;
+const title = longTitle.length <= 65 ? longTitle : `chmod ${entry.mode} Meaning: ${str} | PrivacyKit`;
+const description =
+  [
+    `chmod ${entry.mode} sets ${str}: ${summary}. What it means for files and directories, and when to use it.`,
+    `chmod ${entry.mode} sets ${str}: ${summary}. What it means for files and folders.`,
+    `chmod ${entry.mode} (${str}) explained: who can read, write and execute, what it does to files and directories, and when to use it.`,
+  ].find((d) => d.length <= 165) ?? `chmod ${entry.mode} (${str}) explained.`;
+const crumbs = [
+  { name: 'Home', path: '/' },
+  { name: 'chmod permissions', path: '/chmod/' },
+  { name: `chmod ${entry.mode}`, path },
+];
+---
+
+<BaseLayout
+  title={title}
+  description={description}
+  path={path}
+  jsonLd={[
+    toolVariantPageLd({ name: `chmod ${entry.mode}`, description, path, parentToolSlug: 'chmod-calculator' }),
+    breadcrumbLd(crumbs),
+  ]}
+>
+  <main class="container tool-page">
+    <Breadcrumbs crumbs={crumbs} />
+    <h1>chmod {entry.mode}</h1>
+    <p class="tool-lede">
+      <code>chmod {entry.mode}</code> sets the permissions to <code>{str}</code>: {summary}.{special.length > 0 && ` It also sets ${special.join(' and ')}.`}
+    </p>
+
+    <div class="tool">
+      <div class="pane-group">
+        <div class="pane-toolbar">
+          <label class="pane-label" for="chm-cmd">Command</label>
+          <div class="pane-actions">
+            <button class="btn btn-ghost btn-sm" type="button" data-copy-target="#chm-cmd">Copy</button>
+          </div>
+        </div>
+        <input id="chm-cmd" class="pane pane-mono" type="text" readonly value={`chmod ${entry.mode} filename`} />
+      </div>
+      <div class="stat-row">
+        <div class="stat"><div class="stat-label">ls -l (file)</div><div class="stat-value">-{str}</div></div>
+        <div class="stat"><div class="stat-label">ls -l (directory)</div><div class="stat-value">d{str}</div></div>
+        <div class="stat" style="grid-column: 1 / -1"><div class="stat-label">Symbolic</div><div class="stat-value">{sym}</div></div>
+      </div>
+    </div>
+
+    <article class="prose tool-content">
+      <h2>What chmod {entry.mode} means</h2>
+      <p>{entry.note}</p>
+      <table>
+        <thead><tr><th>Who</th><th>Digit</th><th>Read</th><th>Write</th><th>Execute</th></tr></thead>
+        <tbody>
+          {classes.map((c) => (
+            <tr>
+              <td>{c.who}</td>
+              <td><code>{c.digit}</code></td>
+              <td>{c.p.r ? 'Yes' : 'No'}</td>
+              <td>{c.p.w ? 'Yes' : 'No'}</td>
+              <td>{c.p.x ? 'Yes' : 'No'}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+
+      <h2>On a file and on a directory</h2>
+      <p>
+        Read, write and execute mean different things for a directory. With <code>{entry.mode}</code> on a
+        regular file, the owner can {words(m.owner)} it, members of its group can {words(m.group)}, and other
+        accounts {m.others.r || m.others.w || m.others.x ? `can ${words(m.others)}` : 'cannot touch it at all'}.
+        On a directory, the owner can {dirWords(m.owner)}; the group can {dirWords(m.group)}; everyone else can
+        {' '}{dirWords(m.others)}.
+      </p>
+
+      <h2>How the digits add up</h2>
+      <p>
+        Each octal digit is the sum of read (4), write (2) and execute (1) for one class of user:
+        {' '}{classes.map((c, i) => (
+          <>
+            <code>{digitSum(c.digit)}</code> for the {c.who.split(' ')[0]!.toLowerCase()}{i < 2 ? '; ' : '.'}
+          </>
+        ))}
+        {specialDigit > 0 && (
+          <>
+            {' '}The leading <code>{specialDigit}</code> holds the special bits, setuid (4), setgid (2) and sticky (1):
+            here it sets {special.join(' and ')}, shown as {m.setuid || m.setgid ? <code>s</code> : null}{m.sticky ? <code>t</code> : null} in the
+            execute position of <code>{str}</code>.
+          </>
+        )}
+        {' '}The symbolic form <code>chmod {sym} filename</code> sets exactly the same bits by name.
+      </p>
+
+      <h2>Where you see {entry.mode}</h2>
+      <ul>
+        {entry.uses.map((u) => <li>{u}</li>)}
+      </ul>
+      {entry.caution && <p><strong>Caution:</strong> {entry.caution}</p>}
+      {worldWritable && !entry.caution && (
+        <p><strong>Caution:</strong> other users can write here, so any local account or compromised service can change it.</p>
+      )}
+
+      <h2>Applying it, and the umask</h2>
+      <p>
+        <code>chmod {entry.mode} file</code> changes one file; <code>chmod -R {entry.mode} dir</code> changes a
+        whole tree, files and directories alike.
+        {m.owner.x
+          ? ` That makes every file executable as well, which is rarely wanted, so set directories and files separately: find dir -type d -exec chmod ${entry.mode} {} + for directories, and a mode without execute for files.`
+          : ' Because this mode has no execute bit, applying it recursively would also lock everyone out of the subdirectories; set directories separately with find dir -type d.'}
+        {!hasSpecial && umask.file && ` New files come out as ${entry.mode} under a umask of ${umask.file}, since programs create files as 666 and the umask removes bits.`}
+        {!hasSpecial && umask.dir && ` A umask of ${umask.dir} would give new directories this mode.`}
+        {hasSpecial && ' The umask never sets special bits, so this mode always comes from an explicit chmod (or, for setgid directories, from the parent directory).'}
+      </p>
+
+      <h2>Similar modes</h2>
+      <ul>
+        {neighbours.map((n) => (
+          <li><a href={`/chmod/${n.mode}/`}>chmod {n.mode}</a> (<code>{n.str}</code>)</li>
+        ))}
+      </ul>
+      <p>
+        To build any other mode with checkboxes, or turn <code>rwxr-x---</code> back into digits, use the
+        {' '}<a href="/tools/chmod-calculator/">Chmod Calculator</a>.
+      </p>
+    </article>
+
+    <RelatedTools slugs={['chmod-calculator', 'subnet-calculator', 'hash-generator']} />
+  </main>
+</BaseLayout>

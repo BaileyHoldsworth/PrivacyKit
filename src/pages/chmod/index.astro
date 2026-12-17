@@ -1,0 +1,34 @@
+---
+import RefHub from '../../components/RefHub.astro';
+import { CHMOD_MODES } from '../../data/chmod-modes';
+import { parseMode, rwx } from '../../lib/chmod';
+
+const items = CHMOD_MODES.map((e) => ({
+  name: `chmod ${e.mode}  ·  ${rwx(parseMode(e.mode))}`,
+  href: `/chmod/${e.mode}/`,
+  desc: e.note,
+}));
+---
+
+<RefHub
+  title="chmod Permissions Explained: 755, 644, 600, 777 and More | PrivacyKit"
+  description="What each common chmod value means, from 600 and 644 to 755, 777 and 1777: the rwx string, who can read, write and execute, and when each mode is the right one."
+  path="/chmod/"
+  h1="chmod permissions"
+  lede="The permission modes people look up most, each with its rwx string, what it allows on a file and on a directory, and where it is normally used."
+  groups={[{ items }]}
+  tool={{ name: 'Chmod Calculator', href: '/tools/chmod-calculator/' }}
+>
+  <h2>Reading a mode</h2>
+  <p>
+    A mode such as <code>754</code> is three octal digits, one each for the owner, the group and everyone
+    else. Each digit adds read (4), write (2) and execute (1), so 7 is all three, 5 is read and execute, and 4
+    is read only: <code>754</code> is <code>rwxr-xr--</code>. A fourth leading digit, as in <code>1777</code>
+    or <code>4755</code>, carries the special bits: setuid (4), setgid (2) and the sticky bit (1).
+  </p>
+  <p>
+    Most permission problems are really ownership problems. Before reaching for <code>777</code>, check who
+    owns the file with <code>ls -l</code> and fix that with <code>chown</code>; the right mode is usually 644
+    for files and 755 for directories.
+  </p>
+</RefHub>

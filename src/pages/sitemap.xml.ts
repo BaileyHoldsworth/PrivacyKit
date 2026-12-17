@@ -7,6 +7,7 @@ import { PASSWORD_PRESETS } from '../data/password-presets';
 import { COLOR_PRESETS } from '../data/color-presets';
 import { BASE_PRESETS } from '../data/base-presets';
 import { TIMEZONE_PAIRS } from '../data/timezone-pairs';
+import { CHMOD_MODES } from '../data/chmod-modes';
 
 /**
  * Hand-rolled sitemap so <lastmod> only ever comes from truthful per-entry
@@ -31,6 +32,7 @@ const STATIC_PAGES = [
   '/colors/',
   '/convert/',
   '/password-generator/',
+  '/chmod/',
 ];
 
 interface SitemapEntry {
@@ -74,6 +76,7 @@ export const GET: APIRoute = async () => {
     ...COLOR_PRESETS.map((p) => ({ path: `/colors/${p.slug}/` })),
     ...BASE_PRESETS.map((p) => ({ path: `/convert/${p.slug}/` })),
     ...TIMEZONE_PAIRS.map((p) => ({ path: `/time/${p.slug}/` })),
+    ...CHMOD_MODES.map((m) => ({ path: `/chmod/${m.mode}/` })),
   ];
 
   const urls = entries
