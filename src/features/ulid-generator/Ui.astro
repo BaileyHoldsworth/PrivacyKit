@@ -1,0 +1,199 @@
+---
+import { MAX_COUNT } from './client';
+const max = MAX_COUNT.toLocaleString('en-AU');
+---
+
+<div class="tool" data-tool="ulid-generator">
+  <div class="action-row" role="group" aria-label="ID type">
+    <button id="nid-tab-ulid" class="btn btn-primary btn-sm" type="button" aria-pressed="true">ULID</button>
+    <button id="nid-tab-nano" class="btn btn-sm" type="button" aria-pressed="false">NanoID</button>
+  </div>
+
+  <!-- ---------- ULID ---------- -->
+  <div id="nid-panel-ulid" class="nid-panel">
+    <div class="nid-grid">
+      <div class="field">
+        <label for="nid-u-count">How many</label>
+        <input id="nid-u-count" class="pane pane-mono" type="number" min="1" max={MAX_COUNT} step="1" value="10" inputmode="numeric" />
+      </div>
+      <div class="field">
+        <label for="nid-u-timemode">Timestamp</label>
+        <select id="nid-u-timemode" class="select">
+          <option value="now" selected>Current time</option>
+          <option value="custom">A date and time I choose</option>
+        </select>
+      </div>
+      <div class="field" id="nid-u-time-field" hidden>
+        <label for="nid-u-time">Date and time (your time zone)</label>
+        <input id="nid-u-time" class="pane pane-mono" type="datetime-local" step="0.001" />
+      </div>
+    </div>
+    <div class="field-row nid-checks">
+      <label class="checkbox-row"><input type="checkbox" id="nid-u-mono" /> Monotonic (IDs made in the same millisecond still sort in order)</label>
+      <label class="checkbox-row"><input type="checkbox" id="nid-u-lower" /> Lowercase</label>
+    </div>
+
+    <div class="action-row nid-actions">
+      <button id="nid-u-generate" class="btn btn-primary" type="button" disabled>Generate ULIDs</button>
+      <p id="nid-u-status" class="field-hint" aria-live="polite">Up to {max} at a time.</p>
+    </div>
+    <p id="nid-u-error" class="field-error" role="alert"></p>
+
+    <div class="pane-group">
+      <div class="pane-toolbar">
+        <label class="pane-label" for="nid-u-out">ULIDs</label>
+        <div class="pane-actions">
+          <button class="btn btn-ghost btn-sm" type="button" data-copy-target="#nid-u-out" aria-label="Copy all ULIDs">Copy</button>
+          <button id="nid-u-download" class="btn btn-ghost btn-sm" type="button" disabled>Download</button>
+        </div>
+      </div>
+      <textarea id="nid-u-out" class="pane pane-mono nid-out" rows="10" readonly spellcheck="false" placeholder="01KCN4Z8Q6XG3T2VY7RB9M5D0H"></textarea>
+    </div>
+
+    <div class="pane-group">
+      <label class="pane-label" for="nid-d-in">Decode a ULID</label>
+      <input id="nid-d-in" class="pane pane-mono" type="text" autocomplete="off" spellcheck="false" placeholder="Paste a ULID to read its timestamp" />
+      <p id="nid-d-error" class="field-error" role="alert"></p>
+      <ul class="result-list nid-decoded" aria-live="polite">
+        <li><span class="nid-k">Time (UTC)</span><code id="nid-d-iso">–</code></li>
+        <li><span class="nid-k">Your local time</span><code id="nid-d-local">–</code></li>
+        <li><span class="nid-k">Unix time (ms)</span><code id="nid-d-ms">–</code></li>
+        <li><span class="nid-k">Random part (hex)</span><code id="nid-d-rand">–</code></li>
+        <li>
+          <span class="nid-k">Same 128 bits as a UUID</span><code id="nid-d-uuid">–</code>
+          <button class="btn btn-ghost btn-sm" type="button" data-copy-target="#nid-d-uuid" aria-label="Copy as UUID">Copy</button>
+        </li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- ---------- NanoID ---------- -->
+  <div id="nid-panel-nano" class="nid-panel" hidden>
+    <div class="nid-grid">
+      <div class="field">
+        <label for="nid-n-preset">Alphabet</label>
+        <select id="nid-n-preset" class="select">
+          <option value="default" selected>Nano ID default: A-Z a-z 0-9 _ - (64)</option>
+          <option value="alnum">Letters and digits (62)</option>
+          <option value="lower">Lowercase and digits (36)</option>
+          <option value="nolookalikes">No look-alikes such as 1 l I 0 O (49)</option>
+          <option value="hex">Hex, lowercase (16)</option>
+          <option value="numbers">Digits only (10)</option>
+          <option value="custom">Custom</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="nid-n-length">Length</label>
+        <input id="nid-n-length" class="pane pane-mono" type="number" min="2" max="256" step="1" value="21" inputmode="numeric" />
+      </div>
+      <div class="field">
+        <label for="nid-n-count">How many</label>
+        <input id="nid-n-count" class="pane pane-mono" type="number" min="1" max={MAX_COUNT} step="1" value="10" inputmode="numeric" />
+      </div>
+    </div>
+    <div class="field">
+      <label for="nid-n-alphabet">Characters to use</label>
+      <input id="nid-n-alphabet" class="pane pane-mono" type="text" autocomplete="off" spellcheck="false" readonly value="ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_-" />
+      <span class="field-hint">Choose Custom to type your own, from 2 to 256 different characters.</span>
+    </div>
+
+    <div class="action-row nid-actions">
+      <button id="nid-n-generate" class="btn btn-primary" type="button" disabled>Generate NanoIDs</button>
+      <p id="nid-n-status" class="field-hint" aria-live="polite">Up to {max} at a time.</p>
+    </div>
+    <p id="nid-n-error" class="field-error" role="alert"></p>
+
+    <div class="pane-group">
+      <div class="pane-toolbar">
+        <label class="pane-label" for="nid-n-out">NanoIDs</label>
+        <div class="pane-actions">
+          <button class="btn btn-ghost btn-sm" type="button" data-copy-target="#nid-n-out" aria-label="Copy all NanoIDs">Copy</button>
+          <button id="nid-n-download" class="btn btn-ghost btn-sm" type="button" disabled>Download</button>
+        </div>
+      </div>
+      <textarea id="nid-n-out" class="pane pane-mono nid-out" rows="10" readonly spellcheck="false" placeholder="V1StGXR8_Z5jdHi6B-myT"></textarea>
+    </div>
+
+    <div class="pane-group">
+      <span class="pane-label">Collision risk</span>
+      <div class="stat-row nid-stats" aria-live="polite">
+        <div class="stat"><div class="stat-label">Entropy per ID (bits)</div><div class="stat-value" id="nid-n-bits">–</div></div>
+        <div class="stat"><div class="stat-label">IDs for a 1% chance of any repeat</div><div class="stat-value" id="nid-n-n">–</div></div>
+        <div class="stat"><div class="stat-label">Time to make that many</div><div class="stat-value" id="nid-n-time">–</div></div>
+      </div>
+      <div class="field nid-rate">
+        <label for="nid-n-rate">Your rate (IDs per hour)</label>
+        <input id="nid-n-rate" class="pane pane-mono" type="number" min="1" step="1" value="1000" inputmode="numeric" />
+      </div>
+    </div>
+  </div>
+
+  <style is:global>
+    [data-tool='ulid-generator'] .nid-panel {
+      display: flex;
+      flex-direction: column;
+      gap: var(--s-4);
+    }
+    [data-tool='ulid-generator'] .nid-panel[hidden],
+    [data-tool='ulid-generator'] .field[hidden] {
+      display: none;
+    }
+    [data-tool='ulid-generator'] .nid-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(10.5rem, 1fr));
+      gap: var(--s-4);
+      align-items: end;
+    }
+    [data-tool='ulid-generator'] .nid-grid .select {
+      width: 100%;
+    }
+    [data-tool='ulid-generator'] .nid-checks {
+      gap: var(--s-2) var(--s-5);
+    }
+    [data-tool='ulid-generator'] .nid-actions {
+      align-items: center;
+      gap: var(--s-3);
+    }
+    [data-tool='ulid-generator'] .nid-actions .field-hint {
+      margin: 0;
+      flex: 1 1 14rem;
+    }
+    [data-tool='ulid-generator'] .field-error:empty {
+      display: none;
+    }
+    [data-tool='ulid-generator'] .nid-out {
+      min-height: 0;
+    }
+    [data-tool='ulid-generator'] .nid-decoded li {
+      justify-content: flex-start;
+    }
+    [data-tool='ulid-generator'] .nid-decoded .nid-k {
+      font-family: var(--font-ui);
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      flex: 0 0 11rem;
+    }
+    [data-tool='ulid-generator'] .nid-decoded code {
+      flex: 1 1 auto;
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+    @media (max-width: 560px) {
+      [data-tool='ulid-generator'] .nid-decoded li {
+        flex-wrap: wrap;
+        gap: var(--s-1) var(--s-3);
+      }
+      [data-tool='ulid-generator'] .nid-decoded .nid-k {
+        flex-basis: 100%;
+      }
+    }
+    [data-tool='ulid-generator'] .nid-stats .stat-value {
+      font-size: 1rem;
+    }
+    [data-tool='ulid-generator'] .nid-rate {
+      max-width: 14rem;
+    }
+  </style>
+</div>
+
+<script src="./client.ts"></script>
