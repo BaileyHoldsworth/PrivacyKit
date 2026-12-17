@@ -1,0 +1,198 @@
+---
+// The default address is converted at build time with the client's own
+// functions, so every row is filled in the HTML before any script runs.
+import { analyse, rangeHtml, ROW_IDS } from './client';
+
+const DEFAULT = '192.168.1.10';
+const a = analyse(DEFAULT, 'auto');
+const values = new Map(a.rows.map((r) => [r.id, r.value]));
+const examples = ['192.168.1.10', '3232235786', '0xCB007121', '::ffff:198.51.100.7', '2001:db8::8a2e:370:7334', 'fe80::1%eth0'];
+---
+
+<div class="tool" data-tool="ip-address-converter">
+  <div class="field-row ipc-top">
+    <div class="field ipc-field">
+      <label for="ipc-input">IP address</label>
+      <input
+        id="ipc-input"
+        class="pane pane-mono ipc-input"
+        type="text"
+        autocomplete="off"
+        autocapitalize="off"
+        spellcheck="false"
+        maxlength="220"
+        value={DEFAULT}
+        placeholder="e.g. 192.168.1.10, 3232235786 or 2001:db8::1"
+        aria-describedby="ipc-hint ipc-error ipc-note ipc-warning"
+      />
+    </div>
+    <div class="field ipc-mode">
+      <label for="ipc-mode">Read as</label>
+      <select id="ipc-mode" class="select">
+        <option value="auto" selected>Auto-detect</option>
+        <option value="dotted">Dotted decimal</option>
+        <option value="int">Decimal integer</option>
+        <option value="hex">Hexadecimal</option>
+        <option value="octal">Octal</option>
+        <option value="binary">Binary</option>
+      </select>
+    </div>
+  </div>
+  <p id="ipc-hint" class="field-hint ipc-hint">
+    IPv4 in any notation, or IPv6. Converted in this tab: no lookup is made and the address is not sent anywhere. For a
+    whole block such as 10.0.0.0/8, use the <a href="/tools/subnet-calculator/">subnet calculator</a>.
+  </p>
+
+  <div class="action-row" role="group" aria-label="Example addresses">
+    {
+      examples.map((e) => (
+        <button class="btn btn-ghost btn-sm ipc-example" type="button" data-ipc-example={e}>
+          {e}
+        </button>
+      ))
+    }
+  </div>
+
+  <div class="ipc-msgs">
+    <p id="ipc-error" class="field-error" role="alert"></p>
+    <p id="ipc-note" class="field-hint ipc-msg" aria-live="polite">{a.note}</p>
+    <p id="ipc-warning" class="field-hint ipc-msg ipc-warn" aria-live="polite">{a.warning}</p>
+  </div>
+
+  <div class="stat-row" aria-live="polite">
+    <div class="stat">
+      <div class="stat-label">Version</div>
+      <div class="stat-value" id="ipc-version">{a.version}</div>
+    </div>
+    <div class="stat ipc-range-stat">
+      <div class="stat-label">Address range</div>
+      <div class="stat-value ipc-range" id="ipc-range" set:html={rangeHtml(a)} />
+    </div>
+    <div class="stat">
+      <div class="stat-label">Class or type</div>
+      <div class="stat-value" id="ipc-scope">{a.scope}</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Reachable from the internet</div>
+      <div class="stat-value" id="ipc-global">{a.global}</div>
+    </div>
+  </div>
+
+  <div class="pane-group">
+    <div class="pane-toolbar">
+      <span class="pane-label" id="ipc-rows-label">The same address, written every way</span>
+    </div>
+    <ul id="ipc-rows" class="result-list ipc-rows" aria-labelledby="ipc-rows-label">
+      {
+        ROW_IDS.map(([id, label]) => (
+          <li id={`${id}-row`} hidden={!values.has(id)}>
+            <span class="ipc-k">{label}</span>
+            <code id={id}>{values.get(id) ?? ''}</code>
+            <button class="btn btn-ghost btn-sm" type="button" data-copy-target={`#${id}`} aria-label={`Copy ${label.toLowerCase()}`}>
+              Copy
+            </button>
+          </li>
+        ))
+      }
+    </ul>
+  </div>
+</div>
+
+<style is:global>
+  .tool[data-tool='ip-address-converter'] .ipc-field {
+    flex: 3 1 16rem;
+    min-width: 0;
+  }
+
+  .tool[data-tool='ip-address-converter'] .ipc-mode {
+    flex: 1 1 10rem;
+  }
+
+  .tool[data-tool='ip-address-converter'] .ipc-input {
+    font-size: 1.1rem;
+  }
+
+  .tool[data-tool='ip-address-converter'] .ipc-hint {
+    margin: calc(-1 * var(--s-3)) 0 0;
+  }
+
+  .tool[data-tool='ip-address-converter'] .ipc-example {
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+    overflow-wrap: anywhere;
+  }
+
+  .tool[data-tool='ip-address-converter'] .ipc-msgs {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s-1);
+  }
+
+  .tool[data-tool='ip-address-converter'] .ipc-msgs .field-error {
+    margin: 0;
+  }
+
+  .tool[data-tool='ip-address-converter'] .ipc-msgs .field-error:empty {
+    min-height: 0;
+  }
+
+  .tool[data-tool='ip-address-converter'] .ipc-msg {
+    margin: 0;
+  }
+
+  .tool[data-tool='ip-address-converter'] .ipc-msg:empty {
+    display: none;
+  }
+
+  .tool[data-tool='ip-address-converter'] .ipc-warn {
+    color: var(--warn);
+  }
+
+  .tool[data-tool='ip-address-converter'] .ipc-range {
+    font-family: var(--font-ui);
+    font-size: 1rem;
+    line-height: 1.35;
+  }
+
+  .tool[data-tool='ip-address-converter'] .ipc-range a {
+    display: inline-block;
+    font-size: 0.8rem;
+    font-weight: 500;
+  }
+
+  .tool[data-tool='ip-address-converter'] .ipc-rows li {
+    display: grid;
+    grid-template-columns: 11rem minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--s-3);
+  }
+
+  .tool[data-tool='ip-address-converter'] .ipc-rows li[hidden],
+  .tool[data-tool='ip-address-converter'] .ipc-rows[hidden] {
+    display: none;
+  }
+
+  .tool[data-tool='ip-address-converter'] .ipc-k {
+    font-family: var(--font-ui);
+    font-size: 0.84rem;
+    color: var(--text-muted);
+  }
+
+  .tool[data-tool='ip-address-converter'] .ipc-rows code {
+    color: var(--text);
+    overflow-wrap: anywhere;
+  }
+
+  @media (max-width: 560px) {
+    .tool[data-tool='ip-address-converter'] .ipc-rows li {
+      grid-template-columns: minmax(0, 1fr) auto;
+      row-gap: 0.15rem;
+    }
+
+    .tool[data-tool='ip-address-converter'] .ipc-k {
+      grid-column: 1 / -1;
+    }
+  }
+</style>
+
+<script src="./client.ts"></script>

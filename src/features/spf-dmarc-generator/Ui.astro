@@ -1,0 +1,443 @@
+---
+// Default records are built at build time with the client's own functions, so
+// every output is in the HTML before any script runs.
+import { PROVIDERS, LOOKUP_LIMIT, buildSpf, buildDmarc, explain, listHtml, explainRowsHtml, hostLabel } from './client';
+
+const DOMAIN = 'example.com';
+const spf = buildSpf({ providers: ['google'], mx: false, a: false, ip4: '', ip6: '', includes: '', all: '~' });
+const dm = buildDmarc(
+  { p: 'none', sp: '', pct: '', rua: 'dmarc-reports@example.com', ruf: '', fo: '0', adkim: 'r', aspf: 'r' },
+  DOMAIN,
+);
+const EXPLAIN = 'v=DMARC1; p=quarantine; pct=50; rua=mailto:dmarc@example.com; adkim=s';
+const ex = explain(EXPLAIN)!;
+const spfHost = hostLabel(DOMAIN, 'spf');
+const dmHost = hostLabel(DOMAIN, 'dmarc');
+const modes = [
+  { id: 'spf', label: 'SPF record' },
+  { id: 'dmarc', label: 'DMARC record' },
+  { id: 'explain', label: 'Explain a record' },
+];
+---
+
+<div class="tool" data-tool="spf-dmarc-generator">
+  <div class="field">
+    <label for="spf-domain">Your domain</label>
+    <input
+      id="spf-domain"
+      class="pane pane-mono"
+      type="text"
+      autocomplete="off"
+      autocapitalize="off"
+      spellcheck="false"
+      value={DOMAIN}
+      placeholder="example.com"
+      aria-describedby="spf-domain-hint spf-domain-error"
+    />
+    <p id="spf-domain-hint" class="field-hint">
+      Used only to print host names. No DNS lookups are made, so your live records are never fetched or checked.
+    </p>
+    <p id="spf-domain-error" class="field-error" role="alert"></p>
+  </div>
+
+  <div class="action-row" role="group" aria-label="What to do">
+    {
+      modes.map((m, i) => (
+        <button class={`btn btn-sm${i === 0 ? ' btn-primary' : ''}`} type="button" data-spf-mode={m.id} aria-pressed={i === 0 ? 'true' : 'false'} disabled>
+          {m.label}
+        </button>
+      ))
+    }
+  </div>
+
+  <!-- SPF builder -->
+  <div class="spf-panel" data-spf-panel="spf">
+    <fieldset class="spf-set">
+      <legend>Services that send email as your domain</legend>
+      <div class="spf-providers">
+        {
+          PROVIDERS.map((p) => (
+            <label class="checkbox-row">
+              <input type="checkbox" value={p.id} data-spf-provider data-spf-input checked={p.id === 'google'} />
+              {p.name}
+            </label>
+          ))
+        }
+      </div>
+    </fieldset>
+    <fieldset class="spf-set">
+      <legend>Your own servers</legend>
+      <div class="field-row">
+        <label class="checkbox-row"><input type="checkbox" id="spf-mx" data-spf-input /> The domain's MX servers (mx)</label>
+        <label class="checkbox-row"><input type="checkbox" id="spf-a" data-spf-input /> The domain's web server address (a)</label>
+      </div>
+      <div class="field-row">
+        <div class="field spf-grow">
+          <label for="spf-ip4">IPv4 addresses or ranges</label>
+          <input id="spf-ip4" class="pane pane-mono" type="text" autocomplete="off" spellcheck="false" placeholder="203.0.113.7, 198.51.100.0/24" data-spf-input />
+        </div>
+        <div class="field spf-grow">
+          <label for="spf-ip6">IPv6 addresses or ranges</label>
+          <input id="spf-ip6" class="pane pane-mono" type="text" autocomplete="off" spellcheck="false" placeholder="2001:db8::/32" data-spf-input />
+        </div>
+      </div>
+      <div class="field-row">
+        <div class="field spf-grow">
+          <label for="spf-includes">Other include domains</label>
+          <input id="spf-includes" class="pane pane-mono" type="text" autocomplete="off" spellcheck="false" placeholder="spf.example-crm.net" data-spf-input />
+        </div>
+        <div class="field spf-grow">
+          <label for="spf-all">Mail from any other server</label>
+          <select id="spf-all" class="select" data-spf-input>
+            <option value="~" selected>~all: soft fail (accept, mark suspicious)</option>
+            <option value="-">-all: fail (reject)</option>
+            <option value="?">?all: neutral (no opinion)</option>
+          </select>
+        </div>
+      </div>
+    </fieldset>
+    <ul id="spf-errors" class="spf-msgs spf-errors" aria-live="polite" set:html={listHtml(spf.errors)} />
+
+    <div class="pane-group">
+      <div class="pane-toolbar spf-toolbar">
+        <span class="pane-label" id="spf-out-label">Create this TXT record</span>
+        <div class="pane-actions">
+          <button class="btn btn-ghost btn-sm" type="button" data-spf-explain="spf">Explain it</button>
+          <button class="btn btn-ghost btn-sm" type="button" data-copy-target="#spf-record">Copy</button>
+        </div>
+      </div>
+      <ul class="result-list spf-dns" aria-labelledby="spf-out-label">
+        <li><span class="spf-k">Type</span><code>TXT</code></li>
+        <li><span class="spf-k">Host or name</span><code id="spf-host">{`${spfHost.host} (${spfHost.fqdn})`}</code></li>
+        <li class="spf-value-row"><span class="spf-k">Value</span><code id="spf-record" aria-live="polite">{spf.record}</code></li>
+      </ul>
+      <div class="stat-row">
+        <div class="stat">
+          <div class="stat-label">DNS lookups in this record</div>
+          <div class="stat-value" id="spf-lookups">{`${spf.lookups} of ${LOOKUP_LIMIT}`}</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">Length</div>
+          <div class="stat-value" id="spf-length">{`${spf.record.length} characters`}</div>
+        </div>
+      </div>
+      <ul id="spf-warnings" class="spf-msgs spf-warnings" aria-live="polite" set:html={listHtml(spf.warnings)} />
+      <ul id="spf-notes" class="spf-msgs spf-notes" aria-live="polite" set:html={listHtml(spf.notes)} />
+      <p class="field-hint spf-msg">
+        A domain may publish only one SPF record. If one exists, add these mechanisms to it rather than creating a second.
+      </p>
+    </div>
+  </div>
+
+  <!-- DMARC builder -->
+  <div class="spf-panel" data-spf-panel="dmarc" hidden>
+    <div class="field-row">
+      <div class="field spf-grow">
+        <label for="dmarc-p">Policy (p)</label>
+        <select id="dmarc-p" class="select" data-dmarc-input>
+          <option value="none" selected>none: monitor only</option>
+          <option value="quarantine">quarantine: send to spam</option>
+          <option value="reject">reject: refuse delivery</option>
+        </select>
+      </div>
+      <div class="field spf-grow">
+        <label for="dmarc-sp">Subdomain policy (sp)</label>
+        <select id="dmarc-sp" class="select" data-dmarc-input>
+          <option value="" selected>Same as p</option>
+          <option value="none">none</option>
+          <option value="quarantine">quarantine</option>
+          <option value="reject">reject</option>
+        </select>
+      </div>
+      <div class="field spf-small">
+        <label for="dmarc-pct">Percentage (pct)</label>
+        <input id="dmarc-pct" class="pane pane-mono" type="number" min="0" max="100" step="1" value="100" data-dmarc-input />
+      </div>
+    </div>
+    <div class="field-row">
+      <div class="field spf-grow">
+        <label for="dmarc-rua">Aggregate reports to (rua)</label>
+        <input id="dmarc-rua" class="pane pane-mono" type="text" autocomplete="off" spellcheck="false" value="dmarc-reports@example.com" placeholder="dmarc@example.com" data-dmarc-input />
+      </div>
+      <div class="field spf-grow">
+        <label for="dmarc-ruf">Failure reports to (ruf, optional)</label>
+        <input id="dmarc-ruf" class="pane pane-mono" type="text" autocomplete="off" spellcheck="false" placeholder="forensics@example.com" data-dmarc-input />
+      </div>
+    </div>
+    <div class="field-row">
+      <div class="field spf-grow">
+        <label for="dmarc-fo">Failure report trigger (fo)</label>
+        <select id="dmarc-fo" class="select" data-dmarc-input>
+          <option value="0" selected>0: both SPF and DKIM fail (default)</option>
+          <option value="1">1: either fails</option>
+          <option value="d">d: DKIM fails</option>
+          <option value="s">s: SPF fails</option>
+        </select>
+      </div>
+      <div class="field spf-grow">
+        <label for="dmarc-adkim">DKIM alignment (adkim)</label>
+        <select id="dmarc-adkim" class="select" data-dmarc-input>
+          <option value="r" selected>Relaxed (default)</option>
+          <option value="s">Strict</option>
+        </select>
+      </div>
+      <div class="field spf-grow">
+        <label for="dmarc-aspf">SPF alignment (aspf)</label>
+        <select id="dmarc-aspf" class="select" data-dmarc-input>
+          <option value="r" selected>Relaxed (default)</option>
+          <option value="s">Strict</option>
+        </select>
+      </div>
+    </div>
+    <ul id="dmarc-errors" class="spf-msgs spf-errors" aria-live="polite" set:html={listHtml(dm.errors)} />
+
+    <div class="pane-group">
+      <div class="pane-toolbar spf-toolbar">
+        <span class="pane-label" id="dmarc-out-label">Create this TXT record</span>
+        <div class="pane-actions">
+          <button class="btn btn-ghost btn-sm" type="button" data-spf-explain="dmarc">Explain it</button>
+          <button class="btn btn-ghost btn-sm" type="button" data-copy-target="#dmarc-record">Copy</button>
+        </div>
+      </div>
+      <ul class="result-list spf-dns" aria-labelledby="dmarc-out-label">
+        <li><span class="spf-k">Type</span><code>TXT</code></li>
+        <li><span class="spf-k">Host or name</span><code id="dmarc-host">{`${dmHost.host} (${dmHost.fqdn})`}</code></li>
+        <li class="spf-value-row"><span class="spf-k">Value</span><code id="dmarc-record" aria-live="polite">{dm.record}</code></li>
+      </ul>
+      <ul id="dmarc-warnings" class="spf-msgs spf-warnings" aria-live="polite" set:html={listHtml(dm.warnings)} />
+      <ul id="dmarc-notes" class="spf-msgs spf-notes" aria-live="polite" set:html={listHtml(dm.notes)} />
+      <div id="dmarc-extra-wrap" class="pane-group" hidden={dm.extra.length === 0}>
+        <span class="pane-label">Also needed on the report domain</span>
+        <ul id="dmarc-extra" class="result-list spf-extra" />
+      </div>
+    </div>
+  </div>
+
+  <!-- Explainer -->
+  <div class="spf-panel" data-spf-panel="explain" hidden>
+    <div class="field">
+      <label for="spf-explain-input">SPF or DMARC record</label>
+      <textarea
+        id="spf-explain-input"
+        class="pane pane-mono spf-explain-input"
+        rows="3"
+        spellcheck="false"
+        placeholder={'v=spf1 include:_spf.google.com ~all\nor v=DMARC1; p=reject; rua=mailto:dmarc@example.com'}
+        aria-describedby="spf-explain-hint">{EXPLAIN}</textarea>
+      <p id="spf-explain-hint" class="field-hint">
+        Paste the record text, with or without quotes; a zone-file line or a record split into several quoted strings works
+        too. Nothing is looked up.
+      </p>
+    </div>
+    <p id="spf-explain-summary" class="spf-summary" aria-live="polite">{ex.summary}</p>
+    <ul id="spf-explain-errors" class="spf-msgs spf-errors" set:html={listHtml(ex.errors)} />
+    <ul id="spf-explain-warnings" class="spf-msgs spf-warnings" set:html={listHtml(ex.warnings)} />
+    <div class="spf-table-wrap">
+      <table id="spf-explain-table" class="spf-table" hidden={ex.rows.length === 0}>
+        <caption>What each part means</caption>
+        <tbody id="spf-explain-rows" set:html={explainRowsHtml(ex)} />
+      </table>
+    </div>
+  </div>
+</div>
+
+<style is:global>
+  .tool[data-tool='spf-dmarc-generator'] .spf-panel {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s-4);
+  }
+
+  .tool[data-tool='spf-dmarc-generator'] .spf-panel[hidden] {
+    display: none;
+  }
+
+  .tool[data-tool='spf-dmarc-generator'] .spf-set {
+    border: none;
+    padding: 0;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--s-3);
+  }
+
+  .tool[data-tool='spf-dmarc-generator'] .spf-set legend {
+    font-size: 0.84rem;
+    font-weight: 600;
+    color: var(--text);
+    padding: 0 0 var(--s-2);
+  }
+
+  .tool[data-tool='spf-dmarc-generator'] .spf-providers {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
+    gap: var(--s-2) var(--s-4);
+  }
+
+  .tool[data-tool='spf-dmarc-generator'] .spf-grow {
+    flex: 1 1 13rem;
+    min-width: 0;
+  }
+
+  .tool[data-tool='spf-dmarc-generator'] .spf-small {
+    flex: 0 1 8rem;
+  }
+
+  .tool[data-tool='spf-dmarc-generator'] .spf-grow .select {
+    width: 100%;
+  }
+
+  .tool[data-tool='spf-dmarc-generator'] .spf-toolbar {
+    flex-wrap: wrap;
+  }
+
+  .tool[data-tool='spf-dmarc-generator'] .spf-dns li {
+    display: grid;
+    grid-template-columns: 7.5rem minmax(0, 1fr);
+    gap: var(--s-3);
+    justify-content: start;
+    align-items: baseline;
+  }
+
+  .tool[data-tool='spf-dmarc-generator'] .spf-k {
+    font-family: var(--font-ui);
+    font-size: 0.82rem;
+    color: var(--text-muted);
+  }
+
+  .tool[data-tool='spf-dmarc-generator'] .spf-dns code,
+  .tool[data-tool='spf-dmarc-generator'] .spf-extra code {
+    color: var(--text);
+    overflow-wrap: anywhere;
+  }
+
+  .tool[data-tool='spf-dmarc-generator'] .spf-value-row code {
+    font-weight: 600;
+  }
+
+  .tool[data-tool='spf-dmarc-generator'] .spf-extra li {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: var(--s-1) var(--s-3);
+    align-items: baseline;
+    justify-content: start;
+  }
+
+  .tool[data-tool='spf-dmarc-generator'] .spf-msgs {
+    margin: 0;
+    padding-left: 1.2rem;
+    font-size: 0.88rem;
+    line-height: 1.5;
+    display: flex;
+    flex-direction: column;
+    gap: var(--s-1);
+  }
+
+  .tool[data-tool='spf-dmarc-generator'] .spf-msgs:empty {
+    display: none;
+  }
+
+  .tool[data-tool='spf-dmarc-generator'] .spf-errors {
+    color: var(--danger);
+  }
+
+  .tool[data-tool='spf-dmarc-generator'] .spf-warnings {
+    color: var(--warn);
+  }
+
+  .tool[data-tool='spf-dmarc-generator'] .spf-notes {
+    color: var(--text-body);
+  }
+
+  .tool[data-tool='spf-dmarc-generator'] .spf-msg {
+    margin: 0;
+  }
+
+  .tool[data-tool='spf-dmarc-generator'] .spf-explain-input {
+    min-height: 0;
+  }
+
+  .tool[data-tool='spf-dmarc-generator'] .spf-summary {
+    margin: 0;
+    color: var(--text);
+    font-size: 0.95rem;
+  }
+
+  .tool[data-tool='spf-dmarc-generator'] .spf-summary:empty {
+    display: none;
+  }
+
+  .tool[data-tool='spf-dmarc-generator'] .spf-table-wrap {
+    overflow-x: auto;
+  }
+
+  .tool[data-tool='spf-dmarc-generator'] .spf-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.88rem;
+    border: 1px solid var(--border);
+    border-radius: var(--r-m);
+    background: var(--bg-inset);
+  }
+
+  .tool[data-tool='spf-dmarc-generator'] .spf-table[hidden] {
+    display: none;
+  }
+
+  .tool[data-tool='spf-dmarc-generator'] .spf-table caption {
+    caption-side: top;
+    text-align: left;
+    font-size: 0.84rem;
+    font-weight: 600;
+    color: var(--text);
+    padding-bottom: var(--s-2);
+  }
+
+  .tool[data-tool='spf-dmarc-generator'] .spf-table th,
+  .tool[data-tool='spf-dmarc-generator'] .spf-table td {
+    padding: 0.5rem 0.8rem;
+    border-bottom: 1px solid var(--border);
+    text-align: left;
+    vertical-align: top;
+    line-height: 1.45;
+  }
+
+  .tool[data-tool='spf-dmarc-generator'] .spf-table th {
+    font-weight: 500;
+    width: 38%;
+  }
+
+  .tool[data-tool='spf-dmarc-generator'] .spf-table th code {
+    overflow-wrap: anywhere;
+    color: var(--text);
+  }
+
+  .tool[data-tool='spf-dmarc-generator'] .spf-table td {
+    color: var(--text-body);
+  }
+
+  .tool[data-tool='spf-dmarc-generator'] .spf-table tr.is-bad th code,
+  .tool[data-tool='spf-dmarc-generator'] .spf-table tr.is-bad td {
+    color: var(--danger);
+  }
+
+  @media (max-width: 560px) {
+    .tool[data-tool='spf-dmarc-generator'] .spf-dns li {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 0.1rem;
+    }
+
+    .tool[data-tool='spf-dmarc-generator'] .spf-table th,
+    .tool[data-tool='spf-dmarc-generator'] .spf-table td {
+      display: block;
+      width: auto;
+    }
+
+    .tool[data-tool='spf-dmarc-generator'] .spf-table th {
+      border-bottom: none;
+      padding-bottom: 0.1rem;
+    }
+  }
+</style>
+
+<script src="./client.ts"></script>
