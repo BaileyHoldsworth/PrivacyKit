@@ -18,6 +18,7 @@ keywords:
 icon: cake
 related:
   - date-calculator
+  - countdown-to-date
   - week-number
   - unix-timestamp-converter
   - timezone-converter
