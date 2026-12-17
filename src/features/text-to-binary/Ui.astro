@@ -1,0 +1,228 @@
+---
+import { textToBinary, segmentUtf8 } from './client';
+
+const sample = 'Hi 👋';
+const sampleBytes = new TextEncoder().encode(sample);
+const sampleBinary = textToBinary(sample, 'space', true);
+const sampleChars = segmentUtf8(sampleBytes).length;
+---
+
+<div class="tool" data-tool="text-to-binary">
+  <div class="pane-group">
+    <div class="pane-toolbar">
+      <label class="pane-label" for="bin-text">Text <span class="bin-sub">type here to encode</span></label>
+      <div class="pane-actions">
+        <button class="btn btn-ghost btn-sm" type="button" data-copy-target="#bin-text">Copy</button>
+        <button id="bin-clear" class="btn btn-ghost btn-sm" type="button" disabled>Clear</button>
+      </div>
+    </div>
+    <textarea
+      id="bin-text"
+      class="pane bin-text"
+      rows="3"
+      spellcheck="false"
+      autocomplete="off"
+      placeholder="Type or paste text; emoji and accents work too"
+      aria-describedby="bin-text-error">{sample}</textarea>
+    <p id="bin-text-error" class="field-error" role="alert"></p>
+  </div>
+
+  <div class="field-row bin-options">
+    <div class="field">
+      <label for="bin-sep">Between bytes</label>
+      <select id="bin-sep" class="select">
+        <option value="space" selected>Space</option>
+        <option value="none">No separator</option>
+        <option value="comma">Comma</option>
+        <option value="line">New line</option>
+      </select>
+    </div>
+    <div class="bin-checks">
+      <label class="checkbox-row"><input type="checkbox" id="bin-pad" checked aria-describedby="bin-pad-hint" /> Pad every byte to 8 bits</label>
+      <label class="checkbox-row"><input type="checkbox" id="bin-show-table" /> Show decimal and hex for each byte</label>
+    </div>
+  </div>
+  <p id="bin-pad-hint" class="field-hint bin-pad-hint">Unpadded output drops leading zeros, so “H” is 1001000 instead of 01001000.</p>
+
+  <div class="pane-group">
+    <div class="pane-toolbar">
+      <label class="pane-label" for="bin-binary">Binary <span class="bin-sub">paste here to decode</span></label>
+      <div class="pane-actions">
+        <button class="btn btn-ghost btn-sm" type="button" data-copy-target="#bin-binary">Copy</button>
+        <button id="bin-download" class="btn btn-ghost btn-sm" type="button" disabled>Download</button>
+      </div>
+    </div>
+    <textarea
+      id="bin-binary"
+      class="pane pane-mono"
+      rows="5"
+      spellcheck="false"
+      autocomplete="off"
+      placeholder="01001000 01101001"
+      aria-describedby="bin-binary-error bin-binary-note">{sampleBinary}</textarea>
+    <p id="bin-binary-error" class="field-error" role="alert"></p>
+    <p id="bin-binary-note" class="field-hint bin-note" aria-live="polite"></p>
+  </div>
+
+  <div class="stat-row" aria-live="polite">
+    <div class="stat"><div class="stat-label">Characters</div><div class="stat-value" id="bin-stat-chars">{sampleChars}</div></div>
+    <div class="stat"><div class="stat-label">UTF-8 bytes</div><div class="stat-value" id="bin-stat-bytes">{sampleBytes.length}</div></div>
+    <div class="stat"><div class="stat-label">Bits</div><div class="stat-value" id="bin-stat-bits">{sampleBytes.length * 8}</div></div>
+  </div>
+
+  <div id="bin-table-wrap" class="pane-group" hidden>
+    <div class="bin-scroll" role="region" aria-labelledby="bin-table-caption" tabindex="0">
+      <table class="bin-table">
+        <caption id="bin-table-caption">Each byte of the UTF-8 text</caption>
+        <thead>
+          <tr>
+            <th scope="col">Character</th>
+            <th scope="col"><abbr title="Byte number">#</abbr></th>
+            <th scope="col">Binary</th>
+            <th scope="col">Decimal</th>
+            <th scope="col">Hex</th>
+          </tr>
+        </thead>
+        <tbody id="bin-table-body"></tbody>
+      </table>
+    </div>
+    <p id="bin-table-note" class="field-hint" aria-live="polite"></p>
+  </div>
+</div>
+
+<style is:global>
+  .tool[data-tool='text-to-binary'] .bin-sub {
+    font-weight: 400;
+    color: var(--text-faint);
+    margin-left: var(--s-1);
+  }
+
+  .tool[data-tool='text-to-binary'] .bin-text {
+    font-size: 1.05rem;
+  }
+
+  .tool[data-tool='text-to-binary'] textarea.bin-text {
+    min-height: 5.5rem;
+  }
+
+  .tool[data-tool='text-to-binary'] .bin-options {
+    align-items: center;
+    gap: var(--s-4) var(--s-6);
+  }
+
+  .tool[data-tool='text-to-binary'] .bin-checks {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s-2);
+  }
+
+  .tool[data-tool='text-to-binary'] .bin-pad-hint {
+    margin-top: calc(-1 * var(--s-3));
+  }
+
+  .tool[data-tool='text-to-binary'] #bin-table-wrap[hidden] {
+    display: none;
+  }
+
+  .tool[data-tool='text-to-binary'] .bin-scroll {
+    overflow-x: auto;
+    max-height: 26rem;
+    overflow-y: auto;
+    border: 1px solid var(--border);
+    border-radius: var(--r-m);
+    background: var(--bg-inset);
+  }
+
+  .tool[data-tool='text-to-binary'] .bin-scroll:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  .tool[data-tool='text-to-binary'] .bin-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .tool[data-tool='text-to-binary'] .bin-table caption {
+    text-align: left;
+    font-family: var(--font-ui);
+    font-size: 0.84rem;
+    font-weight: 600;
+    color: var(--text);
+    padding: 0.55rem 0.8rem 0.35rem;
+  }
+
+  .tool[data-tool='text-to-binary'] .bin-table th,
+  .tool[data-tool='text-to-binary'] .bin-table td {
+    padding: 0.4rem 0.8rem;
+    text-align: left;
+    border-top: 1px solid var(--border);
+    white-space: nowrap;
+  }
+
+  .tool[data-tool='text-to-binary'] .bin-table thead th {
+    font-family: var(--font-ui);
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--text-muted);
+    position: sticky;
+    top: 0;
+    background: var(--bg-inset);
+  }
+
+  .tool[data-tool='text-to-binary'] .bin-table tbody th {
+    font-weight: 400;
+    vertical-align: top;
+    border-right: 1px solid var(--border);
+  }
+
+  .tool[data-tool='text-to-binary'] .bin-char {
+    display: block;
+    font-family: var(--font-ui);
+    font-size: 1rem;
+    color: var(--text);
+  }
+
+  .tool[data-tool='text-to-binary'] .bin-cp {
+    display: block;
+    font-size: 0.75rem;
+    color: var(--text-faint);
+  }
+
+  .tool[data-tool='text-to-binary'] .stat-row {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .tool[data-tool='text-to-binary'] .bin-table abbr {
+    text-decoration: none;
+  }
+
+  @media (max-width: 480px) {
+    .tool[data-tool='text-to-binary'] .bin-sub {
+      display: block;
+      margin-left: 0;
+    }
+
+    .tool[data-tool='text-to-binary'] .bin-table {
+      font-size: 0.8rem;
+    }
+
+    .tool[data-tool='text-to-binary'] .bin-table th,
+    .tool[data-tool='text-to-binary'] .bin-table td {
+      padding: 0.4rem 0.45rem;
+    }
+
+    .tool[data-tool='text-to-binary'] .bin-table tbody th {
+      padding-left: 0.6rem;
+    }
+  }
+
+  .tool[data-tool='text-to-binary'] .bin-bad {
+    color: var(--danger);
+  }
+</style>
+
+<script src="./client.ts"></script>
