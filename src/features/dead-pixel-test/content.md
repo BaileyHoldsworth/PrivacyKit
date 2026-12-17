@@ -62,7 +62,7 @@ faqs:
     a: >-
       The number of dead pixels a maker accepts depends on its pixel policy,
       and many still follow Class II of the withdrawn
-      [ISO 13406-2](https://www.iso.org/standard/25670.html) standard:
+      ISO 13406-2 standard:
       up to 2 always-on, 2 always-off and 5 faulty subpixels per million
       pixels. A 1920 × 1080 screen has 2.07 million pixels, so up to 4 bright
       and 4 dark pixels would pass. Several brands and retailers promise zero

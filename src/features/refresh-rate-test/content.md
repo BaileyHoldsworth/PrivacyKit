@@ -40,8 +40,8 @@ faqs:
       still set to 60 Hz, which is the default on many new setups. Other
       causes are a cable or port without the bandwidth (an older HDMI port
       may top out at 60 Hz at 1440p), the browser window sitting on a
-      different 60 Hz monitor, or Safari, which has long capped page
-      animation at 60 frames per second even on 120 Hz ProMotion screens.
+      different 60 Hz monitor, or Safari, which has historically limited page
+      animation to 60 frames per second even on 120 Hz ProMotion screens.
   - q: "Why is my refresh rate showing 30 Hz?"
     a: >-
       A reading of 30 Hz almost always means a power-saving mode is
