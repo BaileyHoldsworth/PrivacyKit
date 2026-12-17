@@ -1,0 +1,231 @@
+---
+// The default test number is checked at build time with the same functions
+// the client uses, so the full result is in the HTML before any script runs.
+import { analyse, view, SAMPLES } from './client';
+
+const DEFAULT = '4012 8888 8888 1881';
+const v = view(analyse(DEFAULT));
+---
+
+<div class="tool" data-tool="credit-card-validator">
+  <div class="field">
+    <label for="ccv-input">Card number</label>
+    <input
+      id="ccv-input"
+      class="pane pane-mono ccv-input"
+      type="text"
+      inputmode="numeric"
+      autocomplete="off"
+      autocapitalize="off"
+      spellcheck="false"
+      maxlength="40"
+      value={DEFAULT}
+      placeholder="e.g. 4012 8888 8888 1881"
+      aria-describedby="ccv-hint ccv-error"
+    />
+    <p id="ccv-hint" class="field-hint">
+      Checked in this tab only: the number is never sent, saved or logged. A pass means the digits are well formed, not
+      that the card is real, active or has funds.
+    </p>
+    <p id="ccv-error" class="field-error" role="alert"></p>
+  </div>
+
+  <div class="ccv-samples" role="group" aria-labelledby="ccv-samples-label">
+    <span id="ccv-samples-label" class="field-hint">Load a published test number:</span>
+    <div class="action-row">
+      {
+        SAMPLES.map((s) => (
+          <button class="btn btn-ghost btn-sm" type="button" data-ccv-sample={s.number}>
+            {s.label}
+          </button>
+        ))
+      }
+      <button id="ccv-clear" class="btn btn-ghost btn-sm" type="button" disabled>Clear</button>
+    </div>
+  </div>
+
+  <div class="pane-group">
+    <div class="pane-toolbar ccv-toolbar">
+      <span class="pane-label">Result <span id="ccv-badge" class={v.badgeClass} hidden={!v.badge}>{v.badge}</span></span>
+      <div class="pane-actions">
+        <button id="ccv-copy" class="btn btn-ghost btn-sm" type="button" data-copy-target="#ccv-formatted">Copy</button>
+        <button id="ccv-copy-digits" class="btn btn-ghost btn-sm" type="button" data-copy-target="#ccv-digits">
+          Copy digits only
+        </button>
+      </div>
+    </div>
+    <div class="pane ccv-result">
+      <p id="ccv-formatted" class="ccv-number">{v.formatted}</p>
+      <span id="ccv-digits" hidden>{v.digits}</span>
+      <p id="ccv-verdict" class="ccv-verdict" aria-live="polite">{v.verdict}</p>
+    </div>
+    <div class="stat-row">
+      <div class="stat">
+        <div class="stat-label">Network</div>
+        <div class="stat-value" id="ccv-network">{v.network}</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">Digits</div>
+        <div class="stat-value" id="ccv-length">{v.length}</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">Luhn sum</div>
+        <div class="stat-value" id="ccv-sum">{v.sum}</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">Check digit</div>
+        <div class="stat-value" id="ccv-check">{v.check}</div>
+      </div>
+    </div>
+    <p id="ccv-length-note" class="field-hint ccv-note">{v.lengthNote}</p>
+    <p id="ccv-iin" class="field-hint ccv-note">{v.iin}</p>
+  </div>
+
+  <div class="pane-group">
+    <div class="pane-toolbar">
+      <span class="pane-label" id="ccv-steps-label">Luhn check, step by step</span>
+    </div>
+    <div class="pane ccv-work" role="group" aria-labelledby="ccv-steps-label">
+      <div id="ccv-steps" class="ccv-steps" set:html={v.stepsHtml} />
+      <p id="ccv-sumline" class="ccv-sum">{v.sumLine}</p>
+    </div>
+    <p class="field-hint">
+      Shaded columns are doubled: every second digit, counting leftwards from the check digit (outlined). A doubled value
+      over 9 has 9 taken off, so 8 × 2 = 16 adds 7. The bottom figure in each column is what that digit adds to the sum.
+    </p>
+  </div>
+</div>
+
+<style is:global>
+  .tool[data-tool='credit-card-validator'] .ccv-input {
+    font-size: 1.15rem;
+    letter-spacing: 0.04em;
+  }
+
+  .tool[data-tool='credit-card-validator'] .ccv-samples {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s-1);
+  }
+
+  .tool[data-tool='credit-card-validator'] .ccv-toolbar {
+    flex-wrap: wrap;
+  }
+
+  .tool[data-tool='credit-card-validator'] .ccv-toolbar .badge {
+    margin-left: var(--s-2);
+    vertical-align: 0.1em;
+  }
+
+  .tool[data-tool='credit-card-validator'] .ccv-toolbar .badge[hidden] {
+    display: none;
+  }
+
+  .tool[data-tool='credit-card-validator'] .ccv-result {
+    resize: none;
+    display: flex;
+    flex-direction: column;
+    gap: var(--s-2);
+  }
+
+  .tool[data-tool='credit-card-validator'] .ccv-number {
+    margin: 0;
+    font-family: var(--font-mono);
+    font-size: clamp(1.2rem, 5vw, 1.6rem);
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    color: var(--text);
+    overflow-wrap: anywhere;
+  }
+
+  .tool[data-tool='credit-card-validator'] .ccv-verdict {
+    margin: 0;
+    color: var(--text-body);
+    font-size: 0.92rem;
+    line-height: 1.5;
+  }
+
+  .tool[data-tool='credit-card-validator'] .ccv-note {
+    margin: 0;
+  }
+
+  .tool[data-tool='credit-card-validator'] .ccv-note:empty {
+    display: none;
+  }
+
+  .tool[data-tool='credit-card-validator'] .ccv-work {
+    resize: none;
+    display: flex;
+    flex-direction: column;
+    gap: var(--s-3);
+  }
+
+  .tool[data-tool='credit-card-validator'] .ccv-steps {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(2.4rem, 1fr));
+    gap: 3px;
+  }
+
+  @media (max-width: 560px) {
+    .tool[data-tool='credit-card-validator'] .ccv-steps {
+      grid-template-columns: repeat(8, minmax(0, 1fr));
+      gap: 2px;
+    }
+  }
+
+  .tool[data-tool='credit-card-validator'] .ccv-steps:empty {
+    display: none;
+  }
+
+  .tool[data-tool='credit-card-validator'] .ccv-cell {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 0.3rem 0.15rem 0.25rem;
+    border-radius: var(--r-s);
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    border: 1px solid transparent;
+  }
+
+  .tool[data-tool='credit-card-validator'] .ccv-cell.is-doubled {
+    background: var(--accent-subtle);
+  }
+
+  .tool[data-tool='credit-card-validator'] .ccv-cell.is-check {
+    border-color: var(--accent-border);
+  }
+
+  .tool[data-tool='credit-card-validator'] .ccv-d {
+    font-size: 1.05rem;
+    font-weight: 600;
+    color: var(--text);
+  }
+
+  .tool[data-tool='credit-card-validator'] .ccv-x {
+    font-size: 0.62rem;
+    letter-spacing: -0.02em;
+    color: var(--accent);
+    min-height: 1.3em;
+    white-space: nowrap;
+  }
+
+  .tool[data-tool='credit-card-validator'] .ccv-v {
+    align-self: stretch;
+    text-align: center;
+    border-top: 1px solid var(--border-strong);
+    padding-top: 0.15rem;
+    font-size: 0.9rem;
+    color: var(--text-muted);
+  }
+
+  .tool[data-tool='credit-card-validator'] .ccv-sum {
+    margin: 0;
+    font-family: var(--font-mono);
+    font-size: 0.84rem;
+    color: var(--text-body);
+    overflow-wrap: anywhere;
+  }
+</style>
+
+<script src="./client.ts"></script>
