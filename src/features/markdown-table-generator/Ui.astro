@@ -1,0 +1,237 @@
+---
+import { toMarkdown, type TableData } from './table';
+
+// The starting table, rendered server-side so the editor and its Markdown
+// are on the page before any script runs. client.ts carries the same data.
+const START: TableData = {
+  rows: [
+    ['Plan', 'Seats', 'Monthly price'],
+    ['Starter', '1', '$9'],
+    ['Team', '10', '$49'],
+    ['Studio', '25', '$110'],
+  ],
+  align: ['left', 'center', 'right'],
+};
+const ALIGN_LABELS = [
+  ['none', 'Default'],
+  ['left', 'Left'],
+  ['center', 'Centre'],
+  ['right', 'Right'],
+] as const;
+const markdown = toMarkdown(START, true);
+---
+
+<div class="tool" data-tool="markdown-table-generator">
+  <div class="pane-group">
+    <div class="pane-toolbar">
+      <span class="pane-label" id="mdt-grid-label">Table</span>
+      <div class="pane-actions">
+        <button id="mdt-add-row" class="btn btn-ghost btn-sm" type="button">Add row</button>
+        <button id="mdt-add-col" class="btn btn-ghost btn-sm" type="button">Add column</button>
+        <button id="mdt-clear" class="btn btn-ghost btn-sm" type="button">Clear</button>
+      </div>
+    </div>
+    <div class="mdt-wrap" id="mdt-wrap" role="group" aria-labelledby="mdt-grid-label">
+      <table class="mdt-grid" id="mdt-grid">
+        <thead>
+          <tr>
+            <th class="mdt-rowhead" scope="col"><span class="visually-hidden">Row</span></th>
+            {START.align.map((a, c) => (
+              <th scope="col">
+                <div class="mdt-colctl">
+                  <select class="select mdt-align" data-c={c} aria-label={`Alignment of column ${c + 1}`}>
+                    {ALIGN_LABELS.map(([v, label]) => <option value={v} selected={v === a}>{label}</option>)}
+                  </select>
+                  <button class="btn btn-ghost btn-sm mdt-del-col" type="button" data-c={c} aria-label={`Remove column ${c + 1}`}>×</button>
+                </div>
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {START.rows.map((row, r) => (
+            <tr class={r === 0 ? 'mdt-header-row' : undefined}>
+              <th class="mdt-rowhead" scope="row">
+                {r === 0 ? (
+                  <span class="mdt-tag">Header</span>
+                ) : (
+                  <button class="btn btn-ghost btn-sm mdt-del-row" type="button" data-r={r} aria-label={`Remove row ${r}`}>×</button>
+                )}
+              </th>
+              {row.map((cell, c) => (
+                <td>
+                  <input
+                    class="mdt-cell"
+                    type="text"
+                    value={cell}
+                    data-r={r}
+                    data-c={c}
+                    style={`text-align:${START.align[c] === 'none' ? 'left' : START.align[c]}`}
+                    aria-label={r === 0 ? `Header, column ${c + 1}` : `Row ${r}, column ${c + 1}`}
+                    autocomplete="off"
+                  />
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+    <p class="field-hint" id="mdt-grid-hint">
+      Arrow keys move between cells, Enter goes down a row (adding one at the bottom), and Ctrl/Cmd+Enter inserts a row below. Paste cells copied from a spreadsheet straight into any cell.
+    </p>
+  </div>
+
+  <details class="mdt-import" open>
+    <summary>Import CSV, spreadsheet cells or a Markdown table</summary>
+    <div class="pane-group">
+      <label class="pane-label" for="mdt-import-text">Data to import</label>
+      <textarea
+        id="mdt-import-text"
+        class="pane pane-mono"
+        rows="5"
+        placeholder={'Paste CSV, tab-separated cells, or an existing table such as\n| Suburb | Postcode |\n| --- | ---: |\n| Fitzroy | 3065 |'}
+        spellcheck="false"
+        autocomplete="off"
+      ></textarea>
+      <div class="field-row">
+        <div class="field">
+          <label for="mdt-import-format">Format</label>
+          <select id="mdt-import-format" class="select">
+            <option value="auto" selected>Detect automatically</option>
+            <option value="markdown">Markdown table</option>
+            <option value="tsv">Tab-separated (spreadsheet)</option>
+            <option value="csv">CSV</option>
+          </select>
+        </div>
+        <button id="mdt-import" class="btn" type="button">Import into table</button>
+      </div>
+      <p id="mdt-import-msg" class="field-hint" aria-live="polite"></p>
+    </div>
+  </details>
+
+  <div class="field-row">
+    <label class="checkbox-row"><input type="checkbox" id="mdt-pad" checked /> Align the pipes (pad cells to equal width)</label>
+  </div>
+
+  <p id="mdt-error" class="field-error" role="alert" aria-live="polite"></p>
+
+  <div class="pane-group">
+    <div class="pane-toolbar">
+      <label class="pane-label" for="mdt-output">Markdown</label>
+      <div class="pane-actions">
+        <button class="btn btn-ghost btn-sm" type="button" data-copy-target="#mdt-output">Copy</button>
+        <button id="mdt-download" class="btn btn-ghost btn-sm" type="button">Download</button>
+      </div>
+    </div>
+    <textarea id="mdt-output" class="pane pane-mono mdt-out" rows="8" readonly spellcheck="false">{markdown}</textarea>
+  </div>
+
+  <div class="stat-row" aria-live="polite">
+    <div class="stat">
+      <div class="stat-label">Columns</div>
+      <div class="stat-value" id="mdt-stat-cols">{START.align.length}</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Body rows</div>
+      <div class="stat-value" id="mdt-stat-rows">{START.rows.length - 1}</div>
+    </div>
+  </div>
+</div>
+
+<style is:global>
+  [data-tool='markdown-table-generator'] .mdt-wrap {
+    overflow-x: auto;
+    border: 1px solid var(--border);
+    border-radius: var(--r-m);
+    background: var(--bg-inset);
+    max-height: 34rem;
+    overflow-y: auto;
+  }
+
+  [data-tool='markdown-table-generator'] .mdt-grid {
+    border-collapse: collapse;
+    min-width: 100%;
+  }
+
+  [data-tool='markdown-table-generator'] .mdt-grid th,
+  [data-tool='markdown-table-generator'] .mdt-grid td {
+    padding: 0;
+    border: 1px solid var(--border);
+  }
+
+  [data-tool='markdown-table-generator'] .mdt-grid thead th {
+    padding: 0.3rem 0.35rem;
+    background: var(--bg-raised);
+    font-weight: 400;
+  }
+
+  [data-tool='markdown-table-generator'] .mdt-colctl {
+    display: flex;
+    gap: 0.2rem;
+    align-items: center;
+  }
+
+  [data-tool='markdown-table-generator'] .mdt-align {
+    flex: 1;
+    min-width: 6.5rem;
+    padding: 0.25rem 1.6rem 0.25rem 0.5rem;
+    font-size: 0.8rem;
+    background-position: right 0.45rem center;
+  }
+
+  [data-tool='markdown-table-generator'] .mdt-rowhead {
+    width: 4.4rem;
+    min-width: 4.4rem;
+    text-align: center;
+    background: var(--bg-raised);
+  }
+
+  [data-tool='markdown-table-generator'] .mdt-tag {
+    font-size: 0.75rem;
+    color: var(--text-faint);
+    font-weight: 600;
+  }
+
+  [data-tool='markdown-table-generator'] .mdt-cell {
+    display: block;
+    width: 100%;
+    min-width: 8rem;
+    border: 0;
+    background: var(--bg-raised);
+    color: var(--text);
+    font: inherit;
+    font-size: 0.92rem;
+    padding: 0.45rem 0.6rem;
+  }
+
+  [data-tool='markdown-table-generator'] .mdt-header-row .mdt-cell {
+    font-weight: 600;
+  }
+
+  [data-tool='markdown-table-generator'] .mdt-cell:focus {
+    outline: 2px solid var(--accent);
+    outline-offset: -2px;
+    background: var(--bg);
+  }
+
+  /* No soft wrapping, so the padded pipes stay in straight columns. */
+  [data-tool='markdown-table-generator'] .mdt-out {
+    white-space: pre;
+    overflow-x: auto;
+  }
+
+  [data-tool='markdown-table-generator'] #mdt-error:empty {
+    display: none;
+  }
+
+  [data-tool='markdown-table-generator'] .mdt-import summary {
+    cursor: pointer;
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--text);
+    margin-bottom: var(--s-3);
+  }
+</style>
+
+<script src="./client.ts"></script>
