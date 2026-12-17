@@ -1,0 +1,288 @@
+<div class="tool" data-tool="refresh-rate-test">
+  <div class="hz-head" aria-live="polite">
+    <span class="pane-label">Your display's refresh rate</span>
+    <p id="hz-big" class="hz-big">– Hz</p>
+    <p id="hz-sub" class="field-hint">
+      The test starts by itself a moment after the page loads and times about 5 seconds of frames.
+    </p>
+  </div>
+
+  <div class="field-row">
+    <div class="field">
+      <label for="hz-duration">Measure for</label>
+      <select id="hz-duration" class="select">
+        <option value="3">3 seconds</option>
+        <option value="5" selected>5 seconds</option>
+        <option value="10">10 seconds</option>
+      </select>
+    </div>
+    <button id="hz-run" class="btn btn-primary" type="button" disabled>Measure again</button>
+  </div>
+  <p id="hz-error" class="field-error" role="alert"></p>
+
+  <div class="stat-row hz-stats" aria-live="polite">
+    <div class="stat"><div class="stat-label">Median frame time</div><div class="stat-value" id="hz-median">–</div></div>
+    <div class="stat"><div class="stat-label">Average frame rate</div><div class="stat-value" id="hz-avg">–</div></div>
+    <div class="stat"><div class="stat-label">Jitter (std. dev.)</div><div class="stat-value" id="hz-jitter">–</div></div>
+    <div class="stat"><div class="stat-label">Dropped frames</div><div class="stat-value" id="hz-dropped">–</div></div>
+  </div>
+
+  <div class="pane-group">
+    <div class="pane-toolbar hz-chart-head">
+      <span class="pane-label" id="hz-chart-label">Frame times</span>
+      <span class="hz-legend" aria-hidden="true">
+        <span><i class="hz-key"></i>On time</span>
+        <span><i class="hz-key hz-key-late"></i>Late (over 1.5 frames)</span>
+      </span>
+    </div>
+    <div class="hz-plot">
+      <div id="hz-chart" class="hz-chart" role="img" aria-label="Histogram of frame times, filled in after the measurement"></div>
+      <div id="hz-axis" class="hz-axis" aria-hidden="true"></div>
+    </div>
+    <p id="hz-tip" class="field-hint" aria-live="polite">
+      A histogram of how long each frame took appears here once the measurement finishes.
+    </p>
+    <details class="hz-table-wrap">
+      <summary>Show frame times as a table</summary>
+      <table class="hz-table">
+        <thead>
+          <tr><th scope="col">Frame time</th><th scope="col">Frames</th><th scope="col">Share</th></tr>
+        </thead>
+        <tbody id="hz-table-body"></tbody>
+      </table>
+    </details>
+  </div>
+
+  <div class="pane-group">
+    <div class="pane-toolbar hz-motion-head">
+      <span class="pane-label">Motion test</span>
+      <div class="pane-actions">
+        <label class="visually-hidden" for="hz-speed">Speed</label>
+        <select id="hz-speed" class="select hz-speed">
+          <option value="240">240 px/s</option>
+          <option value="480" selected>480 px/s</option>
+          <option value="960">960 px/s</option>
+        </select>
+        <button id="hz-motion" class="btn btn-sm" type="button" aria-pressed="false" disabled>Start motion test</button>
+      </div>
+    </div>
+    <div id="hz-track" class="hz-track">
+      <div class="hz-lane">
+        <span class="hz-lane-label">Every frame</span>
+        <div id="hz-block-full" class="hz-block"></div>
+      </div>
+      <div class="hz-lane">
+        <span class="hz-lane-label">Every second frame</span>
+        <div id="hz-block-half" class="hz-block"></div>
+      </div>
+    </div>
+    <p class="field-hint">
+      The top block moves on every refresh; the bottom one only on every second refresh, the way the same motion looks
+      at half your rate. On a 120 Hz screen the bottom block shows what 60 Hz looks like.
+    </p>
+    <p id="hz-motion-note" class="field-hint" hidden>
+      Your device asks for reduced motion, so the blocks stay still until you press Start motion test.
+    </p>
+  </div>
+</div>
+
+<style>
+  .hz-head {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s-1);
+  }
+
+  .hz-big {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: clamp(3rem, 11vw, 5rem);
+    font-weight: 450;
+    line-height: 1;
+    letter-spacing: -0.03em;
+    font-variant-numeric: tabular-nums;
+    color: var(--text);
+  }
+
+  #hz-error:empty {
+    display: none;
+  }
+
+  .hz-stats {
+    grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  }
+
+  @media (min-width: 30rem) and (max-width: 47.99rem) {
+    .hz-stats {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  .hz-chart-head {
+    flex-wrap: wrap;
+  }
+
+  .hz-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-1) var(--s-4);
+    font-size: 0.78rem;
+    color: var(--text-muted);
+  }
+
+  .hz-legend > span {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+  }
+
+  .hz-key {
+    width: 0.7rem;
+    height: 0.7rem;
+    border-radius: 2px;
+    background: var(--accent);
+  }
+
+  .hz-key-late,
+  .hz-plot :global(.hz-bar.hz-bar-late) {
+    background: var(--warn);
+  }
+
+  .hz-plot {
+    padding: var(--s-4) var(--s-4) var(--s-2);
+    background: var(--bg-inset);
+    border: 1px solid var(--border);
+    border-radius: var(--r-m);
+  }
+
+  .hz-chart {
+    display: flex;
+    align-items: flex-end;
+    gap: 2px;
+    height: 8.5rem;
+    border-bottom: 1px solid var(--border-strong);
+  }
+
+  .hz-plot :global(.hz-col) {
+    flex: 1 1 0;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    height: 100%;
+    min-width: 0;
+    cursor: default;
+  }
+
+  .hz-plot :global(.hz-bar) {
+    display: block;
+    width: 100%;
+    max-width: 24px;
+    background: var(--accent);
+    border-radius: 4px 4px 0 0;
+  }
+
+  .hz-plot :global(.hz-col-on .hz-bar) {
+    background: var(--accent-strong);
+  }
+
+  .hz-plot :global(.hz-col-on .hz-bar-late) {
+    background: var(--danger);
+  }
+
+  .hz-axis {
+    position: relative;
+    height: 1.4rem;
+    font-size: 0.72rem;
+    color: var(--text-faint);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .hz-axis :global(span) {
+    position: absolute;
+    top: 0.3rem;
+    transform: translateX(-50%);
+    white-space: nowrap;
+  }
+
+  .hz-axis :global(span:first-child) {
+    transform: none;
+  }
+
+  .hz-axis :global(span:last-child) {
+    transform: translateX(-100%);
+  }
+
+  .hz-table-wrap summary {
+    cursor: pointer;
+    font-size: 0.85rem;
+    color: var(--text-muted);
+  }
+
+  .hz-table {
+    margin-top: var(--s-2);
+    width: 100%;
+    max-width: 26rem;
+    border-collapse: collapse;
+    font-size: 0.85rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .hz-table th,
+  .hz-table :global(td) {
+    padding: 0.3rem 0.5rem;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .hz-table th {
+    font-weight: 600;
+    color: var(--text);
+  }
+
+  .hz-motion-head {
+    flex-wrap: wrap;
+  }
+
+  .hz-speed {
+    padding-top: 0.28rem;
+    padding-bottom: 0.28rem;
+    font-size: 0.82rem;
+  }
+
+  .hz-track {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    background: var(--border);
+    border: 1px solid var(--border);
+    border-radius: var(--r-m);
+    overflow: hidden;
+  }
+
+  .hz-lane {
+    position: relative;
+    height: 3.25rem;
+    background: var(--bg-inset);
+  }
+
+  .hz-lane-label {
+    position: absolute;
+    right: var(--s-2);
+    top: var(--s-1);
+    font-size: 0.72rem;
+    color: var(--text-faint);
+  }
+
+  .hz-block {
+    position: absolute;
+    left: 0;
+    top: 0.75rem;
+    width: 1.75rem;
+    height: 1.75rem;
+    border-radius: var(--r-s);
+    background: var(--text);
+    will-change: transform;
+  }
+</style>
+
+<script src="./client.ts"></script>
