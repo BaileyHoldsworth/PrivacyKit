@@ -20,6 +20,7 @@ related:
   - barcode-generator
   - regex-tester
   - number-base-converter
+  - iban-validator
 privacy: local
 popular: false
 updated: 2026-12-17

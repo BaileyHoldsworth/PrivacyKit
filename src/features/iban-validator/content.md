@@ -20,6 +20,7 @@ related:
   - barcode-generator
   - text-redactor
   - regex-tester
+  - number-to-words
 privacy: local
 popular: false
 updated: 2026-12-17

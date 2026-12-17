@@ -23,6 +23,7 @@ related:
   - whois-lookup
   - number-base-converter
   - webrtc-leak-test
+  - spf-dmarc-generator
 privacy: local
 popular: false
 updated: 2026-12-17
