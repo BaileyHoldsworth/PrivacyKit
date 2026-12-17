@@ -16,6 +16,8 @@ keywords:
   - flip 2 coins
 icon: coin
 related:
+  - dice-roller
+  - wheel-spinner
   - random-number-generator
   - percentage-calculator
   - pin-generator

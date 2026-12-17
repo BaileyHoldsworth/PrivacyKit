@@ -18,6 +18,7 @@ keywords:
 icon: percentage
 related:
   - number-base-converter
+  - aspect-ratio-calculator
   - date-calculator
   - random-number-generator
 privacy: local

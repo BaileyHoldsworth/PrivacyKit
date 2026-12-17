@@ -1,0 +1,123 @@
+---
+// The default (the build year) is converted at build time; the client then
+// switches to the visitor's current year if it differs.
+import { breakdown, numberToRoman } from './client';
+
+const year = new Date().getFullYear();
+const r = numberToRoman(year, false) as { text: string; parts: [string, number][] };
+---
+
+<div class="tool" data-tool="roman-numeral-converter">
+  <div class="rom-fields">
+    <div class="field rom-field">
+      <div class="pane-toolbar">
+        <label class="pane-label" for="rom-number">Number</label>
+        <div class="pane-actions">
+          <button id="rom-number-copy" class="btn btn-ghost btn-sm" type="button" data-copy-target="#rom-number" aria-label="Copy the number">Copy</button>
+        </div>
+      </div>
+      <input
+        id="rom-number"
+        class="pane pane-mono rom-input"
+        type="text"
+        inputmode="numeric"
+        autocomplete="off"
+        spellcheck="false"
+        value={String(year)}
+        aria-describedby="rom-number-error"
+      />
+      <p id="rom-number-error" class="field-error" role="alert"></p>
+    </div>
+    <div class="field rom-field">
+      <div class="pane-toolbar">
+        <label class="pane-label" for="rom-numeral">Roman numeral</label>
+        <div class="pane-actions">
+          <button id="rom-numeral-copy" class="btn btn-ghost btn-sm" type="button" data-copy-target="#rom-numeral" aria-label="Copy the Roman numeral">Copy</button>
+        </div>
+      </div>
+      <input
+        id="rom-numeral"
+        class="pane pane-mono rom-input"
+        type="text"
+        autocomplete="off"
+        autocapitalize="characters"
+        spellcheck="false"
+        value={r.text}
+        aria-describedby="rom-numeral-hint rom-numeral-error"
+      />
+      <p id="rom-numeral-error" class="field-error" role="alert"></p>
+    </div>
+  </div>
+
+  <div class="rom-options">
+    <label class="checkbox-row"><input type="checkbox" id="rom-vinculum" /> Use overlines (vinculum) for 4,000 to 3,999,999</label>
+    <button id="rom-this-year" class="btn btn-ghost btn-sm" type="button" disabled>This year ({year})</button>
+  </div>
+  <p id="rom-numeral-hint" class="field-hint">
+    Type either box and the other updates. Lower case is fine. For an overlined letter, which multiplies it by 1,000, type an
+    underscore first: <code>_V</code> becomes V̅ (5,000).
+  </p>
+
+  <div class="rom-result" aria-live="polite">
+    <p id="rom-big" class="rom-big">{year} = {r.text}</p>
+    <p id="rom-steps" class="rom-steps">{breakdown(r.parts)}</p>
+  </div>
+
+  <style is:global>
+    [data-tool='roman-numeral-converter'] .rom-fields {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+      gap: var(--s-2) var(--s-5);
+    }
+    [data-tool='roman-numeral-converter'] .rom-field {
+      min-width: 0;
+    }
+    [data-tool='roman-numeral-converter'] .rom-input {
+      font-size: 1.35rem;
+      padding-block: 0.6rem;
+      letter-spacing: 0.04em;
+    }
+    [data-tool='roman-numeral-converter'] .rom-field .field-error {
+      margin: 0;
+    }
+    [data-tool='roman-numeral-converter'] .rom-options {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--s-2) var(--s-4);
+      margin-top: calc(-1 * var(--s-3));
+    }
+    [data-tool='roman-numeral-converter'] .field-hint {
+      margin: calc(-1 * var(--s-3)) 0 0;
+    }
+    [data-tool='roman-numeral-converter'] .rom-result {
+      border-top: 1px solid var(--rule);
+      padding-top: var(--s-4);
+      text-align: center;
+    }
+    [data-tool='roman-numeral-converter'] .rom-big {
+      margin: 0;
+      font-family: var(--font-display);
+      font-size: clamp(1.9rem, 7vw, 3rem);
+      line-height: 1.15;
+      letter-spacing: 0.01em;
+      color: var(--text);
+      overflow-wrap: anywhere;
+      font-variant-numeric: lining-nums;
+    }
+    [data-tool='roman-numeral-converter'] .rom-big-long {
+      font-size: clamp(1.35rem, 5vw, 2.1rem);
+    }
+    [data-tool='roman-numeral-converter'] .rom-steps {
+      margin: var(--s-2) 0 0;
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      overflow-wrap: anywhere;
+      min-height: 1.3em;
+    }
+  </style>
+</div>
+
+<script src="./client.ts"></script>
