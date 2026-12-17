@@ -1,13 +1,7 @@
+# PrivacyKit: every page is public and crawlable. Search engines, AI search
+# and AI assistants fetching a page for a user are all welcome.
 User-agent: *
-Allow: /
-
-User-agent: GPTBot
-Allow: /
-
-User-agent: ClaudeBot
-Allow: /
-
-User-agent: PerplexityBot
+Content-Signal: search=yes, ai-input=yes, ai-train=yes
 Allow: /
 
 Sitemap: https://privacykit.dev/sitemap.xml
