@@ -1,0 +1,159 @@
+---
+const sample = 'Mere\'s "café" note:\n\t5 < 7 & 20% off, path C:\\temp';
+const sampleJson = 'Mere\'s \\"café\\" note:\\n\\t5 < 7 & 20% off, path C:\\\\temp';
+---
+
+<div class="tool" data-tool="string-escape">
+  <div class="field-row">
+    <div class="field esc-grow">
+      <label for="esc-mode">Format</label>
+      <select id="esc-mode" class="select">
+        <optgroup label="String literals in code">
+          <option value="json" selected>JSON string</option>
+          <option value="js">JavaScript / TypeScript string</option>
+          <option value="c">C / C++ string</option>
+          <option value="java">Java / C# string</option>
+        </optgroup>
+        <optgroup label="Markup">
+          <option value="html">HTML text</option>
+          <option value="attr">HTML attribute value</option>
+          <option value="xml">XML text or attribute</option>
+        </optgroup>
+        <optgroup label="Web, data and shell">
+          <option value="url">URL component (percent-encoding)</option>
+          <option value="regex">Regular expression literal</option>
+          <option value="sql">SQL string literal</option>
+          <option value="csv">CSV field</option>
+          <option value="shell">Shell argument (POSIX single quotes)</option>
+        </optgroup>
+      </select>
+    </div>
+    <div class="field">
+      <label for="esc-dir">Direction</label>
+      <select id="esc-dir" class="select">
+        <option value="escape" selected>Escape</option>
+        <option value="unescape">Unescape</option>
+      </select>
+    </div>
+    <button id="esc-swap" class="btn" type="button" title="Move the output into the input and reverse direction">Swap</button>
+  </div>
+
+  <div class="field-row esc-opts" id="esc-opts">
+    <label class="checkbox-row" data-for="json js c java" data-dir="escape"><input type="checkbox" id="esc-ascii" /> Escape non-ASCII characters</label>
+    <label class="checkbox-row" data-for="json js c java sql" data-dir="escape"><input type="checkbox" id="esc-wrap" /> Add surrounding quotes</label>
+    <div class="field" data-for="js" data-dir="escape" hidden>
+      <label for="esc-quote">Quote character</label>
+      <select id="esc-quote" class="select">
+        <option value="'" selected>Single ( ' )</option>
+        <option value='"'>Double ( " )</option>
+        <option value="`">Backtick ( ` template )</option>
+      </select>
+    </div>
+    <label class="checkbox-row" data-for="url" hidden><input type="checkbox" id="esc-plus" /> Spaces as + (HTML form encoding)</label>
+    <label class="checkbox-row" data-for="url" data-dir="escape" hidden><input type="checkbox" id="esc-strict" /> Also escape ! ' ( ) * (strict RFC 3986)</label>
+    <div class="field" data-for="sql" hidden>
+      <label for="esc-dialect">Dialect</label>
+      <select id="esc-dialect" class="select">
+        <option value="standard" selected>Standard SQL (PostgreSQL, SQLite, SQL Server, Oracle)</option>
+        <option value="mysql">MySQL / MariaDB (backslash escapes)</option>
+      </select>
+    </div>
+    <div class="field" data-for="csv" data-dir="escape" hidden>
+      <label for="esc-delim">Delimiter</label>
+      <select id="esc-delim" class="select">
+        <option value="," selected>Comma</option>
+        <option value=";">Semicolon</option>
+        <option value="tab">Tab</option>
+      </select>
+    </div>
+    <label class="checkbox-row" data-for="csv" data-dir="escape" hidden><input type="checkbox" id="esc-always" /> Always quote</label>
+    <label class="checkbox-row" data-for="csv" data-dir="escape" hidden><input type="checkbox" id="esc-formula" /> Neutralise spreadsheet formulas (= + - @)</label>
+  </div>
+
+  <p id="esc-note" class="field-hint esc-note">
+    Escapes " and \, turns line breaks, tabs and other control characters into \n, \t or \u00XX, and writes U+2028 and U+2029 as \u escapes. Leave quotes off if you are pasting between existing ones.
+  </p>
+
+  <div class="pane-group">
+    <div class="pane-toolbar">
+      <label class="pane-label" id="esc-input-label" for="esc-input">Text to escape</label>
+      <div class="pane-actions">
+        <button id="esc-sample" class="btn btn-ghost btn-sm" type="button">Sample</button>
+        <button id="esc-clear" class="btn btn-ghost btn-sm" type="button">Clear</button>
+      </div>
+    </div>
+    <textarea
+      id="esc-input"
+      class="pane pane-mono"
+      rows="5"
+      spellcheck="false"
+      autocomplete="off"
+      autocapitalize="off"
+      aria-describedby="esc-error">{sample}</textarea>
+  </div>
+
+  <p id="esc-error" class="field-error" role="alert"></p>
+
+  <div class="pane-group">
+    <div class="pane-toolbar">
+      <label class="pane-label" id="esc-output-label" for="esc-output">Escaped JSON string</label>
+      <div class="pane-actions">
+        <button class="btn btn-ghost btn-sm" type="button" data-copy-target="#esc-output">Copy</button>
+        <button id="esc-download" class="btn btn-ghost btn-sm" type="button">Download</button>
+      </div>
+    </div>
+    <textarea
+      id="esc-output"
+      class="pane pane-mono"
+      rows="5"
+      readonly
+      spellcheck="false"
+      placeholder="The result appears here as you type">{sampleJson}</textarea>
+    <p id="esc-info" class="field-hint" aria-live="polite">{`${sample.length} characters in, ${sampleJson.length} out.`}</p>
+  </div>
+</div>
+
+<style is:global>
+  .tool[data-tool='string-escape'] .esc-grow {
+    flex: 1 1 16rem;
+    min-width: 0;
+  }
+
+  .tool[data-tool='string-escape'] .esc-grow .select,
+  .tool[data-tool='string-escape'] .esc-opts .select {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    text-overflow: ellipsis;
+  }
+
+  .tool[data-tool='string-escape'] .esc-opts {
+    align-items: center;
+    row-gap: var(--s-3);
+  }
+
+  .tool[data-tool='string-escape'] .esc-opts .field {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .tool[data-tool='string-escape'] .esc-opts:not(:has(> :not([hidden]))) {
+    display: none;
+  }
+
+  .tool[data-tool='string-escape'] .esc-note {
+    margin: 0;
+    padding: var(--s-3) var(--s-4);
+    border-left: 2px solid var(--border-strong);
+    background: var(--bg-inset);
+    border-radius: 0 var(--r-s) var(--r-s) 0;
+    color: var(--text-muted);
+  }
+
+  .tool[data-tool='string-escape'] #esc-input,
+  .tool[data-tool='string-escape'] #esc-output {
+    min-height: 7rem;
+  }
+</style>
+
+<script src="./client.ts"></script>
