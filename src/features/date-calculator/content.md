@@ -14,6 +14,9 @@ related:
   - unix-timestamp-converter
   - timezone-converter
   - cron-parser
+  - business-days-calculator
+  - hours-calculator
+  - countdown-timer
 privacy: local
 popular: true
 updated: 2026-07-07

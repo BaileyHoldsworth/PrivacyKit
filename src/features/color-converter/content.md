@@ -15,6 +15,9 @@ related:
   - number-base-converter
   - image-compressor
   - qr-code-generator
+  - color-palette-generator
+  - tint-shade-generator
+  - css-gradient-generator
 privacy: local
 popular: false
 updated: 2026-07-03

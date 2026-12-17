@@ -14,6 +14,8 @@ related:
   - timezone-converter
   - cron-parser
   - jwt-decoder
+  - discord-timestamp-generator
+  - military-time-converter
 privacy: local
 popular: true
 updated: 2026-07-03

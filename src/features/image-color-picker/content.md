@@ -21,6 +21,7 @@ related:
   - favicon-generator
   - qr-code-reader
   - image-palette-extractor
+  - color-palette-generator
 privacy: local
 popular: false
 updated: 2026-12-17

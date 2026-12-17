@@ -20,6 +20,7 @@ related:
   - unix-timestamp-converter
   - timezone-converter
   - cron-parser
+  - business-days-calculator
 privacy: local
 popular: false
 updated: 2026-12-17

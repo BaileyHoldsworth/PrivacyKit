@@ -19,6 +19,8 @@ related:
   - qr-code-generator
   - favicon-generator
   - image-converter
+  - color-blindness-simulator
+  - tint-shade-generator
 privacy: local
 popular: false
 updated: 2026-12-17
