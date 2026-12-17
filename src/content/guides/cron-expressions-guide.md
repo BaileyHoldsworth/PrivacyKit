@@ -6,8 +6,10 @@ tools:
   - unix-timestamp-converter
 relatedGuides:
   - csprng-vs-math-random
-updated: 2026-07-03
+updated: 2026-12-17
 ---
+
+A cron expression is five space-separated fields (minute, hour, day of month, month and day of week) that tell a scheduler when to run a command, so `0 9 * * 1-5` means 09:00 every Monday to Friday. Each field takes a number, `*` for every value, a list (`1,15`), a range (`9-17`) or a step (`*/15`), and the rule that catches most people is that a restricted day-of-month and a restricted day-of-week are combined with OR, not AND.
 
 Cron has scheduled Unix jobs since the 1970s, and the syntax has barely changed since, which means the five little fields on a crontab line are worth learning once, properly. The trouble is that most people copy an expression from somewhere, watch it fire at the wrong time, and tweak it by trial and error. A few minutes understanding what each field means turns that guessing game into something you can read at a glance.
 
@@ -47,16 +49,23 @@ Now change one field: `0 9 1 * 1-5`. Adding `1` to the day-of-month field does *
 
 ## The day-of-month / day-of-week trap
 
-When *both* the day-of-month field and the day-of-week field are restricted (neither is `*`), cron treats them as an **OR**, not an AND. So `0 9 1 * 1-5` means "at 09:00 on the 1st of the month, **or** on any weekday", which amounts to every weekday plus the occasional weekend 1st. This is the single most common cron bug. If you want "the first of the month, but only if it's a weekday", cron cannot express it in one line; you check the day inside the job instead. Keep one of the two day fields as `*` whenever you can, and the ambiguity disappears.
+When *both* the day-of-month field and the day-of-week field are restricted (neither is `*`), cron treats them as an **OR**, not an AND; the [POSIX specification for crontab](https://pubs.opengroup.org/onlinepubs/9799919799/utilities/crontab.html) requires it. So `0 9 1 * 1-5` means "at 09:00 on the 1st of the month, **or** on any weekday", which amounts to every weekday plus the occasional weekend 1st. This is the single most common cron bug. If you want "the first of the month, but only if it's a weekday", cron cannot express it in one line; you check the day inside the job instead. Keep one of the two day fields as `*` whenever you can, and the ambiguity disappears.
 
 ## Timezones and DST
 
-A cron daemon runs in a specific timezone: historically the server's local zone, though systemd timers and most managed schedulers now let you set it explicitly. Two consequences follow. First, `0 0 * * *` is midnight *there*, which may be mid-afternoon for you; the parser deliberately shows next-run times in your browser's timezone so you can see the offset. Second, daylight-saving transitions create gaps and repeats: a job scheduled for 02:30 will be skipped on the spring-forward night (02:30 never happens) and run twice on the autumn night (02:30 happens twice). For anything sensitive, schedule outside the 01:00–03:00 window, or run in UTC where DST doesn't exist.
+A cron daemon runs in a specific timezone: historically the server's local zone, though systemd timers and most managed schedulers now let you set it explicitly. Two consequences follow. First, `0 0 * * *` is midnight *there*, which may be mid-afternoon for you; the parser deliberately shows next-run times in your browser's timezone so you can see the offset. Second, daylight-saving transitions create a missing hour in spring and a repeated hour in autumn, and what happens to a job scheduled inside them depends on the implementation. Even one project's manual gives both answers: cronie, the cron daemon shipped by Fedora and Red Hat Enterprise Linux, says in [crontab(5)](https://man7.org/linux/man-pages/man5/crontab.5.html) that a time which never happens never matches and a time that happens twice runs the job twice, while its [cron(8)](https://man7.org/linux/man-pages/man8/cron.8.html) page describes special handling for shifts under three hours that runs a skipped fixed-time job straight after the jump and avoids the second run. Other schedulers make their own choices. Rather than depend on any of them, schedule anything sensitive outside the 01:00–03:00 window, or run in UTC where DST doesn't exist.
 
 ## Non-standard shorthands
 
 Many cron implementations accept named shortcuts: `@hourly` (equivalent to `0 * * * *`), `@daily` / `@midnight` (`0 0 * * *`), `@weekly` (`0 0 * * 0`), `@monthly` (`0 0 1 * *`), `@yearly` (`0 0 1 1 *`) and `@reboot` (once at startup). They read nicely, but they are not portable to every scheduler, so when in doubt spell out the five fields. If you want ready-made expressions for common cases, the [cron parser tool](/tools/cron-parser/) links out to pages for schedules like every 5 minutes, every weekday and the first of the month, each with its own breakdown.
 
-## What to do next
+## Checking a schedule before you trust it
 
 Two habits make cron painless. Always read an unfamiliar expression left to right, field by field, before trusting it. Then paste it into the [cron expression parser](/tools/cron-parser/) to check your reading and preview the actual fire times. When those times look like Unix timestamps in logs rather than clock times, the [Unix timestamp converter](/tools/unix-timestamp-converter/) turns them back into readable dates. Cron rewards a few minutes of precision with years of jobs firing exactly when you meant them to.
+
+## Sources
+
+- [The Open Group Base Specifications Issue 8: `crontab`](https://pubs.opengroup.org/onlinepubs/9799919799/utilities/crontab.html) (POSIX): the five fields, weekdays 0–6 with 0 as Sunday, and the rule that a restricted day-of-month and day-of-week match on either.
+- [crontab(5), cronie](https://man7.org/linux/man-pages/man5/crontab.5.html): step values, 7 as a second Sunday, the `@hourly` to `@reboot` nicknames, `CRON_TZ`, and its note on daylight-saving gaps and repeats.
+- [cron(8), cronie](https://man7.org/linux/man-pages/man8/cron.8.html): the daemon's special handling of clock changes under three hours.
+- [systemd.time(7)](https://www.freedesktop.org/software/systemd/man/latest/systemd.time.html): calendar-event syntax for systemd timers, including an explicit time zone.
