@@ -1,0 +1,241 @@
+<div class="tool" data-tool="online-notepad">
+  <p id="np-storage-error" class="field-error" role="alert" hidden>
+    This browser is refusing to let the page store anything (a private window or a "block all site data" setting does
+    this), so notes can't be kept here. You can still write, but download the note before you close the tab.
+  </p>
+
+  <!-- Shown instead of the editor while saved notes are encrypted and no passphrase has been entered. -->
+  <form id="np-lockscreen" class="np-lockscreen" novalidate hidden>
+    <p class="pane-label">Your notes on this device are locked</p>
+    <p class="field-hint">
+      They are stored encrypted with AES-256-GCM. Enter the passphrase you chose to decrypt them in this tab.
+    </p>
+    <div class="field np-pass">
+      <label for="np-unlock-pass">Passphrase</label>
+      <input id="np-unlock-pass" class="pane" type="password" autocomplete="current-password" spellcheck="false" />
+    </div>
+    <p id="np-unlock-error" class="field-error" role="alert"></p>
+    <div class="action-row">
+      <button id="np-unlock" class="btn btn-primary" type="submit">Unlock notes</button>
+    </div>
+    <p class="field-hint">
+      Forgotten the passphrase? Nobody can recover it, this site included. The only way forward is to
+      <button id="np-wipe" class="btn btn-ghost btn-sm" type="button">delete the locked notes</button> and start again.
+    </p>
+  </form>
+
+  <div id="np-editor" class="np-editor">
+    <div class="field-row np-bar">
+      <div class="field np-pick">
+        <label for="np-select">Note</label>
+        <select id="np-select" class="select">
+          <option value="">Untitled note</option>
+        </select>
+      </div>
+      <div class="action-row">
+        <button id="np-new" class="btn btn-sm" type="button" disabled>New note</button>
+        <button id="np-open" class="btn btn-sm" type="button" disabled>Open file</button>
+        <button id="np-delete" class="btn btn-ghost btn-sm" type="button" disabled>Delete note</button>
+      </div>
+    </div>
+
+    <div id="np-sheet" class="np-sheet">
+      <div class="field">
+        <label for="np-title">Title</label>
+        <input id="np-title" class="pane" type="text" maxlength="120" placeholder="Untitled note" autocomplete="off" />
+      </div>
+
+      <div class="pane-group np-group">
+        <div class="pane-toolbar np-toolbar">
+          <label class="pane-label" for="np-body">Note</label>
+          <div class="pane-actions">
+            <label class="checkbox-row np-mono"><input type="checkbox" id="np-mono" /> Monospace</label>
+            <button id="np-focus" class="btn btn-ghost btn-sm" type="button" aria-pressed="false">Focus mode</button>
+            <button class="btn btn-ghost btn-sm" type="button" data-copy-target="#np-body">Copy</button>
+          </div>
+        </div>
+        <textarea
+          id="np-body"
+          class="pane np-body"
+          rows="14"
+          placeholder="Start writing. Each pause saves the note to this browser, and nothing is sent anywhere."
+        ></textarea>
+        <div class="np-meta">
+          <p id="np-status" class="field-hint" role="status" aria-live="polite">
+            Notes save to this browser as you type.
+          </p>
+          <span id="np-saved-at" class="field-hint" aria-hidden="true"></span>
+          <p id="np-counts" class="field-hint np-counts" aria-live="polite">0 words, 0 characters</p>
+        </div>
+        <p id="np-sync" class="field-hint" role="status" hidden></p>
+      </div>
+    </div>
+
+    <div class="action-row">
+      <button id="np-dl-txt" class="btn" type="button" disabled>Download .txt</button>
+      <button id="np-dl-md" class="btn" type="button" disabled>Download .md</button>
+      <button id="np-dl-all" class="btn btn-ghost" type="button" disabled>Download all notes (.zip)</button>
+    </div>
+    <p id="np-file-error" class="field-error" role="alert"></p>
+
+    <details id="np-lock" class="np-lock">
+      <summary>Passphrase lock: <span id="np-lock-state">off</span></summary>
+      <div class="np-lock-body">
+        <p id="np-lock-intro" class="field-hint">
+          A lock encrypts every note before it is written to storage, using AES-256-GCM with a key derived from your
+          passphrase by 600,000 rounds of PBKDF2. Anyone opening this browser later sees only ciphertext until the
+          passphrase is typed. There is no reset: forget the passphrase and the notes are gone.
+        </p>
+        <div id="np-lock-actions" class="action-row" hidden>
+          <button id="np-lock-now" class="btn btn-sm" type="button">Lock now</button>
+          <button id="np-lock-change" class="btn btn-sm" type="button">Change passphrase</button>
+          <button id="np-lock-remove" class="btn btn-ghost btn-sm" type="button">Remove lock</button>
+        </div>
+        <form id="np-lock-form" class="np-lock-form" novalidate>
+          <div class="field-row">
+            <div class="field np-pass">
+              <label for="np-pass">New passphrase</label>
+              <input id="np-pass" class="pane" type="password" autocomplete="new-password" spellcheck="false" />
+            </div>
+            <div class="field np-pass">
+              <label for="np-pass2">Confirm passphrase</label>
+              <input id="np-pass2" class="pane" type="password" autocomplete="new-password" spellcheck="false" />
+            </div>
+          </div>
+          <p class="field-hint">
+            At least 8 characters. Four or more random words is a better habit; the
+            <a href="/tools/passphrase-generator/">passphrase generator</a> makes one.
+          </p>
+          <p id="np-lock-error" class="field-error" role="alert"></p>
+          <div class="action-row">
+            <button id="np-lock-set" class="btn btn-primary btn-sm" type="submit" disabled>Encrypt my notes</button>
+          </div>
+        </form>
+      </div>
+    </details>
+  </div>
+
+  <input id="np-file" type="file" accept=".txt,.md,.markdown,.text,text/plain,text/markdown" hidden />
+</div>
+
+<style>
+  .np-editor {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s-4);
+  }
+
+  .np-pick {
+    flex: 1 1 14rem;
+    min-width: 0;
+  }
+
+  .np-pick .select {
+    width: 100%;
+  }
+
+  .np-bar .action-row {
+    padding-bottom: 0.15rem;
+  }
+
+  .np-sheet {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s-3);
+  }
+
+  .np-toolbar {
+    flex-wrap: wrap;
+  }
+
+  .np-toolbar .pane-actions {
+    align-items: center;
+    flex-wrap: wrap;
+  }
+
+  .np-mono {
+    font-size: 0.82rem;
+    margin-right: var(--s-2);
+  }
+
+  .np-body {
+    min-height: 22rem;
+    font-size: 1rem;
+    line-height: 1.65;
+  }
+
+  .np-body.np-is-mono {
+    font-family: var(--font-mono);
+    font-size: 0.9rem;
+  }
+
+  .np-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--s-1) var(--s-2);
+  }
+
+  .np-counts {
+    margin-left: auto;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .np-pass {
+    flex: 1 1 12rem;
+    min-width: 0;
+  }
+
+  .np-lockscreen {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s-3);
+    max-width: 32rem;
+  }
+
+  .np-lock {
+    border-top: 1px solid var(--border);
+    padding-top: var(--s-3);
+  }
+
+  .np-lock summary {
+    cursor: pointer;
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--text);
+  }
+
+  .np-lock-body,
+  .np-lock-form {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s-3);
+  }
+
+  .np-lock-body {
+    padding-top: var(--s-3);
+  }
+
+  /* Focus mode: the title and note fill the viewport, everything else steps away. */
+  .np-sheet.np-focused {
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    background: var(--bg);
+    padding: var(--s-5) max(var(--s-4), calc((100vw - 48rem) / 2));
+    overflow: auto;
+  }
+
+  .np-sheet.np-focused .np-group {
+    flex: 1;
+    min-height: 0;
+  }
+
+  .np-sheet.np-focused .np-body {
+    flex: 1;
+    min-height: 12rem;
+    resize: none;
+  }
+</style>
+
+<script src="./client.ts"></script>
