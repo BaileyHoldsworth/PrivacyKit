@@ -1,0 +1,279 @@
+<div class="tool" data-tool="voice-recorder">
+  <div class="field-row">
+    <div class="field vr-grow">
+      <label for="vr-device">Microphone</label>
+      <select id="vr-device" class="select" aria-describedby="vr-device-hint">
+        <option value="" selected>Default microphone</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="vr-quality">Quality</label>
+      <select id="vr-quality" class="select">
+        <option value="64000">Speech, 64 kbit/s</option>
+        <option value="128000" selected>Standard, 128 kbit/s</option>
+        <option value="192000">High, 192 kbit/s</option>
+      </select>
+    </div>
+  </div>
+  <span id="vr-device-hint" class="field-hint">
+    Device names fill in once you allow access. Switching microphones is possible while nothing is recording.
+  </span>
+
+  <fieldset class="vr-fieldset">
+    <legend class="pane-label">Voice processing</legend>
+    <div class="field-row vr-checks">
+      <label class="checkbox-row"><input type="checkbox" id="vr-ns" checked /> Noise suppression</label>
+      <label class="checkbox-row"><input type="checkbox" id="vr-ec" /> Echo cancellation</label>
+      <label class="checkbox-row"><input type="checkbox" id="vr-agc" /> Automatic gain</label>
+    </div>
+  </fieldset>
+
+  <div class="vr-deck">
+    <p class="vr-clock" aria-hidden="true"><span id="vr-clock">00:00</span><span id="vr-clock-tenths" class="vr-tenths">.0</span></p>
+    <div class="vr-meter-wrap">
+      <div class="vr-bar" aria-hidden="true">
+        <div id="vr-bar-peak" class="vr-bar-fill vr-bar-peak"></div>
+        <div id="vr-bar-rms" class="vr-bar-fill vr-bar-rms"></div>
+        <div id="vr-bar-hold" class="vr-bar-hold"></div>
+      </div>
+      <div class="vr-scale" aria-hidden="true">
+        <span style="left:0%">-60</span>
+        <span style="left:33.333%">-40</span>
+        <span style="left:66.667%">-20</span>
+        <span style="left:90%">-6</span>
+        <span style="left:100%">0 dBFS</span>
+      </div>
+    </div>
+    <div class="action-row vr-actions">
+      <button id="vr-record" class="btn btn-primary" type="button">Start recording</button>
+      <button id="vr-pause" class="btn" type="button" disabled>Pause</button>
+      <button id="vr-stop" class="btn" type="button" disabled>Stop</button>
+      <button id="vr-monitor" class="btn btn-ghost" type="button">Check level first</button>
+    </div>
+  </div>
+
+  <p id="vr-error" class="field-error" role="alert"></p>
+  <p id="vr-status" class="field-hint" aria-live="polite">
+    Press Start recording and allow the microphone. Each recording becomes a take below, held in this tab's
+    memory until you download it.
+  </p>
+
+  <div class="pane-group">
+    <div class="pane-toolbar">
+      <span class="pane-label" id="vr-takes-label">Takes</span>
+      <div class="pane-actions">
+        <button id="vr-clear" class="btn btn-ghost btn-sm" type="button" disabled>Delete all</button>
+      </div>
+    </div>
+    <p id="vr-empty" class="field-hint">
+      No takes yet. Every recording you stop lands here with a player, a name you can edit, and downloads in the
+      browser's own format or as a WAV file.
+    </p>
+    <ol id="vr-takes" class="vr-takes" aria-labelledby="vr-takes-label"></ol>
+  </div>
+  <p id="vr-announce" class="visually-hidden" aria-live="polite"></p>
+</div>
+
+<style is:global>
+  /* Takes are built in client.ts, so these rules are global but scoped by the
+     tool root. Tokens only. */
+  [data-tool='voice-recorder'] .vr-grow {
+    flex: 1 1 16rem;
+    min-width: 0;
+  }
+
+  [data-tool='voice-recorder'] .vr-grow .select {
+    width: 100%;
+  }
+
+  [data-tool='voice-recorder'] .vr-fieldset {
+    border: none;
+    padding: 0;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--s-2);
+  }
+
+  [data-tool='voice-recorder'] .vr-fieldset legend {
+    padding: 0 0 var(--s-2);
+  }
+
+  [data-tool='voice-recorder'] .vr-checks {
+    gap: var(--s-2) var(--s-5);
+  }
+
+  [data-tool='voice-recorder'] .vr-deck {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s-3);
+    padding: var(--s-4);
+    background: var(--bg-inset);
+    border: 1px solid var(--border);
+    border-radius: var(--r-m);
+  }
+
+  [data-tool='voice-recorder'] .vr-clock {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: clamp(2.6rem, 10vw, 3.6rem);
+    line-height: 1;
+    letter-spacing: -0.02em;
+    font-variant-numeric: tabular-nums;
+    color: var(--text);
+    text-align: center;
+  }
+
+  [data-tool='voice-recorder'] .vr-tenths {
+    color: var(--text-faint);
+  }
+
+  [data-tool='voice-recorder'] .vr-deck.is-recording .vr-clock {
+    color: var(--danger);
+  }
+
+  [data-tool='voice-recorder'] .vr-deck.is-paused .vr-clock {
+    color: var(--warn);
+  }
+
+  [data-tool='voice-recorder'] .vr-bar {
+    position: relative;
+    height: 0.8rem;
+    background: var(--bg-raised);
+    border: 1px solid var(--border);
+    border-radius: var(--r-s);
+    overflow: hidden;
+  }
+
+  [data-tool='voice-recorder'] .vr-bar-fill {
+    position: absolute;
+    inset: 0;
+    transform: scaleX(0);
+    transform-origin: left center;
+  }
+
+  [data-tool='voice-recorder'] .vr-bar-peak {
+    background: var(--border-strong);
+  }
+
+  [data-tool='voice-recorder'] .vr-bar-rms {
+    background: var(--text);
+  }
+
+  [data-tool='voice-recorder'] .vr-bar-hold {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: 2px;
+    background: var(--accent);
+    opacity: 0;
+  }
+
+  [data-tool='voice-recorder'] .vr-bar.is-clipping .vr-bar-rms,
+  [data-tool='voice-recorder'] .vr-bar.is-clipping .vr-bar-hold {
+    background: var(--danger);
+  }
+
+  [data-tool='voice-recorder'] .vr-scale {
+    position: relative;
+    height: 1.1rem;
+    margin-top: 0.2rem;
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    color: var(--text-faint);
+  }
+
+  [data-tool='voice-recorder'] .vr-scale span {
+    position: absolute;
+    top: 0;
+    transform: translateX(-50%);
+    white-space: nowrap;
+  }
+
+  [data-tool='voice-recorder'] .vr-scale span:first-child {
+    transform: none;
+  }
+
+  [data-tool='voice-recorder'] .vr-scale span:last-child {
+    transform: translateX(-100%);
+  }
+
+  [data-tool='voice-recorder'] .vr-actions {
+    justify-content: center;
+  }
+
+  [data-tool='voice-recorder'] #vr-error:empty {
+    display: none;
+  }
+
+  @media (max-width: 560px) {
+    [data-tool='voice-recorder'] .vr-scale span:nth-child(4) {
+      display: none;
+    }
+
+    [data-tool='voice-recorder'] .vr-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+    }
+
+    [data-tool='voice-recorder'] #vr-record,
+    [data-tool='voice-recorder'] #vr-monitor {
+      grid-column: 1 / -1;
+    }
+  }
+
+  [data-tool='voice-recorder'] .vr-takes {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    border: 1px solid var(--border);
+    border-radius: var(--r-m);
+  }
+
+  [data-tool='voice-recorder'] .vr-takes:empty {
+    display: none;
+  }
+
+  [data-tool='voice-recorder'] .vr-take {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s-2);
+    padding: var(--s-3);
+  }
+
+  [data-tool='voice-recorder'] .vr-take + .vr-take {
+    border-top: 1px solid var(--border);
+  }
+
+  [data-tool='voice-recorder'] .vr-take-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--s-2) var(--s-3);
+  }
+
+  [data-tool='voice-recorder'] .vr-take-name {
+    flex: 1 1 12rem;
+    min-width: 0;
+    padding: 0.4rem 0.6rem;
+  }
+
+  [data-tool='voice-recorder'] .vr-take-meta {
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  [data-tool='voice-recorder'] .vr-take audio {
+    width: 100%;
+    height: 2.5rem;
+  }
+
+  [data-tool='voice-recorder'] .vr-take-note:empty {
+    display: none;
+  }
+</style>
+
+<script src="./client.ts"></script>
