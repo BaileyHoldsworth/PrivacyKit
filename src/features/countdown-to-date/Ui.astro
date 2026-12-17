@@ -1,0 +1,167 @@
+---
+import { PICKS } from './client';
+---
+
+<div class="tool" data-tool="countdown-to-date">
+  <div class="field">
+    <label for="cdd-name">Event name</label>
+    <input id="cdd-name" class="pane" type="text" maxlength="80" placeholder="Holiday, exam, launch day…" autocomplete="off" />
+  </div>
+  <div class="field-row">
+    <div class="field cdd-f">
+      <label for="cdd-date">Date</label>
+      <input id="cdd-date" class="pane" type="date" min="0001-01-01" max="9999-12-31" />
+    </div>
+    <div class="field cdd-f">
+      <label for="cdd-time">Time</label>
+      <input id="cdd-time" class="pane" type="time" value="00:00" />
+    </div>
+  </div>
+  <div class="field">
+    <span class="pane-label" id="cdd-picks-label">Quick picks (the next one to come round)</span>
+    <div class="action-row" role="group" aria-labelledby="cdd-picks-label">
+      {
+        PICKS.map((p) => (
+          <button class="btn btn-sm" type="button" data-cdd-pick={p.id} aria-pressed="false" disabled>
+            {p.name}
+          </button>
+        ))
+      }
+    </div>
+  </div>
+
+  <p id="cdd-error" class="field-error" role="alert"></p>
+
+  <div class="cdd-display">
+    <p id="cdd-headline" class="cdd-headline" aria-live="polite">Pick a date to start the countdown</p>
+    <p id="cdd-mode" class="pane-label">Time remaining</p>
+    <div class="cdd-units" role="timer" aria-labelledby="cdd-mode">
+      <div class="cdd-unit"><span id="cdd-days" class="cdd-num">–</span><span id="cdd-days-label" class="cdd-lab">days</span></div>
+      <div class="cdd-unit"><span id="cdd-hours" class="cdd-num">–</span><span class="cdd-lab">hours</span></div>
+      <div class="cdd-unit"><span id="cdd-mins" class="cdd-num">–</span><span class="cdd-lab">minutes</span></div>
+      <div class="cdd-unit"><span id="cdd-secs" class="cdd-num">–</span><span class="cdd-lab">seconds</span></div>
+    </div>
+    <p id="cdd-target" class="field-hint"></p>
+    <p id="cdd-dst" class="field-hint" hidden></p>
+  </div>
+
+  <ul class="result-list" aria-live="polite">
+    <li>
+      <span class="badge">Calendar days</span>
+      <code id="cdd-caldays" class="cdd-val">–</code>
+      <button class="btn btn-ghost btn-sm" type="button" data-copy-target="#cdd-caldays" aria-label="Copy calendar days">Copy</button>
+    </li>
+    <li>
+      <span class="badge">Weeks</span>
+      <code id="cdd-weeks" class="cdd-val">–</code>
+      <button class="btn btn-ghost btn-sm" type="button" data-copy-target="#cdd-weeks" aria-label="Copy weeks">Copy</button>
+    </li>
+    <li>
+      <span class="badge" id="cdd-work-label">Working days left</span>
+      <code id="cdd-work" class="cdd-val">–</code>
+      <button class="btn btn-ghost btn-sm" type="button" data-copy-target="#cdd-work" aria-label="Copy working days">Copy</button>
+    </li>
+    <li>
+      <span class="badge">Total hours</span>
+      <code id="cdd-totalhours" class="cdd-val">–</code>
+      <button class="btn btn-ghost btn-sm" type="button" data-copy-target="#cdd-totalhours" aria-label="Copy total hours">Copy</button>
+    </li>
+    <li>
+      <span class="badge">Share link</span>
+      <code id="cdd-link" class="cdd-val">–</code>
+      <button class="btn btn-ghost btn-sm" type="button" data-copy-target="#cdd-link" aria-label="Copy share link">Copy</button>
+    </li>
+  </ul>
+  <p class="field-hint">
+    Working days count Monday to Friday between today and the date, leaving out both of those days and any public
+    holidays.
+  </p>
+  <div class="action-row">
+    <button id="cdd-ics" class="btn" type="button" disabled>Add to calendar (.ics)</button>
+  </div>
+</div>
+
+<style>
+  .cdd-f {
+    flex: 1 1 11rem;
+    min-width: 0;
+  }
+
+  [data-cdd-pick][aria-pressed='true'] {
+    border-color: var(--accent);
+    background: var(--accent-subtle);
+    color: var(--accent-strong);
+  }
+
+  .cdd-display {
+    border: 1px solid var(--border);
+    border-radius: var(--r-m);
+    background: var(--bg-inset);
+    padding: var(--s-4);
+    display: flex;
+    flex-direction: column;
+    gap: var(--s-2);
+  }
+
+  .cdd-headline {
+    font-family: var(--font-display);
+    font-size: clamp(1.4rem, 5vw, 2rem);
+    line-height: 1.2;
+    color: var(--text);
+    overflow-wrap: anywhere;
+  }
+
+  .cdd-units {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: var(--s-2);
+  }
+
+  .cdd-unit {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: var(--s-3) var(--s-1);
+    border-radius: var(--r-s);
+    background: var(--bg-raised);
+    border: 1px solid var(--border);
+    min-width: 0;
+  }
+
+  .cdd-num {
+    font-family: var(--font-display);
+    font-size: clamp(1.7rem, 8vw, 3rem);
+    line-height: 1.05;
+    font-variant-numeric: lining-nums tabular-nums;
+    color: var(--text);
+    overflow-wrap: anywhere;
+    text-align: center;
+  }
+
+  .cdd-lab {
+    font-size: 0.78rem;
+    color: var(--text-faint);
+  }
+
+  .cdd-val {
+    flex: 1;
+  }
+
+  @media (max-width: 560px) {
+    .result-list li {
+      flex-wrap: wrap;
+      row-gap: var(--s-1);
+    }
+
+    .result-list .btn {
+      margin-left: auto;
+    }
+
+    .cdd-val {
+      flex: 1 1 100%;
+      order: 3;
+    }
+  }
+</style>
+
+<script src="./client.ts"></script>
