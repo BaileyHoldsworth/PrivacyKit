@@ -1,0 +1,241 @@
+---
+// A small original sample so the page shows a finished conversion before any
+// input. It uses no text, so no font warnings appear for it.
+const SAMPLE = `<svg xmlns="http://www.w3.org/2000/svg" width="160" height="100" viewBox="0 0 160 100">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f7c873"/>
+      <stop offset="1" stop-color="#e8795a"/>
+    </linearGradient>
+  </defs>
+  <rect width="160" height="100" rx="12" fill="url(#sky)"/>
+  <circle cx="112" cy="40" r="16" fill="#fff4d6"/>
+  <path d="M0 78 L38 44 L62 64 L92 34 L160 84 L160 88 Q160 100 148 100 L12 100 Q0 100 0 88 Z" fill="#2f3e5c"/>
+  <path d="M28 100 L70 70 L104 100 Z" fill="#1f2a40"/>
+</svg>`;
+---
+
+<div class="tool" data-tool="svg-to-png">
+  <div class="s2p-stack">
+    <div
+      id="s2p-dropzone"
+      class="dropzone s2p-drop"
+      tabindex="0"
+      role="button"
+      aria-label="Open an SVG file. Press Enter to browse, or drag and drop an .svg file onto this area."
+    >
+      <strong>Drop an .svg file here or click to browse</strong><br />
+      <span class="field-hint">.svg or .svgz up to 10 MB · or paste the markup below · converted on this device</span>
+    </div>
+    <p id="s2p-load-error" class="field-error" role="alert"></p>
+  </div>
+
+  <div class="pane-group">
+    <div class="pane-toolbar">
+      <label for="s2p-input" class="pane-label">SVG markup</label>
+      <span class="pane-actions">
+        <button id="s2p-clear" class="btn btn-ghost btn-sm" type="button">Clear</button>
+      </span>
+    </div>
+    <textarea id="s2p-input" class="pane pane-mono s2p-input" spellcheck="false" autocomplete="off" aria-describedby="s2p-input-hint">{SAMPLE}</textarea>
+    <span id="s2p-input-hint" class="field-hint">
+      Paste anything from a single icon to a full Inkscape or Figma export. It is cleaned with DOMPurify's SVG profile before it is
+      drawn, so scripts, event handlers and embedded HTML are removed.
+    </span>
+  </div>
+
+  <div class="field-row">
+    <div class="field">
+      <label for="s2p-mode">Output size</label>
+      <select id="s2p-mode" class="select">
+        <option value="scale" selected>Scale the original size</option>
+        <option value="width">Set the width</option>
+        <option value="height">Set the height</option>
+        <option value="box">Set width and height</option>
+      </select>
+    </div>
+    <div class="field s2p-grow" id="s2p-scale-group">
+      <label for="s2p-scale">Scale: <span id="s2p-scale-value" class="range-value">2×</span></label>
+      <div class="range-row">
+        <input id="s2p-scale" type="range" min="1" max="8" step="0.5" value="2" />
+      </div>
+    </div>
+    <div class="field" id="s2p-width-group" hidden>
+      <label for="s2p-width">Width (px)</label>
+      <input id="s2p-width" class="pane s2p-num" type="number" min="1" max="16384" step="1" value="1024" inputmode="numeric" autocomplete="off" />
+    </div>
+    <div class="field" id="s2p-height-group" hidden>
+      <label for="s2p-height">Height (px)</label>
+      <input id="s2p-height" class="pane s2p-num" type="number" min="1" max="16384" step="1" value="1024" inputmode="numeric" autocomplete="off" />
+    </div>
+  </div>
+  <label class="checkbox-row" id="s2p-stretch-row" hidden>
+    <input type="checkbox" id="s2p-stretch" />
+    Stretch to fill the box (otherwise the drawing keeps its shape and is centred)
+  </label>
+
+  <div class="field-row">
+    <div class="field">
+      <label for="s2p-format">Format</label>
+      <select id="s2p-format" class="select">
+        <option value="image/png" selected>PNG</option>
+        <option value="image/jpeg">JPEG</option>
+        <option value="image/webp">WebP</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="s2p-bg-mode">Background</label>
+      <select id="s2p-bg-mode" class="select">
+        <option value="transparent" selected>Transparent</option>
+        <option value="colour">Solid colour</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="s2p-bg">Colour</label>
+      <input id="s2p-bg" class="s2p-colour" type="color" value="#ffffff" disabled />
+    </div>
+    <div class="field s2p-grow">
+      <label for="s2p-quality">JPEG and WebP quality: <span id="s2p-quality-value" class="range-value">0.92</span></label>
+      <div class="range-row">
+        <input id="s2p-quality" type="range" min="0.4" max="1" step="0.01" value="0.92" disabled />
+      </div>
+    </div>
+  </div>
+  <p id="s2p-format-note" class="field-hint">PNG keeps transparency and every edge exactly. JPEG has no transparency, so a transparent background is filled with the colour above (white by default).</p>
+
+  <div id="s2p-stage" class="s2p-stage">
+    <p id="s2p-empty" class="field-hint s2p-empty">The converted image previews here.</p>
+    <canvas id="s2p-canvas" class="s2p-canvas" role="img" aria-label="Preview of the converted image" hidden></canvas>
+  </div>
+
+  <div class="stat-row" aria-live="polite">
+    <div class="stat">
+      <div class="stat-label">SVG size</div>
+      <div class="stat-value" id="s2p-src-size">–</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Output size</div>
+      <div class="stat-value" id="s2p-out-size">–</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Last file saved</div>
+      <div class="stat-value" id="s2p-bytes">–</div>
+    </div>
+  </div>
+
+  <div id="s2p-warnings" class="s2p-warnings" aria-live="polite" hidden>
+    <p class="pane-label">Check before you save</p>
+    <ul id="s2p-warning-list" class="s2p-warning-list"></ul>
+  </div>
+
+  <div class="s2p-stack">
+    <div class="action-row">
+      <button id="s2p-download" class="btn btn-primary" type="button" disabled>Download PNG</button>
+      <button id="s2p-copy" class="btn" type="button" disabled>Copy image</button>
+    </div>
+    <p id="s2p-status" class="field-hint" aria-live="polite"></p>
+    <p id="s2p-error" class="field-error" role="alert"></p>
+  </div>
+</div>
+
+<style>
+  .s2p-stack {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s-2);
+  }
+
+  .s2p-stack > .field-error:empty {
+    min-height: 0;
+  }
+
+  .s2p-drop {
+    padding: var(--s-5) var(--s-4);
+  }
+
+  .s2p-input {
+    min-height: 11rem;
+    max-height: 26rem;
+  }
+
+  .s2p-grow {
+    flex: 1 1 13rem;
+  }
+
+  .field,
+  .select {
+    max-width: 100%;
+    min-width: 0;
+  }
+
+  .s2p-num {
+    width: 8rem;
+  }
+
+  .s2p-colour {
+    width: 3.5rem;
+    height: 2.4rem;
+    padding: 2px;
+    border: 1px solid var(--border);
+    border-radius: var(--r-s);
+    background: var(--bg-inset);
+    cursor: pointer;
+  }
+
+  .s2p-colour:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
+  .s2p-stage {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 10rem;
+    padding: var(--s-3);
+    background-color: var(--bg-inset);
+    /* Checkerboard so transparent areas read as transparent. */
+    background-image: repeating-conic-gradient(var(--bg-inset) 0% 25%, var(--border) 0% 50%);
+    background-size: 16px 16px;
+    border: 1px solid var(--border);
+    border-radius: var(--r-m);
+    overflow: hidden;
+  }
+
+  .s2p-empty {
+    max-width: 40ch;
+    text-align: center;
+  }
+
+  .s2p-canvas {
+    display: block;
+    max-width: 100%;
+  }
+
+  .s2p-warnings {
+    border-left: 3px solid var(--warn);
+    background: var(--warn-subtle);
+    border-radius: var(--r-s);
+    padding: var(--s-3) var(--s-4);
+    display: flex;
+    flex-direction: column;
+    gap: var(--s-2);
+  }
+
+  .s2p-warnings[hidden] {
+    display: none;
+  }
+
+  .s2p-warning-list {
+    margin: 0;
+    padding-left: 1.1rem;
+    display: flex;
+    flex-direction: column;
+    gap: var(--s-1);
+    font-size: 0.88rem;
+    color: var(--text-body);
+    overflow-wrap: anywhere;
+  }
+</style>
+
+<script src="./client.ts"></script>

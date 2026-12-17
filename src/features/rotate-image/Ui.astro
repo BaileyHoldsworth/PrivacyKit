@@ -1,0 +1,218 @@
+<div class="tool" data-tool="rotate-image">
+  <div class="rot-stack">
+    <div
+      id="rot-dropzone"
+      class="dropzone"
+      tabindex="0"
+      role="button"
+      aria-label="Choose images to rotate. Press Enter to browse, drag and drop files onto this area, or paste an image."
+    >
+      <strong>Drop images here, click to browse, or paste one</strong><br />
+      <span class="field-hint">JPEG, PNG, WebP, GIF, BMP or AVIF · up to 30 files, 50 MB each · rotated on this device, never uploaded</span>
+    </div>
+    <p id="rot-load-error" class="field-error" role="alert"></p>
+  </div>
+
+  <div class="action-row" role="group" aria-label="Quick turns and flips">
+    <button id="rot-left" class="btn btn-sm" type="button" disabled>Rotate left 90°</button>
+    <button id="rot-right" class="btn btn-sm" type="button" disabled>Rotate right 90°</button>
+    <button id="rot-180" class="btn btn-sm" type="button" disabled>Rotate 180°</button>
+    <button id="rot-flip-h" class="btn btn-sm" type="button" disabled>Flip horizontal</button>
+    <button id="rot-flip-v" class="btn btn-sm" type="button" disabled>Flip vertical</button>
+    <button id="rot-reset" class="btn btn-ghost btn-sm" type="button" disabled>Reset</button>
+  </div>
+
+  <div class="field-row">
+    <div class="field rot-grow">
+      <label for="rot-angle-range">Angle: <span id="rot-angle-value" class="range-value">0°</span></label>
+      <div class="range-row">
+        <input id="rot-angle-range" type="range" min="-180" max="180" step="0.5" value="0" aria-describedby="rot-angle-hint" />
+      </div>
+    </div>
+    <div class="field">
+      <label for="rot-angle">Exact angle (°)</label>
+      <input id="rot-angle" class="pane rot-num" type="number" min="-360" max="360" step="0.1" value="0" inputmode="decimal" autocomplete="off" aria-describedby="rot-angle-hint" />
+    </div>
+  </div>
+  <p id="rot-angle-hint" class="field-hint">
+    Positive angles turn clockwise, negative ones anticlockwise. A small value such as 1.5 or -2 straightens a tilted horizon.
+  </p>
+
+  <div class="field-row">
+    <div class="field">
+      <label for="rot-fit">At angles that are not a quarter turn</label>
+      <select id="rot-fit" class="select">
+        <option value="expand" selected>Expand the canvas (keep every pixel)</option>
+        <option value="crop">Crop to fit (no empty corners)</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="rot-bg-mode">Corner fill</label>
+      <select id="rot-bg-mode" class="select">
+        <option value="transparent" selected>Transparent</option>
+        <option value="colour">Solid colour</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="rot-bg">Fill colour</label>
+      <input id="rot-bg" class="rot-colour" type="color" value="#ffffff" />
+    </div>
+  </div>
+
+  <div id="rot-stage" class="rot-stage">
+    <p id="rot-empty" class="field-hint rot-empty">
+      The rotated image previews here, exactly as it will be saved. Load several and every one gets the same turn, flip and fill.
+    </p>
+    <canvas id="rot-canvas" class="rot-canvas" role="img" aria-label="Preview of the rotated image" hidden></canvas>
+  </div>
+
+  <div class="stat-row" aria-live="polite">
+    <div class="stat">
+      <div class="stat-label">Output size</div>
+      <div class="stat-value" id="rot-out-size">–</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Original size</div>
+      <div class="stat-value" id="rot-in-size">–</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Transform</div>
+      <div class="stat-value" id="rot-summary">None</div>
+    </div>
+  </div>
+
+  <div class="field-row">
+    <div class="field">
+      <label for="rot-format">Save as</label>
+      <select id="rot-format" class="select">
+        <option value="keep" selected>Same format as the original</option>
+        <option value="image/png">PNG (lossless)</option>
+        <option value="image/jpeg">JPEG</option>
+        <option value="image/webp">WebP</option>
+      </select>
+    </div>
+    <div class="field rot-grow">
+      <label for="rot-quality">JPEG and WebP quality: <span id="rot-quality-value" class="range-value">0.92</span></label>
+      <div class="range-row">
+        <input id="rot-quality" type="range" min="0.4" max="1" step="0.01" value="0.92" aria-describedby="rot-quality-hint" />
+      </div>
+      <span id="rot-quality-hint" class="field-hint">
+        PNG ignores this. GIF, BMP and AVIF originals save as PNG, since browsers cannot write those formats. JPEG has no transparency,
+        so transparent corners in a JPEG take the fill colour.
+      </span>
+    </div>
+  </div>
+
+  <div class="rot-stack">
+    <div class="action-row">
+      <button id="rot-download" class="btn btn-primary" type="button" disabled>Download rotated image</button>
+      <button id="rot-zip" class="btn" type="button" disabled>Download all as ZIP</button>
+      <button id="rot-clear" class="btn btn-ghost" type="button" disabled>Clear all</button>
+    </div>
+    <p id="rot-status" class="field-hint" aria-live="polite">Open one or more images to start.</p>
+    <p id="rot-error" class="field-error" role="alert"></p>
+  </div>
+
+  <section class="rot-stack" aria-labelledby="rot-list-label">
+    <h2 id="rot-list-label" class="pane-label rot-heading">Images in this batch</h2>
+    <ul id="rot-list" class="result-list"></ul>
+    <p id="rot-list-empty" class="field-hint">None yet. Every image you add gets its own row here, with a preview and a download button.</p>
+  </section>
+</div>
+
+<style>
+  .rot-stack {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s-2);
+  }
+
+  .rot-stack > .field-error:empty {
+    min-height: 0;
+  }
+
+  .rot-grow {
+    flex: 1 1 14rem;
+  }
+
+  .field,
+  .select {
+    max-width: 100%;
+    min-width: 0;
+  }
+
+  .rot-num {
+    width: 7.5rem;
+  }
+
+  .rot-heading {
+    margin: 0;
+    font-family: var(--font-ui);
+  }
+
+  .rot-colour {
+    width: 3.5rem;
+    height: 2.4rem;
+    padding: 2px;
+    border: 1px solid var(--border);
+    border-radius: var(--r-s);
+    background: var(--bg-inset);
+    cursor: pointer;
+  }
+
+  .rot-colour:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
+  .rot-stage {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 12rem;
+    padding: var(--s-3);
+    background-color: var(--bg-inset);
+    /* Checkerboard so transparent corners read as transparent. */
+    background-image: repeating-conic-gradient(var(--bg-inset) 0% 25%, var(--border) 0% 50%);
+    background-size: 16px 16px;
+    border: 1px solid var(--border);
+    border-radius: var(--r-m);
+    overflow: hidden;
+  }
+
+  .rot-empty {
+    max-width: 44ch;
+    text-align: center;
+  }
+
+  .rot-canvas {
+    display: block;
+    max-width: 100%;
+  }
+
+  /* Rows are created by client.ts, so they need :global to be styled. */
+  #rot-list :global(li) {
+    flex-wrap: wrap;
+    font-family: var(--font-ui);
+  }
+
+  #rot-list :global(li[aria-current='true']) {
+    box-shadow: inset 3px 0 0 var(--accent);
+  }
+
+  #rot-list :global(.rot-row-meta) {
+    display: flex;
+    flex-direction: column;
+    gap: 0.1rem;
+    min-width: 0;
+    flex: 1 1 12rem;
+  }
+
+  #rot-list :global(.rot-row-actions) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-1);
+  }
+</style>
+
+<script src="./client.ts"></script>
