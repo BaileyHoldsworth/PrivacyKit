@@ -15,11 +15,13 @@ keywords:
   - deduplicate text
 icon: copy-off
 related:
+  - sort-lines
+  - compare-lists
+  - remove-line-breaks
+  - find-and-replace
   - text-diff
-  - word-counter
   - case-converter
-  - regex-tester
-  - slug-generator
+  - word-counter
 privacy: local
 popular: false
 updated: 2026-12-17
@@ -116,7 +118,7 @@ Six lines in, three out, two duplicates removed and one empty line removed. Tick
 
 ## Use cases & limitations
 
-Merging two mailing lists is the classic job, along with cleaning a keyword list before a campaign, collapsing repeated log lines, tidying a column of product codes copied out of a spreadsheet, or checking how many distinct entries a long export really holds. To see what changed between two versions of a list, run them through the [text diff checker](/tools/text-diff/); to standardise capitalisation before deduplicating, the [case converter](/tools/case-converter/) does it in one step.
+Merging two mailing lists is the classic job, along with cleaning a keyword list before a campaign, collapsing repeated log lines, tidying a column of product codes copied out of a spreadsheet, or checking how many distinct entries a long export really holds. To see what changed between two versions of a list, run them through the [text diff checker](/tools/text-diff/); to standardise capitalisation before deduplicating, the [case converter](/tools/case-converter/) does it in one step, and [Sort Lines Alphabetically](/tools/sort-lines/) puts the unique lines in order afterwards.
 
 The limits are about what counts as "the same". Matching is exact apart from the trim and case options, so *St Kilda Rd* and *St Kilda Road* stay separate, and two lines that differ only by an invisible non-breaking space are not merged. Accented letters written in different Unicode forms also look identical but compare as different. The tool works on whole lines, not on comma-separated values within a line, so split a CSV row into lines first.
 

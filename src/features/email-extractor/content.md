@@ -15,12 +15,12 @@ keywords:
   - extract urls from text
 icon: mail-search
 related:
+  - compare-lists
   - remove-duplicate-lines
   - sort-lines
   - text-redactor
   - find-and-replace
   - url-cleaner
-  - word-counter
 privacy: local
 popular: false
 updated: 2026-12-17
@@ -106,6 +106,6 @@ A dropped file is opened locally through the File API and scanned in memory. Any
 
 ## Use cases & limitations
 
-Event organisers pull RSVP addresses out of a long reply chain, administrators collect every contact mentioned in an exported support ticket, and researchers list the addresses in a page of staff profiles. To merge the result with an existing list, paste both into [Remove Duplicate Lines](/tools/remove-duplicate-lines/) to drop the overlap; to share a document with the addresses hidden instead, use the [text redactor](/tools/text-redactor/).
+Event organisers pull RSVP addresses out of a long reply chain, administrators collect every contact mentioned in an exported support ticket, and researchers list the addresses in a page of staff profiles. To merge the result with an existing list, [compare the two lists](/tools/compare-lists/) to see who is new; to share a document with the addresses hidden instead, use the [text redactor](/tools/text-redactor/).
 
 The pattern can only find what is written as an address. Obfuscated forms are missed, an address split across two lines by a hard wrap comes out truncated, and a string that merely looks like an address (a code sample, a Git remote such as `git@github.com`) is listed like any other. Check the list before importing it anywhere.

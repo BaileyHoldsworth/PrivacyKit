@@ -16,11 +16,12 @@ keywords:
 icon: replace
 related:
   - regex-tester
+  - remove-line-breaks
   - text-diff
   - case-converter
-  - word-counter
   - sort-lines
   - remove-duplicate-lines
+  - word-counter
 privacy: local
 popular: false
 updated: 2026-12-17

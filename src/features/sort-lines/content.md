@@ -17,6 +17,8 @@ keywords:
 icon: sort-ascending-letters
 related:
   - remove-duplicate-lines
+  - compare-lists
+  - remove-line-breaks
   - random-number-generator
   - text-diff
   - case-converter
