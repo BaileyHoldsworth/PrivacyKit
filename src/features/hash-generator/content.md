@@ -17,6 +17,7 @@ related:
   - key-generator
   - uuid-generator
   - password-leak-checker
+  - hash-identifier
 privacy: local
 popular: false
 updated: 2026-07-03

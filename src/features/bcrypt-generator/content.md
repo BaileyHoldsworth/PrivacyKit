@@ -15,6 +15,8 @@ related:
   - hmac-generator
   - password-strength-checker
   - password-generator
+  - argon2-hash-generator
+  - htpasswd-generator
 privacy: local
 affiliateGroup: passwords
 popular: false
