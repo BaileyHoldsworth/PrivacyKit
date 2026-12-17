@@ -1,0 +1,193 @@
+<div class="tool" data-tool="extract-images-from-pdf">
+  <div
+    id="eip-dropzone"
+    class="dropzone"
+    tabindex="0"
+    role="button"
+    aria-label="Choose a PDF to pull images out of. Press Enter to browse, or drag and drop one PDF onto this area."
+  >
+    <strong id="eip-drop-title">Drop a PDF here or click to browse</strong><br />
+    <span class="field-hint">One file at a time, up to 200 MB. Images are found and saved as PNG on this device.</span>
+  </div>
+
+  <div class="stat-row eip-stats" aria-live="polite">
+    <div class="stat eip-stat-file">
+      <div class="stat-label">File</div>
+      <div class="stat-value eip-stat-name" id="eip-stat-name">–</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Pages scanned</div>
+      <div class="stat-value" id="eip-stat-pages">–</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Unique images</div>
+      <div class="stat-value" id="eip-stat-images">–</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Repeats skipped</div>
+      <div class="stat-value" id="eip-stat-dupes">–</div>
+    </div>
+  </div>
+
+  <p id="eip-error" class="field-error eip-error" role="alert"></p>
+
+  <div class="field-row">
+    <div class="field">
+      <label for="eip-min">Show</label>
+      <select id="eip-min" class="select" aria-describedby="eip-min-hint">
+        <option value="0">Every image</option>
+        <option value="32" selected>Images 32 px or larger</option>
+        <option value="150">Images 150 px or larger</option>
+        <option value="600">Images 600 px or larger</option>
+      </select>
+    </div>
+    <div class="action-row">
+      <button id="eip-zip" class="btn btn-primary" type="button" disabled>Download all (ZIP)</button>
+      <button id="eip-cancel" class="btn" type="button" hidden>Stop scanning</button>
+      <button id="eip-clear" class="btn btn-ghost" type="button" disabled>Clear</button>
+    </div>
+  </div>
+  <span id="eip-min-hint" class="field-hint">
+    Size is the image’s longer side in its own pixels, not how big it is drawn on the page. Hiding tiny ones skips
+    bullets, icons and spacer pixels.
+  </span>
+
+  <div class="eip-progress-wrap">
+    <p id="eip-status" class="field-hint" aria-live="polite">
+      Open a PDF and every embedded photo, scan and logo is listed here with its page, pixel size and a PNG download.
+    </p>
+    <progress id="eip-progress" max="1" value="0" aria-label="Scanning progress" hidden></progress>
+  </div>
+
+  <ul id="eip-grid" class="eip-grid" aria-label="Images found in the PDF"></ul>
+</div>
+
+<style>
+  .dropzone.is-compact {
+    padding: var(--s-4) var(--s-5);
+  }
+
+  .eip-error:empty {
+    display: none;
+  }
+
+  .eip-stat-name {
+    font-size: 0.95rem;
+  }
+
+  /* File name on its own row, then the three counts side by side, so a
+     phone never shows an empty fourth cell. */
+  @media (max-width: 560px) {
+    .eip-stats {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .eip-stat-file {
+      grid-column: 1 / -1;
+    }
+
+    .eip-stats .stat {
+      padding: 0.7rem 0.75rem;
+    }
+  }
+
+  .eip-progress-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s-2);
+  }
+
+  #eip-progress {
+    width: 100%;
+    height: 0.5rem;
+    accent-color: var(--text);
+  }
+
+  .eip-grid {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
+    gap: var(--s-3);
+  }
+
+  @media (max-width: 560px) {
+    .eip-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--s-2);
+    }
+  }
+
+  .eip-grid:empty {
+    display: none;
+  }
+
+  .eip-grid :global(.eip-item) {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s-2);
+    min-width: 0;
+    padding: var(--s-2);
+    border: 1px solid var(--border);
+    border-radius: var(--r-m);
+    background: var(--bg-inset);
+    animation: row-in 420ms var(--ease-out) both;
+  }
+
+  .eip-grid :global(.eip-item[hidden]) {
+    display: none;
+  }
+
+  /* A light checkerboard shows where an image is transparent. */
+  .eip-grid :global(.eip-thumb) {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    aspect-ratio: 4 / 3;
+    border-radius: var(--r-s);
+    overflow: hidden;
+    background-color: var(--n-1);
+    background-image:
+      linear-gradient(45deg, var(--n-3) 25%, transparent 25%),
+      linear-gradient(-45deg, var(--n-3) 25%, transparent 25%),
+      linear-gradient(45deg, transparent 75%, var(--n-3) 75%),
+      linear-gradient(-45deg, transparent 75%, var(--n-3) 75%);
+    background-size: 14px 14px;
+    background-position:
+      0 0,
+      0 7px,
+      7px -7px,
+      -7px 0;
+  }
+
+  .eip-grid :global(.eip-thumb img) {
+    max-width: 100%;
+    max-height: 100%;
+    width: auto;
+    height: auto;
+    image-rendering: auto;
+  }
+
+  .eip-grid :global(.eip-meta) {
+    display: flex;
+    flex-direction: column;
+    gap: 0.1rem;
+    font-size: 0.82rem;
+    color: var(--text-muted);
+    overflow-wrap: anywhere;
+  }
+
+  .eip-grid :global(.eip-dims) {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    color: var(--text);
+    font-weight: 600;
+  }
+
+  .eip-grid :global(.eip-item .btn) {
+    margin-top: auto;
+  }
+</style>
+
+<script src="./client.ts"></script>

@@ -1,0 +1,199 @@
+<div class="tool" data-tool="grayscale-pdf">
+  <div
+    id="gpdf-dropzone"
+    class="dropzone"
+    tabindex="0"
+    role="button"
+    aria-label="Choose a PDF to convert to black and white. Press Enter to browse, or drag and drop one PDF onto this area."
+  >
+    <strong id="gpdf-drop-title">Drop a PDF here or click to browse</strong><br />
+    <span class="field-hint">One file at a time, up to 200 MB. Pages are redrawn in grey on this device.</span>
+  </div>
+
+  <div class="stat-row gpdf-stats" aria-live="polite">
+    <div class="stat gpdf-stat-file">
+      <div class="stat-label">File</div>
+      <div class="stat-value gpdf-stat-name" id="gpdf-stat-name">–</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Pages</div>
+      <div class="stat-value" id="gpdf-stat-pages">–</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Size before</div>
+      <div class="stat-value" id="gpdf-stat-before">–</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Size after</div>
+      <div class="stat-value" id="gpdf-stat-after">–</div>
+    </div>
+  </div>
+
+  <p id="gpdf-error" class="field-error gpdf-error" role="alert"></p>
+
+  <div class="field-row">
+    <div class="field">
+      <label for="gpdf-mode">Output</label>
+      <select id="gpdf-mode" class="select">
+        <option value="grey" selected>Greyscale (shades of grey, JPEG)</option>
+        <option value="bw">Black and white only (1-bit, lossless)</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="gpdf-dpi">Resolution</label>
+      <select id="gpdf-dpi" class="select">
+        <option value="100">100 dpi (smallest file)</option>
+        <option value="150" selected>150 dpi (screen and email)</option>
+        <option value="200">200 dpi (sharper text)</option>
+        <option value="300">300 dpi (print)</option>
+      </select>
+    </div>
+    <div class="field gpdf-slider" id="gpdf-quality-field">
+      <label for="gpdf-quality">JPEG quality: <span id="gpdf-quality-value" class="range-value">0.80</span></label>
+      <div class="range-row">
+        <input id="gpdf-quality" type="range" min="0.5" max="0.95" step="0.05" value="0.8" />
+      </div>
+    </div>
+    <div class="field gpdf-slider" id="gpdf-threshold-field" hidden>
+      <label for="gpdf-threshold">Threshold: <span id="gpdf-threshold-value" class="range-value">128</span></label>
+      <div class="range-row">
+        <input id="gpdf-threshold" type="range" min="16" max="240" step="1" value="128" aria-describedby="gpdf-threshold-hint" />
+      </div>
+    </div>
+  </div>
+
+  <p class="field-hint" id="gpdf-formula">
+    Each pixel’s grey level is its luma, <code>Y = 0.299 R + 0.587 G + 0.114 B</code>, so a pure red (255, 0, 0) becomes
+    grey 76 and a pure green becomes 150.
+  </p>
+  <p class="field-hint" id="gpdf-threshold-hint" hidden>
+    Pixels with Y at or above the threshold turn white and the rest black. Raise it to darken faint text; lower it to
+    drop grey backgrounds and shadows.
+  </p>
+
+  <div class="gpdf-previews" aria-live="polite">
+    <figure class="gpdf-fig">
+      <div class="gpdf-frame" id="gpdf-before"><span class="gpdf-empty">Page 1 as it is now</span></div>
+      <figcaption>Original page 1</figcaption>
+    </figure>
+    <figure class="gpdf-fig">
+      <div class="gpdf-frame" id="gpdf-after"><span class="gpdf-empty">Page 1 converted</span></div>
+      <figcaption id="gpdf-after-cap">Converted page 1</figcaption>
+    </figure>
+  </div>
+
+  <p class="field-hint gpdf-honest">
+    The result is a scan-like PDF: every page becomes a single picture, so text can no longer be selected, searched or
+    copied, and links, bookmarks and form fields are dropped. Keep the original for anything you may need to edit.
+  </p>
+
+  <div class="action-row">
+    <button id="gpdf-go" class="btn btn-primary" type="button" disabled>Convert and download</button>
+    <button id="gpdf-cancel" class="btn" type="button" hidden>Cancel</button>
+    <button id="gpdf-clear" class="btn btn-ghost" type="button" disabled>Clear</button>
+  </div>
+
+  <div class="gpdf-progress-wrap">
+    <p id="gpdf-status" class="field-hint" aria-live="polite">
+      Open a PDF to preview page 1 in grey, then convert every page at the resolution you pick.
+    </p>
+    <progress id="gpdf-progress" max="1" value="0" aria-label="Conversion progress" hidden></progress>
+  </div>
+</div>
+
+<style>
+  .dropzone.is-compact {
+    padding: var(--s-4) var(--s-5);
+  }
+
+  .gpdf-error:empty {
+    display: none;
+  }
+
+  .gpdf-stat-name {
+    font-size: 0.95rem;
+  }
+
+  @media (max-width: 560px) {
+    .gpdf-stats {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .gpdf-stat-file {
+      grid-column: 1 / -1;
+    }
+
+    .gpdf-stats .stat {
+      padding: 0.7rem 0.75rem;
+    }
+  }
+
+  .gpdf-slider {
+    flex: 1 1 12rem;
+    max-width: 18rem;
+  }
+
+  .gpdf-previews {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--s-3);
+  }
+
+  .gpdf-fig {
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--s-1);
+    min-width: 0;
+  }
+
+  .gpdf-fig figcaption {
+    font-size: 0.8rem;
+    color: var(--text-muted);
+  }
+
+  .gpdf-frame {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    aspect-ratio: 3 / 4;
+    padding: var(--s-2);
+    background: var(--bg-inset);
+    border: 1px solid var(--border);
+    border-radius: var(--r-m);
+    overflow: hidden;
+  }
+
+  .gpdf-frame :global(canvas) {
+    display: block;
+    max-width: 100%;
+    max-height: 100%;
+    width: auto;
+    height: auto;
+    box-shadow: var(--shadow-1);
+  }
+
+  .gpdf-empty {
+    color: var(--text-faint);
+    font-size: 0.82rem;
+    text-align: center;
+  }
+
+  .gpdf-honest {
+    color: var(--text-muted);
+  }
+
+  .gpdf-progress-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s-2);
+  }
+
+  #gpdf-progress {
+    width: 100%;
+    height: 0.5rem;
+    accent-color: var(--text);
+  }
+</style>
+
+<script src="./client.ts"></script>
