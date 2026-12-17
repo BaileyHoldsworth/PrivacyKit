@@ -22,6 +22,7 @@ related:
   - random-number-generator
   - pin-generator
   - hash-generator
+  - security-question-generator
 privacy: local
 popular: false
 updated: 2026-12-17
