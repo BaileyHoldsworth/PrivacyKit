@@ -323,12 +323,19 @@ export function offsetMinutes(zone: string, epochMs: number): number {
  * a fall-back take the first occurrence.
  */
 export function wallToEpoch(wallUTC: number, zone: string): number {
-  let epoch = wallUTC - offsetMinutes(zone, wallUTC) * 60_000;
-  const second = offsetMinutes(zone, epoch);
-  epoch = wallUTC - second * 60_000;
-  const third = offsetMinutes(zone, epoch);
-  if (third !== second) epoch = wallUTC - third * 60_000;
-  return epoch;
+  // The zone's offsets a day either side bracket any transition near this
+  // wall time. Each offset gives one candidate instant; a candidate is real
+  // when the zone actually uses that offset at that instant.
+  const before = offsetMinutes(zone, wallUTC - 86_400_000);
+  const after = offsetMinutes(zone, wallUTC + 86_400_000);
+  const valid = [...new Set([before, after])]
+    .map((o) => wallUTC - o * 60_000)
+    .filter((e) => wallUTC - offsetMinutes(zone, e) * 60_000 === e)
+    .sort((a, b) => a - b);
+  // Two valid instants: the wall time repeats (fall-back), take the first.
+  // None: it falls in a spring-forward gap; reading it with the pre-change
+  // offset lands the same distance past the gap.
+  return valid[0] ?? wallUTC - before * 60_000;
 }
 
 // ------------------------------------------------------------------ formatting
