@@ -1,0 +1,238 @@
+<div class="tool" data-tool="watermark-pdf">
+  <div
+    id="wpdf-dropzone"
+    class="dropzone"
+    tabindex="0"
+    role="button"
+    aria-label="Choose a PDF to watermark. Press Enter to browse, or drag and drop one PDF onto this area."
+  >
+    <strong id="wpdf-drop-title">Drop a PDF here or click to browse</strong><br />
+    <span class="field-hint">One file at a time, up to 200 MB. The watermark is stamped on this device.</span>
+  </div>
+
+  <div class="stat-row" aria-live="polite">
+    <div class="stat wpdf-stat-file">
+      <div class="stat-label">File</div>
+      <div class="stat-value wpdf-stat-name" id="wpdf-stat-name">–</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Pages</div>
+      <div class="stat-value" id="wpdf-stat-pages">–</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Pages to mark</div>
+      <div class="stat-value" id="wpdf-stat-marked">–</div>
+    </div>
+  </div>
+
+  <p id="wpdf-error" class="field-error wpdf-error" role="alert"></p>
+
+  <div class="wpdf-layout">
+    <div class="wpdf-options">
+      <div class="field">
+        <label for="wpdf-text">Watermark text</label>
+        <input id="wpdf-text" class="pane" type="text" value="CONFIDENTIAL" maxlength="120" autocomplete="off" />
+      </div>
+
+      <fieldset class="wpdf-fieldset">
+        <legend class="pane-label">Angle</legend>
+        <div class="wpdf-radios">
+          <label class="checkbox-row"><input type="radio" name="wpdf-angle" value="45" checked /> Diagonal (45°)</label>
+          <label class="checkbox-row"><input type="radio" name="wpdf-angle" value="0" /> Horizontal</label>
+        </div>
+      </fieldset>
+
+      <div class="wpdf-grid">
+        <div class="field">
+          <label for="wpdf-place">Placement</label>
+          <select id="wpdf-place" class="select">
+            <option value="centre" selected>Centre</option>
+            <option value="top">Top</option>
+            <option value="bottom">Bottom</option>
+            <option value="tile">Tiled</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="wpdf-font">Font</label>
+          <select id="wpdf-font" class="select">
+            <option value="HelveticaBold" selected>Helvetica Bold</option>
+            <option value="Helvetica">Helvetica</option>
+            <option value="TimesRomanBold">Times Bold</option>
+            <option value="CourierBold">Courier Bold</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="wpdf-size">Size (pt)</label>
+          <input id="wpdf-size" class="pane" type="number" min="6" max="400" step="1" value="72" inputmode="numeric" />
+        </div>
+        <div class="field">
+          <label for="wpdf-color">Colour</label>
+          <input id="wpdf-color" class="pane wpdf-color" type="color" value="#c62828" />
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="wpdf-opacity">Opacity: <span id="wpdf-opacity-value" class="range-value">30%</span></label>
+        <div class="range-row">
+          <input id="wpdf-opacity" type="range" min="5" max="100" step="5" value="30" aria-describedby="wpdf-opacity-value" />
+        </div>
+      </div>
+
+      <label class="checkbox-row">
+        <input type="checkbox" id="wpdf-fit" checked />
+        Shrink the text on pages too small for it
+      </label>
+      <label class="checkbox-row">
+        <input type="checkbox" id="wpdf-behind" aria-describedby="wpdf-behind-hint" />
+        Put it behind the page content
+      </label>
+      <span id="wpdf-behind-hint" class="field-hint">
+        Behind keeps text and lines crisp on top, but a scanned page is one solid picture and will hide it completely.
+      </span>
+
+      <div class="field">
+        <label for="wpdf-range">Pages</label>
+        <input
+          id="wpdf-range"
+          class="pane pane-mono"
+          type="text"
+          autocomplete="off"
+          spellcheck="false"
+          placeholder="All pages"
+          aria-describedby="wpdf-range-hint wpdf-opt-error"
+        />
+        <span id="wpdf-range-hint" class="field-hint">Leave blank for every page, or list pages such as <code>2-5, 9</code>.</span>
+      </div>
+      <p id="wpdf-opt-error" class="field-error" aria-live="polite"></p>
+    </div>
+
+    <div class="pane-group wpdf-preview-wrap">
+      <div class="pane-toolbar">
+        <span class="pane-label" id="wpdf-preview-label">Preview</span>
+        <div class="pane-actions wpdf-preview-page">
+          <label for="wpdf-preview-page" class="field-hint">Page</label>
+          <input id="wpdf-preview-page" class="pane" type="number" min="1" step="1" value="1" inputmode="numeric" disabled />
+        </div>
+      </div>
+      <div class="wpdf-stage">
+        <canvas id="wpdf-canvas" class="wpdf-canvas" aria-labelledby="wpdf-preview-label" aria-describedby="wpdf-preview-note" hidden></canvas>
+        <p class="wpdf-stage-empty" id="wpdf-stage-empty">Open a PDF to preview the watermark on its first page.</p>
+      </div>
+      <p id="wpdf-preview-note" class="field-hint" aria-live="polite"></p>
+    </div>
+  </div>
+
+  <div class="action-row">
+    <button id="wpdf-run" class="btn btn-primary" type="button" disabled>Add watermark</button>
+    <button id="wpdf-clear" class="btn btn-ghost" type="button" disabled>Clear</button>
+  </div>
+
+  <p id="wpdf-status" class="field-hint" aria-live="polite">Open a PDF, set the text and style, then save the watermarked copy.</p>
+</div>
+
+<style>
+  .dropzone.is-compact {
+    padding: var(--s-4) var(--s-5);
+  }
+
+  .wpdf-error:empty {
+    display: none;
+  }
+
+  .wpdf-stat-name {
+    font-size: 0.95rem;
+  }
+
+  @media (max-width: 560px) {
+    .wpdf-stat-file {
+      grid-column: 1 / -1;
+    }
+  }
+
+  .wpdf-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: var(--s-5);
+    align-items: start;
+  }
+
+  @media (max-width: 760px) {
+    .wpdf-layout {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  .wpdf-options {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s-4);
+    min-width: 0;
+  }
+
+  .wpdf-fieldset {
+    border: none;
+    margin: 0;
+    padding: 0;
+    min-width: 0;
+  }
+
+  .wpdf-fieldset legend {
+    padding: 0 0 var(--s-2);
+  }
+
+  .wpdf-radios {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-2) var(--s-5);
+  }
+
+  .wpdf-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+    gap: var(--s-3);
+  }
+
+  .wpdf-color {
+    height: 2.55rem;
+    padding: 0.2rem;
+    cursor: pointer;
+  }
+
+  .wpdf-preview-page {
+    align-items: center;
+    gap: var(--s-2);
+  }
+
+  .wpdf-preview-page .pane {
+    width: 5rem;
+    padding: 0.25rem 0.5rem;
+  }
+
+  .wpdf-stage {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 16rem;
+    padding: var(--s-3);
+    background: var(--bg-inset);
+    border: 1px solid var(--border);
+    border-radius: var(--r-m);
+  }
+
+  .wpdf-canvas {
+    display: block;
+    max-width: 100%;
+    max-height: 32rem;
+    height: auto;
+    box-shadow: 0 0 0 1px var(--border-strong);
+  }
+
+  .wpdf-stage-empty {
+    margin: 0;
+    color: var(--text-muted);
+    font-size: 0.9rem;
+    text-align: center;
+  }
+</style>
+
+<script src="./client.ts"></script>
