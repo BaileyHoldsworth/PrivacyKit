@@ -27,6 +27,16 @@ export function clip(text: string, max = 160): string {
   return `${(at > 60 ? cut.slice(0, at) : text.slice(0, max)).replace(/[,;:.\s]+$/, '')}.`;
 }
 
+/** The person behind the site; the visible bio is on the About page. */
+export function personLd() {
+  return {
+    '@type': 'Person',
+    '@id': abs(SITE.author.path),
+    name: SITE.author.name,
+    url: abs(SITE.author.path),
+  };
+}
+
 export function organizationLd() {
   const sameAs = [SITE.koFiUrl].filter(Boolean);
   return {
@@ -37,6 +47,7 @@ export function organizationLd() {
     alternateName: 'privacykit.dev',
     url: `${SITE.url}/`,
     description: SITE.tagline,
+    founder: personLd(),
     logo: {
       '@type': 'ImageObject',
       url: `${SITE.url}/icons/icon-512.png`,
@@ -165,8 +176,7 @@ export function articleLd(guide: {
     dateModified: iso(guide.updated),
     inLanguage: 'en',
     image: [abs(guide.image ?? `/og/guides/${guide.slug}.png`)],
-    // No named human author exists; the organisation is the honest byline.
-    author: orgRef,
+    author: personLd(),
     publisher: orgRef,
     isPartOf: siteRef,
   };

@@ -1,12 +1,13 @@
 ---
 import ArticleLayout from '../layouts/ArticleLayout.astro';
+import { SITE } from '../config/site';
 import { breadcrumbLd, aboutPageLd, organizationLd } from '../lib/jsonld';
 const path = '/about/';
 const crumbs = [{ name: 'Home', path: '/' }, { name: 'About PrivacyKit', path }];
 ---
 <ArticleLayout
   title="About: Who Builds PrivacyKit and Why | PrivacyKit"
-  description="Meet the independent developer behind PrivacyKit, why these browser-based tools exist, the client-side promise, and how the free site is funded."
+  description="Meet Bailey Holdsworth, the developer behind PrivacyKit: why these browser-based tools exist, the client-side promise, and how the free site is funded."
   path={path}
   h1="About PrivacyKit"
   crumbs={crumbs}
@@ -20,13 +21,18 @@ const crumbs = [{ name: 'Home', path: '/' }, { name: 'About PrivacyKit', path }]
     breadcrumbLd(crumbs),
   ]}
 >
-  <h2>Who's behind PrivacyKit</h2>
+  <h2 id="author">Who's behind PrivacyKit</h2>
   <p>
-    PrivacyKit is built and maintained by one independent developer. There is no
-    company behind it, no team and no investors, just an engineer who got tired
-    of pasting passwords, JWTs and JSON into random websites that quietly upload
+    I'm {SITE.author.name}, an independent developer, and I build and maintain
+    PrivacyKit. There is no company behind it, no team and no investors. I got
+    tired of pasting passwords, JWTs and JSON into random websites that quietly upload
     everything to a server. I build the tools I wanted to exist: small,
     single-purpose and honest about what they do.
+  </p>
+  <p>
+    I'm also responsible for the <a href="/guides/">guides</a>. Each one lists its
+    sources, so you can check a claim rather than take my word for it. If you
+    find a mistake, <a href="/contact/">tell me</a> and I'll fix it.
   </p>
 
   <h2>Why it exists</h2>

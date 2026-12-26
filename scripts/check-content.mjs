@@ -220,6 +220,15 @@ if (!existsSync(sitemapPath)) {
   }
 }
 
+// ------------------------------------- (k) noindex pages: no ads, no sitemap
+// Hidden families live in src/config/visibility.ts.
+const listed = new Set(sitemapEntries.map(({ loc }) => loc.slice(SITE_URL.length)));
+for (const p of pages.filter(isNoindex)) {
+  if (p.root.querySelector('script[src*="adsbygoogle"]'))
+    report('k: noindex pages', `${p.route} is noindex but loads the ad code`);
+  if (listed.has(p.route)) report('k: noindex pages', `${p.route} is noindex but in the sitemap`);
+}
+
 // ------------------------------------------------- (i) lastmod not in future
 // "Today" is judged at the far edge of the world's time zones (UTC+14), not
 // UTC: an owner in Australia (UTC+10/11) legitimately dates a change to their

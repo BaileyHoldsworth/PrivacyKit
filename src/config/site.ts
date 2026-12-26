@@ -12,6 +12,9 @@ export const SITE = {
    */
   contactEmail: 'support@privacykit.dev',
 
+  /** Public byline on guides and the About page (owner's choice, 2026-12-27). */
+  author: { name: 'Bailey Holdsworth', path: '/about/#author' },
+
   /**
    * ADS MASTER SWITCH (on since 2026-12-17).
    * true → the adsbygoogle loader is in <head> on every page whose layout

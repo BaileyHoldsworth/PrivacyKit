@@ -2,6 +2,7 @@ import type { APIRoute } from 'astro';
 import { getCollection } from 'astro:content';
 import { SITE } from '../config/site';
 import { CATEGORIES } from '../config/categories';
+import { isHiddenPath } from '../config/visibility';
 import { CRON_PRESETS } from '../data/cron-presets';
 import { PASSWORD_PRESETS } from '../data/password-presets';
 import { COLOR_PRESETS } from '../data/color-presets';
@@ -92,6 +93,8 @@ export const GET: APIRoute = async () => {
   ];
 
   const urls = entries
+    // noindex pages don't belong in a sitemap.
+    .filter((e) => !isHiddenPath(e.path))
     .map((e) => {
       const loc = `<loc>${escapeXml(`${SITE.url}${e.path}`)}</loc>`;
       const lastmod = e.lastmod ? `<lastmod>${e.lastmod}</lastmod>` : '';

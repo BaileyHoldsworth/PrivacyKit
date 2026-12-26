@@ -45,6 +45,8 @@ generated `dist/sitemap.xml`. Violations are grouped by check letter.
 - **(j) FAQ questions** — every `.faq-item summary` ends in "?". This catches
   YAML truncation: an unquoted ` #` in a `q:` value starts a comment, so quote
   any question that contains `#`.
+- **(k) noindex pages** load no ad code and are not in the sitemap. The hidden
+  families are listed in `src/config/visibility.ts`.
 
 **Known mid-rebuild state:** the sitemap deliberately lists all planned routes
 (`/about/`, `/guides/`, category hubs, …) before they are built, so check (h)

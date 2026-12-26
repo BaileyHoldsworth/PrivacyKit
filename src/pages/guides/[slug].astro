@@ -5,6 +5,7 @@ import Breadcrumbs from '../../components/Breadcrumbs.astro';
 import AdSlot from '../../components/AdSlot.astro';
 import AffiliateBox from '../../components/AffiliateBox.astro';
 import { breadcrumbLd, articleLd } from '../../lib/jsonld';
+import { SITE } from '../../config/site';
 
 export async function getStaticPaths() {
   const guides = await getCollection('guides');
@@ -49,7 +50,7 @@ const relatedGuideEntries = (g.relatedGuides ?? [])
     <article class="prose article-prose">
       <h1>{g.title}</h1>
       <p class="article-meta">
-        Last updated <time datetime={g.updated.toISOString().slice(0, 10)}>
+        By <a href={SITE.author.path} rel="author">{SITE.author.name}</a>. Last updated <time datetime={g.updated.toISOString().slice(0, 10)}>
           {g.updated.toLocaleDateString('en-AU', { year: 'numeric', month: 'long', day: 'numeric' })}
         </time>
       </p>

@@ -1,5 +1,6 @@
 ---
 import { SITE } from '../config/site';
+import { isHiddenPath } from '../config/visibility';
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 import CommandPalette from '../components/CommandPalette.astro';
@@ -24,7 +25,10 @@ interface Props {
   ads?: boolean;
 }
 
-const { title, description, path, jsonLd = [], ogImage = '/og/default.png', noindex = false, ads = true } = Astro.props;
+const { title, description, path, jsonLd = [], ogImage = '/og/default.png', ads = true } = Astro.props;
+const noindex = Astro.props.noindex || isHiddenPath(path);
+// A page not worth a search result is not worth an ad either.
+const showAds = SITE.adsEnabled && ads && !noindex;
 const canonical = `${SITE.url}${path}`;
 // Icons are cached for a week (public/_headers), so bump this whenever
 // scripts/generate-icons.mjs output changes; the new query string forces a refetch.
@@ -84,7 +88,7 @@ const ICON_V = 2;
       })();
     </script>
 
-    {SITE.adsEnabled && ads && (
+    {showAds && (
       <script
         is:inline
         async
